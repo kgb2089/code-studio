@@ -1,0 +1,114 @@
+{
+  "ds-array": {
+    "python": "초기 배열: [10, 25, 30, 45, 60]\n인덱스 2 접근: 30\n삽입 후: [10, 25, 99, 30, 45, 60]\n삭제된 값: 45, 결과: [10, 25, 99, 30, 60]\n",
+    "c": "삽입 후 배열: 10 25 99 30 45 60 \n"
+  },
+  "ds-string": {
+    "python": "원본: ALGORITHM\n뒤집기: MHTIROGLA\n회문 여부: False\n",
+    "c": "원본: ALGORITHM\n뒤집기: MHTIROGLA\n"
+  },
+  "ds-linked-list": {
+    "python": "10 -> 20 -> 30 -> 40 -> None\n",
+    "c": "10 -> 20 -> 30 -> 40 -> NULL\n"
+  },
+  "ds-doubly-linked-list": {
+    "python": "정방향: 10 <-> 20 <-> 30 <-> 40 <-> None\n역방향: 40 <-> 30 <-> 20 <-> 10 <-> None\n",
+    "c": "정방향: 10 20 30 40 \n역방향: 40 30 20 10 \n"
+  },
+  "ds-stack": {
+    "python": "([]{}) -> True\n([)] -> False\n((1+2)*3) -> True\n",
+    "c": "pop: 30\npop: 40\npop: 20\npop: 10\n"
+  },
+  "ds-queue": {
+    "python": "enqueue: 10 -> [10]\nenqueue: 20 -> [10, 20]\nenqueue: 30 -> [10, 20, 30]\ndequeue: 10 -> [20, 30]\nenqueue: 40 -> [20, 30, 40]\n",
+    "c": "dequeue: 10\ndequeue: 20\ndequeue: 30\ndequeue: 40\n"
+  },
+  "ds-circular-queue": {
+    "python": "dequeue: 10\n버퍼 상태: [60, 20, 30, 40, 50] front= 1 rear= 1\n",
+    "c": "dequeue: 10\n20 30 40 50 60 \n"
+  },
+  "ds-deque": {
+    "python": "현재 덱: [5, 10, 20, 30]\npop_back: 30\npop_front: 5\n남은 덱: [10, 20]\n",
+    "c": "pop_back=30, pop_front=5\n10 20 \n"
+  },
+  "ds-hash-table": {
+    "python": "버킷 0: [35]\n버킷 1: [15, 22, 8, 29]\n버킷 2: []\n버킷 3: [10, 17]\n버킷 4: []\n버킷 5: []\n버킷 6: []\n29 탐색: True\n",
+    "c": "버킷 0: 35 -> NULL\n버킷 1: 29 -> 8 -> 22 -> 15 -> NULL\n버킷 2: NULL\n버킷 3: 17 -> 10 -> NULL\n버킷 4: NULL\n버킷 5: NULL\n버킷 6: NULL\n"
+  },
+  "ds-heap": {
+    "python": "push 30 -> [30]\npush 15 -> [15, 30]\npush 40 -> [15, 30, 40]\npush 10 -> [10, 15, 40, 30]\npush 25 -> [10, 15, 40, 30, 25]\npush  5 -> [5, 15, 10, 30, 25, 40]\npush 20 -> [5, 15, 10, 30, 25, 40, 20]\n최솟값 순서대로 pop:\n5 10 15 20 25 30 40 \n",
+    "c": "5 10 15 20 25 30 40 \n"
+  },
+  "ds-binary-tree": {
+    "python": "전위(Preorder): [1, 2, 4, 5, 3, 6, 7]\n중위(Inorder): [4, 2, 5, 1, 6, 3, 7]\n후위(Postorder): [4, 5, 2, 6, 7, 3, 1]\n",
+    "c": "중위 순회: 4 2 5 1 6 3 7 \n"
+  },
+  "ds-bst": {
+    "python": "40 탐색: True\n55 탐색: False\n",
+    "c": "40 탐색: 1, 55 탐색: 0\n"
+  },
+  "ds-graph": {
+    "python": "정점 0의 이웃: [1, 2]\n정점 1의 이웃: [0, 3, 4]\n정점 2의 이웃: [0, 4]\n정점 3의 이웃: [1, 5]\n정점 4의 이웃: [1, 2, 5]\n정점 5의 이웃: [3, 4]\n",
+    "c": "정점 0 이웃: 1 2 \n정점 1 이웃: 0 3 4 \n정점 2 이웃: 0 4 \n정점 3 이웃: 1 5 \n정점 4 이웃: 1 2 5 \n정점 5 이웃: 3 4 \n"
+  },
+  "algo-linear-search": {
+    "python": "target=18 -> 인덱스: 4\n",
+    "c": "target=18 -> 인덱스: 4\n"
+  },
+  "algo-binary-search": {
+    "python": "35 위치: 5\n",
+    "c": "35 위치: 5\n"
+  },
+  "algo-bubble-sort": {
+    "python": "정렬 결과: [8, 12, 19, 27, 33, 38, 45]\n",
+    "c": "8 12 19 27 33 38 45 \n"
+  },
+  "algo-selection-sort": {
+    "python": "정렬 결과: [6, 10, 13, 14, 22, 29, 37]\n",
+    "c": "6 10 13 14 22 29 37 \n"
+  },
+  "algo-insertion-sort": {
+    "python": "정렬 결과: [9, 12, 15, 18, 24, 31, 42]\n",
+    "c": "9 12 15 18 24 31 42 \n"
+  },
+  "algo-merge-sort": {
+    "python": "정렬 결과: [3, 9, 10, 27, 38, 43, 82]\n",
+    "c": "3 9 10 27 38 43 82 \n"
+  },
+  "algo-quick-sort": {
+    "python": "정렬 결과: [7, 12, 19, 22, 25, 35, 41, 48]\n",
+    "c": "7 12 19 22 25 35 41 48 \n"
+  },
+  "algo-heap-sort": {
+    "python": "정렬 결과: [8, 12, 19, 27, 31, 36, 45]\n",
+    "c": "8 12 19 27 31 36 45 \n"
+  },
+  "algo-recursion": {
+    "python": "호출: factorial(5)\n호출: factorial(4)\n호출: factorial(3)\n호출: factorial(2)\n호출: factorial(1)\n종료 조건 도달: factorial(1) = 1\n반환: factorial(2) = 2\n반환: factorial(3) = 6\n반환: factorial(4) = 24\n반환: factorial(5) = 120\n최종 결과: 120\n",
+    "c": "호출: factorial(5)\n호출: factorial(4)\n호출: factorial(3)\n호출: factorial(2)\n호출: factorial(1)\n반환: factorial(2) = 2\n반환: factorial(3) = 6\n반환: factorial(4) = 24\n반환: factorial(5) = 120\n최종 결과: 120\n"
+  },
+  "algo-dfs": {
+    "python": "DFS 방문 순서: [0, 1, 3, 4, 5, 2]\n",
+    "c": "DFS 방문 순서: 0 1 3 4 5 2 \n"
+  },
+  "algo-bfs": {
+    "python": "BFS 방문 순서: [0, 1, 2, 3, 4, 5]\n최단 거리: {0: 0, 1: 1, 2: 1, 3: 2, 4: 2, 5: 2}\n",
+    "c": "BFS 방문 순서: 0(거리 0) 1(거리 1) 2(거리 1) 3(거리 2) 4(거리 2) 5(거리 2) \n"
+  },
+  "algo-dijkstra": {
+    "python": "0번 정점으로부터 최단 거리: {0: 0, 1: 3, 2: 1, 3: 4, 4: 7}\n",
+    "c": "0 -> 0 최단거리: 0\n0 -> 1 최단거리: 3\n0 -> 2 최단거리: 1\n0 -> 3 최단거리: 4\n0 -> 4 최단거리: 7\n"
+  },
+  "algo-dp": {
+    "python": "최대 가치: 11\n[0, 0, 0, 0, 0, 0, 0, 0]\n[0, 0, 3, 3, 3, 3, 3, 3]\n[0, 0, 3, 4, 4, 7, 7, 7]\n[0, 0, 3, 4, 5, 7, 8, 9]\n[0, 0, 3, 4, 5, 8, 8, 11]\n",
+    "c": "최대 가치: 11\n"
+  },
+  "algo-greedy": {
+    "python": "1260원 최소 동전 구성: {500: 2, 100: 2, 50: 1, 10: 1}\n총 동전 개수: 6\n",
+    "c": "500원: 2개\n100원: 2개\n50원: 1개\n10원: 1개\n총 동전 개수: 6개\n"
+  },
+  "algo-backtracking": {
+    "python": "4-Queens 해의 개수: 2\n[1, 3, 0, 2]\n[2, 0, 3, 1]\n",
+    "c": "해 #1: (0,1) (1,3) (2,0) (3,2) \n해 #2: (0,2) (1,0) (2,3) (3,1) \n총 해의 개수: 2\n"
+  }
+}

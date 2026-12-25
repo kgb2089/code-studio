@@ -2,7 +2,8 @@
 import { parsePythonDiagnostics } from '../engines/diagnostics';
 import { buildPythonTraceScript } from '../engines/pythonTracer';
 import type { ExecutionResult } from '../types/ide';
-import type { TraceResult, TraceStep } from '../types/trace';
+import { dictId, listId, sameItem } from '../engines/pythonValues';
+import type { TraceResult, TraceStep, TraceValue, TraceVariable } from '../types/trace';
 
 interface RunRequest {
   type: 'init' | 'run' | 'trace';
@@ -19,14 +20,14 @@ interface RunRequest {
 const MAX_OUTPUT_DEFAULT = 512 * 1024;
 let pyodideInstance: any = null;
 let initPromise: Promise<any> | null = null;
-let traceHelperLoaded = false;
+let driverLoaded = false;
 
 async function ensurePyodide(baseUrl: string) {
   if (pyodideInstance) return pyodideInstance;
   if (initPromise) return initPromise;
 
   const cleanBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
-  const indexURL = `${cleanBase}engines/pyodide/`;
+  const indexURL = `${cleanBase}${__ENGINE_MANIFEST__.engines.python.directory}`;
 
   self.postMessage({ type: 'status', phase: 'initializing', message: 'Python(Pyodide) 런타임 초기화 중...' });
 
@@ -50,22 +51,30 @@ async function ensurePyodide(baseUrl: string) {
 
 function writeWorkspaceFiles(py: any, files: Record<string, string>) {
   const root = '/home/pyodide/workspace';
-  try {
-    py.FS.mkdirTree(root);
-  } catch {
-    // 이미 존재
-  }
+  // 이전 실행의 메모리 내 사본과 프로젝트 모듈만 비운다. 앱 저장소와는 별개다.
+  py.runPython(`
+import sys, os, shutil, importlib, linecache
+def __cs_reset_workspace(root):
+    os.chdir("/home/pyodide")
+    for name, module in tuple(sys.modules.items()):
+        path = getattr(module, "__file__", None)
+        if isinstance(path, str) and path.startswith(root + "/"):
+            sys.modules.pop(name, None)
+    if os.path.islink(root):
+        os.unlink(root)
+    elif os.path.isdir(root):
+        shutil.rmtree(root)
+    sys.dont_write_bytecode = True
+    linecache.clearcache()
+__cs_reset_workspace("${root}")
+`);
+  py.FS.mkdirTree(root);
   for (const [relPath, content] of Object.entries(files)) {
     const normalized = relPath.replace(/^\/+/, '');
+    if (normalized.split('/').includes('..')) throw new Error('프로젝트 밖의 파일 경로입니다.');
     const fullPath = `${root}/${normalized}`;
     const lastSlash = fullPath.lastIndexOf('/');
-    if (lastSlash > 0) {
-      try {
-        py.FS.mkdirTree(fullPath.slice(0, lastSlash));
-      } catch {
-        // 무시
-      }
-    }
+    if (lastSlash > 0) py.FS.mkdirTree(fullPath.slice(0, lastSlash));
     py.FS.writeFile(fullPath, content, { encoding: 'utf8' });
   }
 }
@@ -74,47 +83,49 @@ function writeWorkspaceFiles(py: any, files: Record<string, string>) {
  * 이전 단계와 비교해 변경된 변수에 changed / previousDisplay를 표시합니다.
  */
 function annotateStepDiffs(steps: TraceStep[]): TraceStep[] {
-  const prevMap = new Map<string, string>();
+  let prevMap = new Map<string, TraceValue>();
   return steps.map((step) => {
-    const frames = step.frames.map((frame, fIdx) => {
-      const locals = frame.locals.map((v) => {
-        const key = `f:${fIdx}:${frame.functionName}:${v.name}`;
-        const prev = prevMap.get(key);
-        const changed = prev !== undefined && prev !== v.value.display;
-        prevMap.set(key, v.value.display);
-        return {
-          ...v,
-          changed,
-          previousDisplay: changed ? prev : undefined,
-        };
-      });
-      return { ...frame, locals };
-    });
-
-    const globals = step.globals.map((v) => {
-      const key = `g:${v.name}`;
-      const prev = prevMap.get(key);
-      const changed = prev !== undefined && prev !== v.value.display;
-      prevMap.set(key, v.value.display);
-      return {
-        ...v,
-        changed,
-        previousDisplay: changed ? prev : undefined,
-      };
-    });
-
+    const nextMap = new Map<string, TraceValue>();
+    function annotate(v: TraceVariable, key: string, fresh = false): TraceVariable {
+      const prev = fresh ? undefined : prevMap.get(key);
+      function binding(getId: typeof listId): TraceVariable['listBinding'] {
+        const from = getId(prev), to = getId(v.value);
+        if (from === to) return;
+        if (!to) return 'released';
+        return prev ? 'rebound' : 'new';
+      }
+      const listBinding = binding(listId);
+      const dictBinding = binding(dictId);
+      const compareContents = listId(v.value) || dictId(v.value) || v.value.kind === 'pointer' || v.value.type === 'deque';
+      const changed = !!prev && (!!listBinding || !!dictBinding ||
+        (compareContents ? !sameItem(prev, v.value) : prev.display !== v.value.display));
+      nextMap.set(key, v.value);
+      return { ...v, changed, previousDisplay: changed ? prev?.display : undefined, listBinding, dictBinding };
+    }
+    const frames = step.frames.map(frame => ({
+      ...frame,
+      locals: frame.locals.map(v => annotate(v, 'f:' + frame.id + ':' + v.name, frame.isNew)),
+    }));
+    const globals = step.globals.map(v => annotate(v, 'g:' + v.name));
+    prevMap = nextMap;
     const changedList: string[] = [];
     const topFrame = frames[frames.length - 1];
     if (topFrame) {
       for (const lv of topFrame.locals) {
         if (lv.changed) {
-          changedList.push(`${lv.name}: ${lv.previousDisplay} → ${lv.value.display}`);
+          if (lv.listBinding === 'rebound' || lv.dictBinding === 'rebound') changedList.push(lv.name + ' 참조 변경');
+          else if (lv.listBinding === 'released') changedList.push(lv.name + '의 리스트 참조 종료');
+          else if (lv.dictBinding === 'released') changedList.push(lv.name + '의 딕셔너리 참조 종료');
+          else if (lv.value.kind === 'pointer' && lv.previousDisplay === lv.value.display) changedList.push(lv.name + ' 참조 변경');
+          else if (dictId(lv.value)) changedList.push(lv.name + ' 딕셔너리 내용 변경');
+          else if (listId(lv.value)) changedList.push(lv.name + ' 리스트 내용 변경');
+          else changedList.push(`${lv.name}: ${lv.previousDisplay} → ${lv.value.display}`);
         }
       }
     }
     const description =
       step.event === 'line' && changedList.length > 0
-        ? `줄 ${step.line} 실행 — 변경: ${changedList.slice(0, 3).join(', ')}`
+        ? `줄 ${step.line} 실행 전 — 변경: ${changedList.slice(0, 3).join(', ')}`
         : step.description;
 
     return { ...step, frames, globals, description };
@@ -131,148 +142,59 @@ self.onmessage = async (event: MessageEvent<RunRequest>) => {
       return;
     }
 
+    const started = performance.now();
     const py = await ensurePyodide(msg.baseUrl);
+    const preparationTimeMs = Math.round(performance.now() - started);
+    self.postMessage({ type: 'prepared', id: msg.id });
     const filename = msg.filename || 'main.py';
-    const files = msg.files || {};
+    const files = { ...msg.files, [filename]: msg.code ?? msg.files?.[filename] ?? '' };
     writeWorkspaceFiles(py, files);
 
-    if (msg.type === 'run') {
-      const maxOutputBytes = msg.maxOutputBytes || MAX_OUTPUT_DEFAULT;
-      const start = performance.now();
+    const start = performance.now();
+    if (!driverLoaded) {
+      await py.runPythonAsync(buildPythonTraceScript());
+      driverLoaded = true;
+    }
 
-      py.globals.set('__cs_code', msg.code || '');
-      py.globals.set('__cs_stdin', msg.stdin || '');
-      py.globals.set('__cs_filename', filename);
-      py.globals.set('__cs_max_out', maxOutputBytes);
+    // 같은 드라이버를 사용하되 일반 실행에는 sys.settrace를 설치하지 않는다.
+    py.globals.set('__cs_code', files[filename]);
+    py.globals.set('__cs_stdin', msg.stdin ?? '');
+    py.globals.set('__cs_filename', filename);
+    py.globals.set('__cs_max_steps', msg.type === 'trace' ? msg.maxSteps || 400 : null);
+    py.globals.set('__cs_max_out', msg.maxOutputBytes || MAX_OUTPUT_DEFAULT);
 
-      const runnerResultJson: string = await py.runPythonAsync(`
-import sys, io, os, json, traceback
-
-class __CSLimitedStringIO(io.StringIO):
-    def __init__(self, limit):
-        super().__init__()
-        self._limit = limit
-        self._written = 0
-        self.truncated = False
-    def write(self, s):
-        if not s:
-            return 0
-        remaining = self._limit - self._written
-        if remaining <= 0:
-            self.truncated = True
-            return len(s)
-        if len(s) > remaining:
-            self.truncated = True
-            s = s[:remaining]
-        self._written += len(s)
-        return super().write(s)
-
+    const rawJson = await py.runPythonAsync(`
+importlib.invalidate_caches()
 os.chdir("/home/pyodide/workspace")
 if "/home/pyodide/workspace" not in sys.path:
     sys.path.append("/home/pyodide/workspace")
-
-__out = __CSLimitedStringIO(int(__cs_max_out))
-__err = __CSLimitedStringIO(int(__cs_max_out))
-__old_in, __old_out, __old_err = sys.stdin, sys.stdout, sys.stderr
-sys.stdin = io.StringIO(__cs_stdin)
-sys.stdout = __out
-sys.stderr = __err
-
-__ok = True
-__exit_code = 0
-__ns = {"__name__": "__main__", "__file__": __cs_filename}
-try:
-    __compiled = compile(__cs_code, __cs_filename, "exec")
-    exec(__compiled, __ns, __ns)
-except SystemExit as e:
-    code = e.code
-    if code is None:
-        __exit_code = 0
-    elif isinstance(code, int):
-        __exit_code = code
-        __ok = (code == 0)
-    else:
-        __err.write(str(code) + "\\n")
-        __exit_code = 1
-        __ok = False
-except Exception:
-    __ok = False
-    __exit_code = 1
-    traceback.print_exc(file=__err)
-finally:
-    sys.stdin, sys.stdout, sys.stderr = __old_in, __old_out, __old_err
-
-json.dumps({
-    "ok": __ok,
-    "exitCode": __exit_code,
-    "stdout": __out.getvalue(),
-    "stderr": __err.getvalue(),
-    "truncated": __out.truncated or __err.truncated
-}, ensure_ascii=False)
+__cs_run_with_trace(__cs_code, __cs_filename, __cs_stdin, __cs_max_steps or None, int(__cs_max_out), compact=True)
 `);
-
-      const elapsed = performance.now() - start;
-      const parsed = JSON.parse(runnerResultJson);
-      const diagnostics = parsed.ok ? [] : parsePythonDiagnostics(parsed.stderr, filename);
-
-      const result: ExecutionResult = {
-        language: 'python',
-        ok: Boolean(parsed.ok),
-        stdout: parsed.stdout || '',
-        stderr: parsed.stderr || '',
-        diagnostics,
-        exitCode: parsed.exitCode ?? (parsed.ok ? 0 : 1),
-        executionTimeMs: Math.round(elapsed),
-        truncatedOutput: Boolean(parsed.truncated),
-        terminatedReason: parsed.ok ? undefined : 'runtime_error',
-      };
-
+    const parsed = JSON.parse(rawJson);
+    const result: ExecutionResult = {
+      language: 'python', preparationTimeMs,
+      ok: parsed.ok, stdout: parsed.stdout, stderr: parsed.stderr,
+      diagnostics: parsed.ok ? [] : parsePythonDiagnostics(parsed.stderr, filename),
+      exitCode: parsed.exitCode,
+      executionTimeMs: Math.round(performance.now() - start),
+      truncatedOutput: parsed.truncatedOutput, stdoutTruncated: parsed.stdoutTruncated,
+      terminatedReason: parsed.ok ? undefined : 'runtime_error',
+    };
+    if (msg.type === 'run') {
       self.postMessage({ type: 'run-result', id: msg.id, result });
       return;
     }
 
-    if (msg.type === 'trace') {
-      const start = performance.now();
-      if (!traceHelperLoaded) {
-        await py.runPythonAsync(buildPythonTraceScript());
-        traceHelperLoaded = true;
-      }
-
-      py.globals.set('__cs_trace_code', msg.code || '');
-      py.globals.set('__cs_trace_stdin', msg.stdin || '');
-      py.globals.set('__cs_trace_file', filename);
-      py.globals.set('__cs_trace_max', msg.maxSteps || 400);
-
-      const rawJson: string = await py.runPythonAsync(`
-import os, sys
-os.chdir("/home/pyodide/workspace")
-if "/home/pyodide/workspace" not in sys.path:
-    sys.path.append("/home/pyodide/workspace")
-__cs_run_with_trace(__cs_trace_code, __cs_trace_file, __cs_trace_stdin, int(__cs_trace_max))
-`);
-
-      const elapsed = performance.now() - start;
-      const parsed = JSON.parse(rawJson);
-      const steps = annotateStepDiffs((parsed.steps || []) as TraceStep[]);
-
-      const traceResult: TraceResult = {
-        language: 'python',
-        ok: Boolean(parsed.ok),
-        isRealExecution: true,
-        steps,
-        truncated: Boolean(parsed.truncated),
-        maxSteps: parsed.maxSteps || msg.maxSteps || 400,
-        stdout: parsed.stdout || '',
-        stderr: parsed.stderr || '',
-        executionTimeMs: Math.round(elapsed),
-        warnings: parsed.truncated
-          ? [`최대 추적 단계(${parsed.maxSteps || 400}단계)에 도달하여 이후 단계는 생략되었습니다.`]
-          : [],
-        errorMessage: parsed.errorMessage || undefined,
-      };
-
-      self.postMessage({ type: 'trace-result', id: msg.id, result: traceResult });
-    }
+    for (const step of parsed.steps) step.stdout = parsed.stdout.slice(0, step.stdout);
+    const warnings: string[] = [];
+    if (parsed.truncated) warnings.push(`최대 추적 단계(${parsed.maxSteps}단계)에 도달하여 이후 단계는 생략되었습니다.`);
+    if (parsed.truncatedOutput) warnings.push('출력 크기 제한을 초과하여 뒷부분이 잘렸습니다.');
+    const traceResult: TraceResult = {
+      ...result, isRealExecution: true,
+      steps: annotateStepDiffs(parsed.steps), truncated: parsed.truncated,
+      maxSteps: parsed.maxSteps, warnings, errorMessage: parsed.errorMessage || undefined,
+    };
+    self.postMessage({ type: 'trace-result', id: msg.id, result: traceResult });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     self.postMessage({

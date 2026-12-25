@@ -27,6 +27,7 @@ interface SettingsModalProps {
   onResetWorker: (lang: Language) => void;
   onExportAllBackup: () => void;
   onImportBackupZip: (file: File) => void;
+  onOpenPrevious: () => void;
   onRefreshApp: () => void;
   onOpenDialog: (dialog: DialogRequest) => void;
 }
@@ -55,6 +56,7 @@ export function SettingsModal({
   onResetWorker,
   onExportAllBackup,
   onImportBackupZip,
+  onOpenPrevious,
   onRefreshApp,
   onOpenDialog,
 }: SettingsModalProps) {
@@ -120,13 +122,13 @@ export function SettingsModal({
                     onOpenDialog({
                       kind: 'confirm',
                       title: '실행 엔진 재설치',
-                      message: `${title} 캐시를 삭제하고 다시 다운로드하시겠습니까?\n작성한 사용자 프로젝트 코드는 그대로 유지됩니다.`,
+                      message: `${title} 파일을 다시 받아 검증한 뒤 교체하시겠습니까?\n작성한 사용자 프로젝트 코드는 그대로 유지됩니다.`,
                       confirmLabel: '재설치',
                       danger: true,
                       onConfirm: () => onClearReinstallEngine(lang),
                     });
                   }}
-                  title="캐시 삭제 및 재설치"
+                  title="파일 검증 및 재설치"
                   className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-medium"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -300,6 +302,8 @@ export function SettingsModal({
                 모든 코드는 기기 내부에만 저장됩니다. iPadOS 정책상 <strong>Safari</strong>와{' '}
                 <strong>홈 화면 웹앱</strong>의 저장소는 서로 분리되어 있으므로, 웹앱을 새로 추가하거나 기기를 옮길 때{' '}
                 <strong>전체 백업 (ZIP)</strong>으로 저장한 뒤 <strong>백업 불러오기 (ZIP)</strong>로 복원하세요.
+                전체 ZIP에는 설정, 표준 입력, 테스트 케이스, 열린 탭, 화면 배치, 학습 진도, 오답 노트, 학습 목표와 일별 기록도 들어갑니다. 공유 전에 학습 입력과 완료 날짜, 이전 오답을 확인하세요.
+                전체 복원 직전의 작업 사본 한 개를 이 기기에서 다시 열 수 있습니다.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -319,10 +323,15 @@ export function SettingsModal({
                 <Upload className="w-3.5 h-3.5" />
                 <span>백업 불러오기 (ZIP)</span>
               </button>
+              <button type="button" onClick={onOpenPrevious}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-semibold">
+                <Archive className="w-3.5 h-3.5" />
+                <span>복원 전 사본 열기</span>
+              </button>
               <button
                 type="button"
                 onClick={onRefreshApp}
-                title="내 파일과 오프라인 엔진은 유지하고 최신 앱 화면만 즉시 불러옵니다"
+                title="새 버전 설치를 확인한 뒤 앱을 다시 엽니다"
                 className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold text-xs shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-amber-400" />

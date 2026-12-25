@@ -1,3 +1,5 @@
+import { progressLabel, type LearningProgress } from '../learning/progress';
+import { moveTargets, nameError, nameTaken } from '../storage/projectPaths';
 import {
   Archive,
   BookOpen,
@@ -33,6 +35,7 @@ interface SidebarProps {
   activeFileId: string | null;
   recentFileIds: string[];
   selectedTopicId: string;
+  learningProgress?: LearningProgress;
   onChangeTab: (tab: SidebarTab) => void;
   onSelectProject: (projectId: string) => void;
   onCreateProject: (name: string) => void;
@@ -60,6 +63,7 @@ export function Sidebar({
   activeFileId,
   recentFileIds,
   selectedTopicId,
+  learningProgress,
   onChangeTab,
   onSelectProject,
   onCreateProject,
@@ -78,7 +82,7 @@ export function Sidebar({
   onOpenDialog,
 }: SidebarProps) {
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set(['folder-ex-py', 'folder-ex-c']));
-  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(null);
+  const [selection, setSelectedFolderId] = useState<string | null>(null);
   const [learningQuery, setLearningQuery] = useState('');
   const [learningFilter, setLearningFilter] = useState<'all' | 'ds' | 'algo'>('all');
 
@@ -90,11 +94,9 @@ export function Sidebar({
     [files, activeProjectId]
   );
 
-  const foldersInProject = useMemo(
-    () => projectFiles.filter((f) => f.type === 'folder'),
-    [projectFiles]
-  );
-
+  // 삭제한 폴더나 다른 프로젝트의 폴더를 새 파일의 부모로 전달하지 않는다.
+  const selectedFolderId = selection && projectFiles.some(f => f.id === selection && f.type === 'folder')
+    ? selection : null;
   const activeProject = projects.find((p) => p.id === activeProjectId);
 
   const recentFiles = useMemo(() => {
@@ -116,6 +118,7 @@ export function Sidebar({
 
   const handlePromptCreate = (type: 'file' | 'folder') => {
     const ext = language === 'c' ? 'c' : 'py';
+    const filename = (raw: string) => type === 'file' && !raw.includes('.') ? `${raw}.${ext}` : raw;
     onOpenDialog({
       kind: 'prompt',
       title: type === 'file' ? '새 파일 만들기' : '새 폴더 만들기',
@@ -127,15 +130,16 @@ export function Sidebar({
       initialValue: '',
       confirmLabel: '만들기',
       validate: (raw) => {
-        if (!raw) return '이름을 입력해 주세요.';
+        const error = nameError(raw);
+        if (error) return error;
         if (type === 'file' && raw.includes('.') && !/\.(py|c|h|txt)$/i.test(raw)) {
           return '지원되는 확장자는 .py, .c, .h, .txt 입니다.';
         }
-        return null;
+        return nameTaken(projectFiles, activeProjectId, selectedFolderId, filename(raw))
+          ? '같은 위치에 같은 이름이 있습니다.' : null;
       },
       onConfirm: (raw) => {
-        const name = type === 'file' && !raw.includes('.') ? `${raw}.${ext}` : raw;
-        onCreateNode(type, name, selectedFolderId);
+        onCreateNode(type, filename(raw), selectedFolderId);
         if (selectedFolderId) {
           setExpandedFolders((prev) => new Set(prev).add(selectedFolderId));
         }
@@ -151,11 +155,13 @@ export function Sidebar({
       initialValue: node.name,
       confirmLabel: '변경',
       validate: (raw) => {
-        if (!raw) return '이름을 입력해 주세요.';
+        const error = nameError(raw);
+        if (error) return error;
         if (node.type === 'file' && !/\.(py|c|h|txt)$/i.test(raw)) {
           return '지원되는 확장자는 .py, .c, .h, .txt 입니다.';
         }
-        return null;
+        return nameTaken(projectFiles, activeProjectId, node.parentId, raw, node.id)
+          ? '같은 위치에 같은 이름이 있습니다.' : null;
       },
       onConfirm: (next) => {
         if (next !== node.name) onRenameNode(node.id, next);
@@ -166,8 +172,7 @@ export function Sidebar({
   const handlePromptMove = (node: FileNode) => {
     const options: Array<{ id: string | null; label: string }> = [
       { id: null, label: '프로젝트 루트 (최상위)' },
-      ...foldersInProject
-        .filter((f) => f.id !== node.id)
+      ...moveTargets(node, projectFiles)
         .map((f) => ({ id: f.id, label: f.name })),
     ];
     onOpenDialog({
@@ -727,6 +732,9 @@ export function Sidebar({
                       }`}
                     >
                       <span className="truncate">{t.title}</span>
+                      {learningProgress?.topics[t.id] && <span className="shrink-0 font-semibold text-[11px]">
+                        {progressLabel(learningProgress.topics[t.id])}
+                      </span>}
                       <span className="text-[10px] text-[var(--text-muted)] shrink-0 truncate max-w-[90px]">
                         {t.englishTitle.split(' ')[0]}
                       </span>
@@ -754,6 +762,9 @@ export function Sidebar({
                       }`}
                     >
                       <span className="truncate">{t.title}</span>
+                      {learningProgress?.topics[t.id] && <span className="shrink-0 font-semibold text-[11px]">
+                        {progressLabel(learningProgress.topics[t.id])}
+                      </span>}
                       <span className="text-[10px] text-[var(--text-muted)] shrink-0 truncate max-w-[90px]">
                         {t.complexity.average.split(',')[0]}
                       </span>

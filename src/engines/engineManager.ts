@@ -5,15 +5,42 @@ interface EngineManifestEntry {
   version: string;
   cacheName: string;
   totalBytes: number;
-  files: Array<{ path: string; size: number }>;
+  directory: string;
+  files: Array<{ path: string; size: number; sha256: string }>;
 }
 
 interface EngineManifest {
-  generatedAt: string;
   engines: Record<Language, EngineManifestEntry>;
 }
 
-let cachedManifest: EngineManifest | null = null;
+declare global {
+  const __ENGINE_MANIFEST__: EngineManifest;
+}
+
+function cacheKey(info: EngineManifestEntry) {
+  return info.cacheName + ':' + new URL(getBaseUrl()).pathname;
+}
+
+// 4단계 워커가 아직 이전 캐시를 제공하는 전환 구간에는 준비 완료를 표시하지 않는다.
+function supportsEngine(info: EngineManifestEntry): Promise<boolean> {
+  const controller = navigator.serviceWorker?.controller;
+  if (!controller || typeof MessageChannel === 'undefined') return Promise.resolve(false);
+  return new Promise(resolve => {
+    const { port1, port2 } = new MessageChannel();
+    const finish = (ok: boolean) => {
+      clearTimeout(timer);
+      port1.close();
+      resolve(ok && navigator.serviceWorker?.controller === controller);
+    };
+    const timer = setTimeout(() => finish(false), 3000);
+    port1.onmessage = event => finish(event.data === true);
+    try {
+      controller.postMessage({ type: 'CHECK_ENGINE', key: cacheKey(info) }, [port2]);
+    } catch {
+      finish(false);
+    }
+  });
+}
 
 function getBaseUrl(): string {
   // Vite base './' 지원: 현재 문서 경로 기준 상대 경로 계산
@@ -23,14 +50,8 @@ function getBaseUrl(): string {
 }
 
 export async function loadEngineManifest(): Promise<EngineManifest> {
-  if (cachedManifest) return cachedManifest;
-  const manifestUrl = new URL('engines/manifest.json', getBaseUrl()).href;
-  const resp = await fetch(manifestUrl);
-  if (!resp.ok) {
-    throw new Error('엔진 매니페스트(engines/manifest.json)를 불러올 수 없습니다.');
-  }
-  cachedManifest = (await resp.json()) as EngineManifest;
-  return cachedManifest;
+  // 앱과 워커 모두 빌드에 포함된 동일한 파일 목록을 쓴다.
+  return __ENGINE_MANIFEST__;
 }
 
 /**
@@ -66,15 +87,15 @@ export async function checkEngineCacheStatus(lang: Language): Promise<EngineStat
       };
     }
 
-    const cache = await caches.open(info.cacheName);
+    const cache = await caches.open(cacheKey(info));
     let cachedBytes = 0;
-    let allPresent = true;
+    let allPresent = await supportsEngine(info);
     const base = getBaseUrl();
 
     for (const f of info.files) {
       const fullUrl = new URL(f.path, base).href;
       const match = await cache.match(fullUrl, { ignoreSearch: true });
-      if (match) {
+      if (match?.headers.get('X-Code-Studio-SHA256') === f.sha256) {
         cachedBytes += f.size;
       } else {
         allPresent = false;
@@ -112,14 +133,18 @@ export async function checkEngineCacheStatus(lang: Language): Promise<EngineStat
  */
 export async function downloadAndCacheEngine(
   lang: Language,
-  onProgress: (status: EngineStatus) => void
+  onProgress: (status: EngineStatus) => void,
+  reinstall = false
 ): Promise<EngineStatus> {
   await requestPersistentStorage();
   const manifest = await loadEngineManifest();
   const info = manifest.engines[lang];
   const base = getBaseUrl();
 
-  const cache = 'caches' in window ? await caches.open(info.cacheName) : null;
+  if (!('caches' in window) || !(await supportsEngine(info))) {
+    throw new Error('오프라인 저장을 사용할 수 없습니다. 온라인에서 앱을 다시 열어 주세요.');
+  }
+  const cache = await caches.open(cacheKey(info));
   let completedBytes = 0;
 
   onProgress({
@@ -136,9 +161,9 @@ export async function downloadAndCacheEngine(
     const fileUrl = new URL(file.path, base).href;
 
     // 이미 캐시되어 있으면 재다운로드 건너뛰기
-    if (cache) {
+    if (!reinstall) {
       const existing = await cache.match(fileUrl, { ignoreSearch: true });
-      if (existing) {
+      if (existing?.headers.get('X-Code-Studio-SHA256') === file.sha256) {
         completedBytes += file.size;
         const pct = Math.min(100, Math.round((completedBytes / info.totalBytes) * 100));
         onProgress({
@@ -154,12 +179,12 @@ export async function downloadAndCacheEngine(
       }
     }
 
-    const resp = await fetch(fileUrl);
+    const resp = await fetch(fileUrl + '?install=1', { cache: 'no-store' });
     if (!resp.ok) {
       throw new Error(`파일 다운로드 실패 (${resp.status}): ${file.path}`);
     }
 
-    const chunks: Uint8Array[] = [];
+    const merged = new Uint8Array(file.size);
     let fileLoaded = 0;
 
     if (resp.body) {
@@ -168,7 +193,11 @@ export async function downloadAndCacheEngine(
         const { done, value } = await reader.read();
         if (done) break;
         if (value) {
-          chunks.push(value);
+          if (fileLoaded + value.byteLength > file.size) {
+            await reader.cancel();
+            throw new Error('예상 크기 초과 · ' + file.path);
+          }
+          merged.set(value, fileLoaded);
           fileLoaded += value.byteLength;
           const totalNow = Math.min(info.totalBytes, completedBytes + fileLoaded);
           const pct = info.totalBytes > 0 ? Math.min(100, Math.round((totalNow / info.totalBytes) * 100)) : 0;
@@ -185,21 +214,19 @@ export async function downloadAndCacheEngine(
       }
     } else {
       const buf = new Uint8Array(await resp.arrayBuffer());
-      chunks.push(buf);
+      if (buf.byteLength === file.size) merged.set(buf);
       fileLoaded = buf.byteLength;
     }
 
     completedBytes += file.size;
 
-    if (cache) {
+    if (fileLoaded !== file.size) throw new Error('다운로드 크기 불일치 · ' + file.path);
+    {
       // Safari 오프라인 WASM MIME 타입 및 비리디렉션 Response 보장
-      const merged = new Uint8Array(fileLoaded);
-      let offset = 0;
-      for (const c of chunks) {
-        merged.set(c, offset);
-        offset += c.byteLength;
-      }
-      const headers = new Headers();
+      const hash = await crypto.subtle.digest('SHA-256', merged);
+      const actual = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+      if (actual !== file.sha256) throw new Error('다운로드 내용 불일치 · ' + file.path);
+      const headers = new Headers({ 'X-Code-Studio-SHA256': actual });
       if (file.path.endsWith('.wasm')) {
         headers.set('Content-Type', 'application/wasm');
       } else if (file.path.endsWith('.mjs') || file.path.endsWith('.js')) {
@@ -220,28 +247,10 @@ export async function downloadAndCacheEngine(
     }
   }
 
-  const finalStatus: EngineStatus = {
-    state: 'ready',
-    cached: true,
-    version: info.version,
-    totalBytes: info.totalBytes,
-    downloadedBytes: info.totalBytes,
-    progress: 100,
-    message: '오프라인 캐시 완료',
-  };
+  const finalStatus = await checkEngineCacheStatus(lang);
+  if (!finalStatus.cached) throw new Error('오프라인 저장을 확인하지 못했습니다. 저장 공간과 앱 버전을 확인하세요.');
   onProgress(finalStatus);
   return finalStatus;
-}
-
-/**
- * 특정 언어 실행 엔진의 캐시를 삭제합니다 (사용자 IndexedDB 프로젝트는 절대 삭제하지 않음).
- */
-export async function clearEngineCache(lang: Language): Promise<void> {
-  const manifest = await loadEngineManifest();
-  const info = manifest.engines[lang];
-  if ('caches' in window) {
-    await caches.delete(info.cacheName);
-  }
 }
 
 export function formatBytes(bytes: number): string {

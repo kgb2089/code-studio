@@ -1,0 +1,195 @@
+# 시스템 설계와 변경 경계
+
+[진입점](../../src/main.tsx)은 서비스 워커를 등록하고 ErrorBoundary 안에 React 앱을 마운트한다. [App.tsx](../../src/App.tsx)가 파일, 편집 탭, 프로젝트, 설정, 실행 결과와 화면 배치를 연결한다. 정적 배포만으로 동작하도록 설계했으며 실행 서버나 로그인 백엔드는 없다.
+
+```mermaid
+flowchart TD
+  A["App.tsx"] --> B["편집기와 패널"]
+  A --> C["useWorkspace"]
+  A --> D["useExecution"]
+  A --> E["학습 주제와 단계 생성"]
+  C --> Q["useFileSaves"]
+  Q --> F["기기 저장소"]
+  C --> F
+  D --> R["RuntimeController"]
+  R --> G["Python 또는 C 워커"]
+  D --> J["useGrading · gradeCases"]
+  J --> B
+  G --> H["실행 결과와 추적 단계"]
+  H --> B
+  E --> B
+```
+
+## 상태의 소유권
+
+| 상태 | 기준과 수명 | 변경할 때 확인할 점 |
+|---|---|---|
+| 프로젝트와 파일 | useWorkspace의 projects, files와 기기 내 사본 | 파일 ID와 소속, 폴더 관계, 오래된 비동기 쓰기 |
+| 작업 세션 | 선택 파일, 열린 탭, 최근 파일, 언어, 입력과 테스트 | 전체 복원 시 이전 프로젝트 참조가 남는지 |
+| 실행 작업 | useExecution의 단일 활성 작업과 언어별 Worker | 요청 ID, 타임아웃 해제, 중단 후 도착한 응답 |
+| 실제 추적 | TraceResult와 선택 단계 | 코드 수정으로 무효화되는 기록, 줄 강조 대상 |
+| 학습 시뮬레이션 | 선택 주제, 입력과 AlgoStep 목록 | 입력 변경 후 인덱스와 재생 상태 |
+| 오프라인 자산 | Cache API, 빌드 때 생성한 엔진 매니페스트 | 빌드 목록의 SHA-256과 서비스 워커의 언어별 캐시 이름 일치 |
+
+## 동작을 따라가기
+
+1. 앱은 시작 시 동기 사본으로 초기 화면을 만들고 저장소 읽기 결과로 상태를 확정한다. 초기화가 끝나기 전에 기본 예제가 사용자의 데이터를 덮어쓰지 않도록 `hydrated` 조건을 살펴본다.
+2. `handleChangeContent`는 파일 내용을 바꾸고 기존 추적을 무효화한다. 작업 공간이 크면 편집 중 현재 파일의 내용을 별도 키로 기록한다. IndexedDB 지연 저장은 별개다. [저장 경로](STORAGE.md)를 함께 본다.
+3. 실행·추적·채점은 공통 함수 `execute`를 통과한다. 활성 작업 객체로 중복 요청과 취소 후 응답을 차단한다. 채점은 같은 코드와 가상 파일에 사례별 입력을 바꿔 순차 실행한다. [실행 제어](ENGINE.md)를 참조한다.
+4. 일반 결과는 하단 패널로, 실제 기록은 [시각화](VISUALIZATION.md)로 보낸다. 학습 주제 시뮬레이션은 워커를 거치지 않고도 생성된다.
+
+## 6단계에서 나눈 책임
+
+| 위치 | 맡는 일 | 경계 |
+|---|---|---|
+| [useWorkspace](../../src/storage/useWorkspace.ts) | 초기 읽기, 파일과 세션, 설정과 배치, 수동 저장, 가져오기·복원 | 전체 교체는 App의 사용자 확인을 기다리며 저장 결과를 받은 뒤 편집기를 교체한다. |
+| [useFileSaves](../../src/storage/useFileSaves.ts) | 파일 ID별 타이머, 묶음 쓰기와 재시도 | 복원 중에는 타이머를 멈추고 성공하면 비운다. |
+| [useExecution](../../src/engines/useExecution.ts) | 워커 수명, 엔진 준비·캐시, 시작·중단과 결과 | 작업 하나에만 실행 권한이 있다. [projectFiles](../../src/engines/projectFiles.ts)가 실행 시점의 경로를 보존한다. |
+| [useGrading](../../src/grading/useGrading.ts) · [grading](../../src/grading/grading.ts) | 사례 편집, 순차 실행, 판정과 집계 | 사례는 세션에 저장하고 결과는 화면에서만 보관한다. 실행 함수와 취소 여부를 전달받는다. |
+| [App](../../src/App.tsx) | 화면 배치, 단축키, 다이얼로그, 기능 간 연결 | 코드 편집 시 추적 무효화, 복원 성공 시 실행·채점 결과 지우기 등 화면의 후속 동작을 조정한다. |
+
+다시 구조를 바꿀 때는 [저장·복원·실행 회귀 검사](TESTING.md)를 먼저 실행한다. 특히 입력 중 세션과 화면 배치 객체를 매번 새로 만들면 대규모 사본의 편집 기록 최적화가 적용되지 않는다.
+
+새 학습 주제의 추가 절차는 [시각화 문서](VISUALIZATION.md), 엔진 선택 근거와 제약은 [설계 결정](DECISIONS.md), 전체 소스 링크는 [파일 안내](../user/FILE_GUIDE.md)에 정리했다.
+
+## 7단계 저장 경로
+
+- [useWorkspace](../../src/storage/useWorkspace.ts)는 동기 사본과 파일 작업을 연결하고 [useFileSaves](../../src/storage/useFileSaves.ts)는 파일별 150ms 대기를 관리한다. [useSaveStatus](../../src/storage/useSaveStatus.ts)는 요청별 결과를 받아 표시할 상태를 만든다.
+- [작업 키](../../src/storage/saveKeys.ts)는 상태 추적과 DB의 실패 대상 확인에 함께 사용한다. [db](../../src/storage/db.ts)는 트랜잭션과 사본 시각을 담당한다.
+- [저장 표시와 경고](../../src/components/SaveIndicator.tsx)에서 [복구 창](../../src/components/SavePanel.tsx)을 연다. 새 파일을 열면 이전 추적과 실행 결과를 정리한다. 실행 중에는 파일 복구를 제한한다. [저장 설계](STORAGE.md)에 재시도와 삭제 범위를 기록했다.
+
+## 8단계 백업과 복원 경로
+
+[backup](../../src/storage/backup.ts)은 전체 작업을 직렬화하고 ZIP을 읽는다. [backupState](../../src/storage/backupState.ts)는 v2 설정·세션·배치 확인과 내보내기 전 파일 참조 정리를 담당한다. [useWorkspace](../../src/storage/useWorkspace.ts)의 prepareImport는 파일이나 저장된 사본을 읽고 확인 후 실행할 함수를 반환한다.
+
+[App](../../src/App.tsx)이 [RestoreDialog](../../src/components/RestoreDialog.tsx)를 열고 실행 중인지 다시 확인한다. 화면의 검색 조건을 넘기지 않고 원래 자료를 복원한다. [db](../../src/storage/db.ts)가 반환한 두 저장 결과에 따라 화면을 바꾼다. [저장 설계](STORAGE.md)에서 예비 키와 실패 시 동작을 확인한다.
+
+## 17단계 실행 기록과 그래프
+
+두 언어의 실행 결과를 [공통 판정 모듈](../../src/components/graphSteps.ts)에서 정점, 연결, 방문 기록과 거리로 변환한다. 이전 단계와의 비교 정보는 한 추적에만 유효하다. [화면](../../src/components/TraceGraph.tsx)은 전달받은 단계에서 좌표와 화살표를 계산한다. 학습 애니메이션의 생성기, 프로젝트와 백업 형식은 독립적이다.
+
+## 18단계 연결 리스트
+
+[추적 자료형](../../src/types/trace.ts)은 힙의 연결 종류와 할당 번호, C17 변수의 초기화된 구조체 필드를 구별한다. [단계 판정](../../src/components/linkedListSteps.ts)은 실행별 번호와 경로를 계산하고 [화면](../../src/components/TraceLinkedList.tsx)은 선택한 단계만 표시한다. 별도 [학습 생성기](../../src/learning/generators.ts)의 숫자 입력은 실제 객체나 주소를 만들지 않는다.
+
+## 19단계 스택과 큐
+
+[linearSteps](../../src/components/linearSteps.ts)는 각 실행 단계에서 보이는 배열과 인덱스로 사용 중인 원소와 원래 칸 번호를 계산한다. 원본 기록을 그대로 두고 화면용 사본을 만든다. [TraceVisualizer](../../src/components/TraceVisualizer.tsx)는 이 순서에 맞춰 배열·막대·스택·큐 보기와 포인터 대상을 연결한다. [LinearSummary](../../src/components/LinearSummary.tsx)는 개수와 양 끝, 변화 문구를 표시한다. 실행 기록 전체를 시간순으로 한 번 비교해 두므로 뒤로 이동해도 같은 단계의 설명은 유지된다.
+
+학습의 [단계 생성기](../../src/learning/generators.ts)는 사용자가 입력한 명령마다 별도의 배열 사본을 저장한다. [학습 화면](../../src/components/LearningPanel.tsx)에서 이 자료를 읽는다. 저장소와 백업 형식은 바뀌지 않았다.
+
+## 20단계 이진 트리의 기록과 배치
+
+[treeSteps](../../src/components/treeSteps.ts)는 실행 기록을 시간순으로 읽어 주소와 할당·선언 정보를 노드 번호에 연결한다. [TraceVisualizer](../../src/components/TraceVisualizer.tsx)는 단계별 루트, 노드, 변경 문구, 순회와 탐색 경로를 보관하고 해당 단계의 화면을 다시 그린다. [연결 리스트 판정](../../src/components/linkedListSteps.ts)은 지역 노드 중 연결 리스트 필드가 있는 것만 다룬다.
+
+[TreeDiagram](../../src/components/TreeDiagram.tsx)은 번호·값·왼쪽·오른쪽을 받아 공통 배치를 만든다. 실행 추적은 주소에서 얻은 연결을 사용한다. [학습 화면](../../src/components/LearningPanel.tsx)은 [생성기](../../src/learning/generators.ts)가 만든 배열의 위치로 연결을 정한다. 입력과 실행 기록은 서로 영향을 주지 않는다.
+
+## 21단계 재귀 호출
+
+두 워커의 [프레임](../../src/types/trace.ts)에 진입 시점의 인자 이름과 함수 정의 줄을 추가했다. [호출 판정](../../src/components/callSteps.ts)은 이 기록을 순서대로 읽는다. [학습 모형](../../src/learning/recursion.ts)의 예제와 실행 추적이 서로 같은 결과를 내는지 별도 테스트에서 비교한다. 추적 데이터는 앱의 저장소, 설정, 백업 ZIP에 추가하지 않는다.
+
+## 22단계 메모리와 실습
+
+[계측](../../src/engines/cInstrumenter.ts) → [실행 전용 기록](../../src/types/trace.ts) → [관계 판정](../../src/components/memorySteps.ts) → [메모리 카드](../../src/components/MemoryView.tsx) 순으로 연결한다. Python은 기존 드라이버의 객체 ID와 필드 기록을 재사용한다. [실습](../../src/components/MemoryLab.tsx)은 28개 기존 주제와 별도로 두 언어의 코드를 제공한다. 파일 이름이 충돌하면 빈 번호를 선택하고 기존 학습 파일 저장 경로를 사용한다. 백업·설정에는 추적 상태를 쓰지 않는다.
+
+## 23단계 예측 연습
+
+[App](../../src/App.tsx)에서 학습 패널과 메모리 실습으로 실행 함수를 전달한다. [예측 화면](../../src/components/PredictionLab.tsx)은 문제별 선택과 비교 결과를 관리한다. [실행 관리](../../src/engines/useExecution.ts)는 일반 실행과 잠금 및 중단 처리를 공유한다. [비교 함수](../../src/learning/prediction.ts)는 제출 시점의 문제와 그 실행의 기록만 읽는다. 언어·예제 변경 시 화면을 새로 만들고 이전 응답을 새 화면에 사용하지 않는다.
+
+## 24단계 재귀 호출 예측
+
+[학습 패널](../../src/components/LearningPanel.tsx)의 적용된 입력과 예제 언어가 [답안 화면](../../src/components/RecursionPrediction.tsx)의 기준이다. 같은 패널의 예제 코드를 실행한다. 입력 수와 언어를 React 키로 사용해 이전 요청의 결과가 새 표에 들어가지 않게 한다. 25단계부터 피보나치로 전환하면 별도 답안 표를 연다.
+
+[공통 실행 처리](../../src/components/usePracticeCheck.ts)는 메모리와 재귀 연습의 중단·오류·재시도를 관리한다. 두 화면은 각각 관찰 함수를 전달한다. [재귀 판정](../../src/learning/recursionPrediction.ts)은 실제 추적을 호출별 숫자와 줄 번호로 정리한다. 실행 기록은 화면에만 남기고 40단계부터 틀린 답을 노트에 전달한다.
+
+## 25단계 두 갈래 재귀 예측
+
+[학습 패널](../../src/components/LearningPanel.tsx)에서 재귀 종류·언어·입력을 구분한다. [예측 화면](../../src/components/RecursionPrediction.tsx)의 CallQuiz가 두 종류의 숫자 입력과 재시도를 공유한다. FibPrediction은 인자로 문제를 묶고 선택이 바뀌면 표를 다시 만든다. [판정 함수](../../src/learning/recursionPrediction.ts)는 전체 실행을 검증한 뒤 복귀 순으로 돌려준다. 비교 표는 호출 번호로 실제 값을 찾아 진입 순으로 배치한다.
+
+[빌드 설정](../../vite.config.ts)에서 재귀 예측 화면을 기존 learning 묶음에 넣었다. 오프라인 설치 목록 생성 방식과 워커 코드는 유지했다.
+
+## 26단계 메모이제이션 비교
+
+[학습 패널](../../src/components/LearningPanel.tsx)은 피보나치 입력일 때 [비교 화면](../../src/components/FibComparisonLab.tsx)을 예측 연습 아래에 표시한다. 두 화면은 적용된 수와 예제 언어를 공유한다. 결과와 표의 현재 위치는 비교 화면에서만 관리하며 수나 언어를 바꾸면 초기화한다.
+
+[코드 생성과 판정](../../src/learning/fibComparison.ts)은 [기본 함수](../../src/learning/recursion.ts)를 공유하고 한 프로그램으로 두 방식을 실행한다. [기본 재귀 관찰](../../src/learning/recursionPrediction.ts)은 그대로 사용한다. 메모이제이션의 반환 기록은 별도로 검사하고 최대 13개 복귀의 표를 보관한다. [공통 실행 처리](../../src/components/usePracticeCheck.ts)에서 새 실행을 시작할 때 지난 표를 지운다. [빌드 설정](../../vite.config.ts)은 기존 learning 묶음에 화면을 포함한다.
+
+## 27단계 상향식 DP 비교
+
+[학습 패널](../../src/components/LearningPanel.tsx)이 피보나치 입력에 [비교 화면](../../src/components/FibComparisonLab.tsx)을 두 개 배치한다. 두 실습은 적용된 입력과 언어, 공통 실행 제어를 공유한다. 결과와 이동 위치는 실습마다 따로 관리한다. 입력이나 언어가 달라지면 이전 실행 화면을 해제한다.
+
+[메모이제이션 모듈](../../src/learning/fibComparison.ts)의 함수 정의와 호출 검증, 8칸 배열 판독을 두 실습에서 사용한다. [상향식 모듈](../../src/learning/fibTabulation.ts)은 검증된 메모 복귀에서 재사용을 제외하고 반복문의 저장을 수집한다. [비교 결과](../../src/components/TabulationView.tsx)는 각 방식에서 최대 8개의 표를 받아 표시한다. 파일과 데이터베이스에 기록하지 않는다.
+
+## 28단계 피보나치 저장 공간 최적화
+
+[학습 패널](../../src/components/LearningPanel.tsx)은 피보나치에서 세 가지 비교를 제공한다. [공통 화면](../../src/components/FibComparisonLab.tsx)은 각 실습의 제목, 코드 생성과 기록 판정 함수를 한곳에서 선택한다. 실행은 기존 runPractice와 usePracticeCheck를 거친다. 결과는 해당 언어와 입력에 한정하고 [갱신 화면](../../src/components/FibSpaceView.tsx)의 이동 위치도 따로 관리한다.
+
+[상향식 모듈](../../src/learning/fibTabulation.ts)의 표 생성과 관찰을 분리했다. [배열 판독](../../src/learning/fibComparison.ts)의 기본 크기는 기존 8칸이다. [저장 공간 실습](../../src/learning/fibSpace.ts)에서만 n+1칸을 지정한다. 두 함수의 검증이 모두 끝나야 결과를 넘긴다. 작업 공간, 백업, 워커 및 오프라인 설치 구조를 변경하지 않았다.
+
+## 29단계 다음 갱신 예측
+
+[학습 패널](../../src/components/LearningPanel.tsx)과 [비교 화면](../../src/components/FibComparisonLab.tsx)이 predict 모드에서 [예측 화면](../../src/components/FibUpdateQuiz.tsx)을 연다. [출제와 채점](../../src/learning/fibUpdatePrediction.ts)은 출제용 현재 값과 워커에서 읽은 실제 값을 분리한다. 28단계의 fibSpaceCode와 observeFibSpace를 재사용한다. 실행은 기존 usePracticeCheck 및 runPractice를 거친다.
+
+문제별 답은 현재 입력·언어에 속하는 React 상태다. 문제 이동 시 채점 결과를 지우고 답만 유지한다. 언어와 적용한 수가 바뀌면 화면을 새로 만들어 이전 응답이 새 문제에 표시되지 않도록 한다. 미제출 답은 저장하지 않는다. 40단계에서 비교를 마친 오답을 노트에 연결했다.
+
+## 30단계 배낭 실습
+
+[알고리즘 목록](../../src/learning/algorithms.ts)과 [단계 생성기](../../src/learning/generators.ts)가 [배낭 계산 모듈](../../src/learning/knapsack.ts)을 공유한다. [학습 패널](../../src/components/LearningPanel.tsx)은 입력을 검증하고 적용한 값으로 예제를 생성한다. [배낭 화면](../../src/components/KnapsackLab.tsx)은 기존 단계 이동과 usePracticeCheck를 사용한다. 실행과 화면 상태는 저장소와 분리한다.
+
+## 31단계 배낭 공간 비교
+
+[학습 패널](../../src/components/LearningPanel.tsx)은 기존 배낭 표 앞에 [예측 화면](../../src/components/KnapsackSpaceLab.tsx)을 열고 입력·언어별로 분리한다. 실행은 runPractice를 차례로 두 번 사용한다. 입력 전환으로 이전 화면이 사라지면 두 번째 실행을 시작하지 않으며 늦은 결과를 반영하지 않는다. [학습 모듈](../../src/learning/knapsackSpace.ts)은 표의 결과와 1차원 대입 기록을 짝지어 반환한다. 응답을 확인한 뒤 같은 화면의 다른 문제는 그 기록으로 판정한다.
+
+## 32단계 정렬 비교
+
+[학습 패널](../../src/components/LearningPanel.tsx)이 적용한 배열과 순서 전환 전의 배열을 관리한다. 비교표를 통한 정렬 이동에만 배열을 유지한다. [비교표](../../src/components/SortComparisonLab.tsx)는 [집계 모듈](../../src/learning/sortComparison.ts)을 통해 여섯 주제의 마지막 단계를 읽는다. 실제 실행 판정은 배열과 언어가 바뀌면 초기화한다. [앱](../../src/App.tsx)에서 전달한 runPracticeOutput은 [실행 관리](../../src/engines/useExecution.ts)의 기존 실습과 잠금 및 중단 처리를 공유한다. [빌드 설정](../../vite.config.ts)에서 새 화면을 학습 모듈에 묶는다.
+
+## 33단계 그래프 비교
+
+[학습 패널](../../src/components/LearningPanel.tsx)은 [탐색 함수](../../src/learning/graphComparison.ts)의 단계와 경로를 [비교 화면](../../src/components/GraphComparisonLab.tsx)에 전달한다. DFS·BFS 전환 시 입력과 목표를 유지하고 다른 주제로 넘어가면 선택을 초기화한다. 정점 13개부터는 선택한 알고리즘만 계산한다. [코드 생성과 판정](../../src/learning/graphCode.ts)은 기존 runPracticeOutput을 사용한다. 저장 모듈과 워커의 메시지 형식은 유지한다.
+
+## 34단계 진단 안내
+
+[해설 규칙](../../src/diagnostics/explain.ts)은 Diagnostic과 ExecutionResult를 읽어 제목과 확인 순서 두 항목을 만든다. [하단 패널](../../src/components/BottomPanel.tsx)은 [해설 화면](../../src/components/DiagnosticGuide.tsx)을 통해 원문 선택과 펼치기를 구분한다. [채점](../../src/grading/grading.ts)은 오류인 경우에만 화면용 TestCaseRunResult에 해설을 붙인다. 저장하는 TestCase와 백업 자료형에는 추가하지 않는다.
+
+## 35단계 학습 패널
+
+[App](../../src/App.tsx)이 패널 열기와 전체 화면을 관리한다. 960px 미만에서 상단 학습 모드 버튼을 누르면 사이드바를 닫는다. [학습 패널](../../src/components/LearningPanel.tsx)이 입력 초안, 적용값, 단계, 타이머와 이동 대상을 관리한다. [재생 제어](../../src/components/LearningPlayback.tsx)는 현재 위치·속도와 콜백을 받아 표시한다. [빌드 설정](../../vite.config.ts)에서 재생 제어를 기존 학습 묶음에 포함한다. 저장소와 백업 직렬화는 바뀌지 않는다.
+
+## 36단계 상대 경로 계산
+
+[createPathResolver](../../src/storage/db.ts)는 받은 목록에서 ID로 파일과 폴더를 찾는 함수를 만든다. [실행 자료](../../src/engines/projectFiles.ts)와 [단일 ZIP](../../src/storage/backup.ts)에서 각각 한 번씩 구성한다. 단건 호출용 getRelativePath도 유지했다. 프로젝트별 파일 선택과 진단 경로 해석, 저장과 복원 트랜잭션은 그대로다.
+
+## 37단계 경로 계산과 검증
+
+[projectPaths](../../src/storage/projectPaths.ts)가 이름 확인, 폴더 이동 대상, ID별 경로 해석을 맡는다. db.ts는 이전 경로 API를 다시 내보낸다. [탐색기](../../src/components/Sidebar.tsx)와 [작업 공간](../../src/storage/useWorkspace.ts)은 각각 선택지 구성과 실제 이동 시 대상을 확인한다. [빌드 설정](../../vite.config.ts)에서 경로·ZIP·실행 파일 준비 코드를 project 묶음으로 분리했다.
+
+## 38단계 진도와 화면 상태
+
+[작업 공간](../../src/storage/useWorkspace.ts)이 로드와 복원 시 선택 주제와 세션 진도를 함께 설정한다. [앱](../../src/App.tsx)은 같은 자료를 학습 패널과 사이드바에 전달한다. 복원 뒤에는 패널을 다시 만들고 이전 패널에서 늦게 보낸 위치를 작업 공간 세대 번호로 걸러낸다.
+
+[학습 패널](../../src/components/LearningPanel.tsx)은 적용한 입력으로 단계를 다시 생성한다. 주제를 전환하는 동안 이전 입력이 새 주제로 저장되지 않게 구분한다. 정렬 비교표에서 이동하거나 DFS와 BFS를 오갈 때는 비교 중인 입력을 우선한다. 자동 재생 중에는 10단계마다 기록하며 정지, 주제 전환, 패널 닫기와 화면 숨김 시 대기 위치를 전달한다. [진도 관리](../../src/components/LearningProgressBar.tsx)는 실습별 완료와 취소, 초기화 확인을 맡는다.
+
+## 39단계 개인 학습 대시보드
+
+[진도 집계](../../src/learning/dashboard.ts)는 주제 목록과 세션 진도에서 분야별 목록을 만든다. [대시보드](../../src/components/LearningDashboard.tsx)는 열린 동안에만 분야·검색·펼침·입력 확인 상태를 관리한다. [학습 패널](../../src/components/LearningPanel.tsx)이 목적지의 주제와 실습 ID를 받아 입력·언어·단계를 먼저 복구하고 해당 구역에 초점을 보낸다. DFS·BFS 비교표로 이동할 때는 기존처럼 같은 그래프를 공유하고 대시보드로 이동할 때는 대상 주제의 기록을 쓴다. [빌드 설정](../../vite.config.ts)은 대시보드를 학습 모듈에 묶는다.
+
+## 40단계 오답 기록과 다시 풀기
+
+[학습 패널](../../src/components/LearningPanel.tsx)이 [기록 함수](../../src/components/useNotebook.ts)를 예측 연습과 [오답 노트](../../src/components/ReviewNotebook.tsx)에 공유한다. 메모리·재귀·갱신은 [실행 확인](../../src/components/usePracticeCheck.ts)에서 유효한 결과를 받았을 때만 기록한다. 배낭은 두 실행이 일치한 첫 비교와 같은 실행 결과를 재사용한 예측 확인에서 처리한다. 닫힌 연습이나 복원 전 세션의 뒤늦은 응답은 반영하지 않는다.
+
+[집계와 검증](../../src/learning/review.ts)은 문제 조건에서 식별자와 표시 이름을 만든다. 노트에서는 같은 컴포넌트를 별도로 열고 해당 문제로 범위를 고정한다. 학습 패널의 적용 입력과 초안, 학습 진도를 바꾸지 않는다. 다시 맞힌 경우 목록으로 돌아가면 해결한 문제에 초점이 간다.
+
+## 41단계 오답 분석
+
+[노트](../../src/components/ReviewNotebook.tsx)의 세 번째 보기에서 [추천 화면](../../src/components/ReviewPlan.tsx)을 연다. [집계 함수](../../src/learning/reviewPlan.ts)는 검증된 Notebook을 받아 반복 개념과 문제 ID별 추천을 반환한다. 선택한 ID를 기존 재도전 화면으로 전달하고 목록으로 돌아오면 같은 문제의 버튼에 초점을 둔다. 추천에서 빠졌으면 복습 추천 버튼으로 돌아온다. 두 모듈은 학습 묶음에 포함한다.
+
+## 42단계 날짜별 기록
+
+[학습 패널](../../src/components/LearningPanel.tsx)의 완료 버튼과 [예측 결과 전달](../../src/components/useNotebook.ts)이 기존 진도·노트 처리와 함께 [날짜별 집계](../../src/learning/daily.ts)를 갱신한다. 기록 시각은 사용자 동작 또는 비교 결과 확정 시 한 번만 읽는다. [작업 공간](../../src/storage/useWorkspace.ts)은 복원 잠금과 세션 세대를 확인해 늦은 결과를 차단한다.
+
+[대시보드](../../src/components/LearningDashboard.tsx)는 진도 요약의 검색과 필터를 유지하면서 [목표 화면](../../src/components/DailyStudy.tsx)을 연다. 다음 현지 자정과 창 초점·문서 표시 변경 때 날짜를 다시 확인한다. 보기 전환은 활동으로 저장하지 않는다.
+
+## 43단계 · 문제은행
+
+[문제 자료와 검색](../../src/learning/problemBank.ts)은 고정 ID와 학습 주제 ID를 구분한다. 검색은 NFKC 정규화 후 대소문자와 하이픈 차이를 허용하고 검색어별로 일치한 필드가 있는지 검사한다. [문제은행](../../src/components/ProblemBank.tsx)은 새로 열 때 조건을 초기화하며 상세를 열 때 목록을 숨겨 초점과 위치를 보존한다. 학습 묶음에 포함되며 데이터베이스와 백업 코드를 호출하지 않는다.

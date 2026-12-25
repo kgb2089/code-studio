@@ -1,6 +1,7 @@
+import { portableSession, readExtras, type BackupExtras } from './backupState';
 import JSZip from 'jszip';
 import type { FileNode, Project } from '../types/ide';
-import { getRelativePath } from './db';
+import { createPathResolver, ProjectPathError } from './projectPaths';
 
 const ALLOWED_EXTENSIONS = ['.py', '.c', '.h', '.txt'];
 
@@ -44,13 +45,21 @@ export async function exportProjectAsZip(project: Project, projectFiles: FileNod
   };
   zip.file('.code-studio.json', JSON.stringify(manifest, null, 2));
 
+  const relativePath = createPathResolver(projectFiles);
+  const used = new Set(['.code-studio.json', 'code-studio-workspace.json']);
+  const utf8 = new TextEncoder();
   for (const node of projectFiles) {
-    const relPath = getRelativePath(node.id, projectFiles);
-    if (node.type === 'folder') {
-      zip.folder(relPath);
-    } else {
-      zip.file(relPath, node.content);
-    }
+    const relPath = relativePath(node.id);
+    if (used.has(relPath)) throw new ProjectPathError('중복되거나 백업용으로 예약된 경로입니다. 이름을 변경하세요.');
+    used.add(relPath);
+    const dir = node.type === 'folder';
+    const entry = dir ? relPath + '/' : relPath;
+    // ZIP의 파일명 길이는 UTF-8 바이트 단위의 16비트 값이다.
+    const length = utf8.encode(entry).length;
+    // 비 ASCII 이름은 JSZip이 추가하는 유니코드 필드(이름과 9바이트)도 한도 안에 있어야 한다.
+    if (length + (length === entry.length ? 0 : 9) > 0xffff) throw new ProjectPathError('ZIP에 담기에는 경로가 너무 깁니다.');
+    // 빈 폴더도 직접 기록한다. 자식이 먼저 와도 ZIP 도구가 부모를 재귀 생성할 필요가 없다.
+    zip.file(entry, dir ? '' : node.content, { dir, createFolders: false });
   }
 
   const blob = await zip.generateAsync({ type: 'blob' });
@@ -58,24 +67,29 @@ export async function exportProjectAsZip(project: Project, projectFiles: FileNod
   triggerDownload(blob, `${safeName}_backup.zip`);
 }
 
-/**
- * 전체 프로젝트 목록을 하나의 ZIP 백업으로 내보냅니다.
- */
-export async function exportAllProjectsAsZip(projects: Project[], allFiles: FileNode[]): Promise<void> {
+export interface FullBackup {
+  kind: 'all';
+  projects: Project[];
+  files: FileNode[];
+  extras?: BackupExtras;
+  exportedAt?: string;
+}
+
+// 인자를 두 개만 전달하는 기존 호출은 v1을 유지한다. 앱의 전체 백업은 v2로 만든다.
+export function serializeBackup(projects: Project[], files: FileNode[], extras?: BackupExtras) {
+  const exportedAt = new Date().toISOString();
+  if (!extras) return JSON.stringify({ format: 'code-studio-all-v1', exportedAt, projects, files });
+  const session = portableSession(extras.session, projects, files);
+  const raw = JSON.stringify({ format: 'code-studio-all-v2', exportedAt, projects, files,
+    settings: extras.settings, layout: extras.layout, session });
+  // 자동 사본도 실제 가져오기와 같은 검사를 통과해야 교체에 사용할 수 있다.
+  parseWorkspace(raw);
+  return raw;
+}
+
+export async function exportAllProjectsAsZip(projects: Project[], files: FileNode[], extras?: BackupExtras): Promise<void> {
   const zip = new JSZip();
-  zip.file(
-    'code-studio-workspace.json',
-    JSON.stringify(
-      {
-        format: 'code-studio-all-v1',
-        exportedAt: new Date().toISOString(),
-        projects,
-        files: allFiles,
-      },
-      null,
-      2
-    )
-  );
+  zip.file('code-studio-workspace.json', serializeBackup(projects, files, extras));
   const blob = await zip.generateAsync({ type: 'blob' });
   const dateStr = new Date().toISOString().slice(0, 10);
   triggerDownload(blob, `CodeStudio_FullBackup_${dateStr}.zip`);
@@ -87,17 +101,30 @@ export async function exportAllProjectsAsZip(projects: Project[], allFiles: File
 export async function importProjectFromZip(
   file: File
 ): Promise<{ project: Project; files: FileNode[] }> {
-  const zip = await JSZip.loadAsync(file);
+  return readProject(await openZip(file), file.name);
+}
+
+async function openZip(file: File): Promise<JSZip> {
+  try {
+    return await JSZip.loadAsync(file, { checkCRC32: true });
+  } catch {
+    throw new Error('ZIP이 손상되었거나 지원하지 않는 압축 형식입니다.');
+  }
+}
+
+async function readProject(zip: JSZip, filename: string): Promise<{ project: Project; files: FileNode[] }> {
   const now = Date.now();
   const projectId = `proj_${now}_${Math.random().toString(36).slice(2, 7)}`;
 
-  let projectName = file.name.replace(/\.zip$/i, '').replace(/_backup$/i, '') || '가져온 프로젝트';
+  let projectName = filename.replace(/\.zip$/i, '').replace(/_backup$/i, '') || '가져온 프로젝트';
   let description = 'ZIP 백업에서 복원된 프로젝트';
 
+  let appBackup = false;
   const metaEntry = zip.file('.code-studio.json');
   if (metaEntry) {
     try {
       const parsed = JSON.parse(await metaEntry.async('string'));
+      appBackup = parsed?.format === 'code-studio-backup-v1';
       if (parsed?.project?.name) projectName = String(parsed.project.name);
       if (parsed?.project?.description) description = String(parsed.project.description);
     } catch {
@@ -149,7 +176,7 @@ export async function importProjectFromZip(
   const entries = Object.values(zip.files);
   for (const entry of entries) {
     const rel = entry.name.replace(/^\/+/, '');
-    if (!rel || rel === '.code-studio.json' || rel.startsWith('__MACOSX/')) continue;
+    if (!rel || rel === '.code-studio.json' || (!appBackup && rel.startsWith('__MACOSX/'))) continue;
 
     if (entry.dir) {
       ensureFolder(rel);
@@ -177,32 +204,91 @@ export async function importProjectFromZip(
   return { project, files: nodes };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function hasText(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function validBase(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && hasText(value.id) && hasText(value.name)
+    && Number.isSafeInteger(value.createdAt) && Number.isSafeInteger(value.updatedAt)
+    && (value.isExample === undefined || typeof value.isExample === 'boolean');
+}
+
+function isProject(value: unknown): value is Project {
+  return validBase(value) && (value.description === undefined || typeof value.description === 'string');
+}
+
+function isFileNode(value: unknown): value is FileNode {
+  return validBase(value) && hasText(value.projectId) && (value.parentId === null || hasText(value.parentId))
+    && (value.type === 'file' || value.type === 'folder') && typeof value.content === 'string';
+}
+
+export function parseWorkspace(raw: string): FullBackup {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    throw new Error('전체 백업 JSON을 읽을 수 없습니다.');
+  }
+  if (!isRecord(data) || (data.format !== 'code-studio-all-v1' && data.format !== 'code-studio-all-v2')) {
+    throw new Error('지원하지 않는 전체 백업 형식입니다.');
+  }
+  if (!hasText(data.exportedAt) || !Number.isFinite(Date.parse(data.exportedAt))) {
+    throw new Error('백업 생성 시각이 올바르지 않습니다.');
+  }
+  const { projects, files } = data;
+  if (!Array.isArray(projects) || projects.length === 0 || !projects.every(isProject)) {
+    throw new Error('프로젝트 목록이나 필수 정보가 올바르지 않습니다.');
+  }
+  if (!Array.isArray(files) || !files.every(isFileNode)) {
+    throw new Error('파일 또는 폴더의 필수 정보가 올바르지 않습니다.');
+  }
+  const projectIds = new Set(projects.map(p => p.id));
+  if (projectIds.size !== projects.length) throw new Error('중복된 프로젝트 ID가 있습니다.');
+  const nodes = new Map(files.map(f => [f.id, f]));
+  if (nodes.size !== files.length) throw new Error('파일 또는 폴더 ID가 중복되었습니다.');
+
+  // 부모가 뒤에 나와도 검사한다. 검사를 마친 경로는 다시 따라가지 않는다.
+  const checked = new Set<string>();
+  for (const file of files) {
+    if (!projectIds.has(file.projectId)) throw new Error('소속 프로젝트가 없는 항목이 있습니다.');
+    const path = new Set<string>();
+    let node = file;
+    while (node.parentId !== null && !checked.has(node.id)) {
+      if (path.has(node.id)) throw new Error('폴더가 순환 참조합니다.');
+      path.add(node.id);
+      const parent = nodes.get(node.parentId);
+      if (!parent || parent.type !== 'folder' || parent.projectId !== file.projectId) {
+        throw new Error('같은 프로젝트에 올바른 부모 폴더가 없습니다.');
+      }
+      node = parent;
+    }
+    for (const id of path) checked.add(id);
+  }
+  if (data.format === 'code-studio-all-v2') {
+    return { kind: 'all', projects, files, exportedAt: data.exportedAt, extras: readExtras(data, projectIds, nodes) };
+  }
+  return { kind: 'all', projects, files };
+}
+
 /**
- * 전체 백업 ZIP (code-studio-all-v1) 또는 단일 프로젝트 ZIP을 자동 판별하여 복원합니다.
+ * 전체 백업 ZIP (v1·v2) 또는 단일 프로젝트 ZIP을 자동 판별하여 복원합니다.
  */
 export async function importBackupZip(
   file: File
 ): Promise<
-  | { kind: 'all'; projects: Project[]; files: FileNode[] }
+  | FullBackup
   | { kind: 'project'; project: Project; files: FileNode[] }
 > {
-  const zip = await JSZip.loadAsync(file);
+  const zip = await openZip(file);
   const fullEntry = zip.file('code-studio-workspace.json');
-  if (fullEntry) {
-    const parsed = JSON.parse(await fullEntry.async('string')) as {
-      format?: string;
-      projects?: Project[];
-      files?: FileNode[];
-    };
-    if (Array.isArray(parsed?.projects) && parsed.projects.length > 0 && Array.isArray(parsed?.files)) {
-      return {
-        kind: 'all',
-        projects: parsed.projects,
-        files: parsed.files,
-      };
-    }
-  }
-  const single = await importProjectFromZip(file);
+  // 전체 백업의 오류를 단일 프로젝트로 잘못 처리하지 않는다.
+  if (fullEntry) return parseWorkspace(await fullEntry.async('string'));
+  const single = await readProject(zip, file.name);
   return { kind: 'project', ...single };
 }
 

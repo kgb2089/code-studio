@@ -1,3 +1,4 @@
+import { DiagnosticGuide, ExecutionGuide, ProblemList } from './DiagnosticGuide';
 import {
   AlertTriangle,
   Bug,
@@ -21,6 +22,7 @@ import type {
   TestCase,
   TestCaseRunResult,
 } from '../types/ide';
+import { countResults } from '../grading/grading';
 import type { TraceResult } from '../types/trace';
 
 interface BottomPanelProps {
@@ -30,6 +32,7 @@ interface BottomPanelProps {
   language: Language;
   isRunning: boolean;
   isRunningTests: boolean;
+  isTracing: boolean;
   result: ExecutionResult | null;
   traceResult: TraceResult | null;
   engineStatus: EngineStatus;
@@ -54,6 +57,7 @@ export function BottomPanel({
   language,
   isRunning,
   isRunningTests,
+  isTracing,
   result,
   traceResult,
   engineStatus,
@@ -74,7 +78,8 @@ export function BottomPanel({
   const errorCount = diagnostics.filter((d) => d.severity === 'error').length;
   const warnCount = diagnostics.filter((d) => d.severity === 'warning').length;
 
-  const passedCount = testResults.filter((r) => r.status === 'pass').length;
+  const { pass: passedCount, skipped: skippedCount } = countResults(testResults);
+  const gradedCount = testResults.length - skippedCount;
   const resultById = new Map(testResults.map((r) => [r.testCaseId, r]));
 
   return (
@@ -133,12 +138,15 @@ export function BottomPanel({
             {testResults.length > 0 && (
               <span
                 className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                  passedCount === testResults.length
+                  gradedCount === 0
+                    ? 'bg-slate-500/20 text-[var(--text-secondary)]'
+                    : passedCount === gradedCount
                     ? 'bg-emerald-500/20 text-emerald-400'
                     : 'bg-rose-500/20 text-rose-400'
                 }`}
               >
-                {passedCount}/{testResults.length}
+                {gradedCount > 0 && `${passedCount}/${gradedCount}`}
+                {skippedCount > 0 && ` 생략 ${skippedCount}`}
               </span>
             )}
           </button>
@@ -205,6 +213,9 @@ export function BottomPanel({
                         : `오류 (${result.exitCode ?? 'trap'})`}
                 </span>
               )}
+              {typeof result.preparationTimeMs === 'number' && result.preparationTimeMs > 0 && (
+                <span className="text-[var(--text-muted)]">엔진 준비 {result.preparationTimeMs}ms</span>
+              )}
               {typeof result.compileTimeMs === 'number' && (
                 <span className="text-[var(--text-muted)]">컴파일 {result.compileTimeMs}ms</span>
               )}
@@ -214,6 +225,7 @@ export function BottomPanel({
 
           <button
             type="button"
+            disabled={isRunningTests}
             onClick={onClearOutput}
             title="출력 지우기"
             className="p-1 rounded hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
@@ -256,6 +268,13 @@ export function BottomPanel({
 
               {result && (
                 <>
+                  {!isRunning && !isTracing && <ExecutionGuide result={result} showProblems={() => onChangeTab('problems')} />}
+                  {result.language === 'c' && result.compiled !== false && result.compileOutput && (
+                    <details className="text-[var(--text-primary)]">
+                      <summary className="cursor-pointer min-h-11 py-3 font-sans font-semibold">C17 컴파일 원문</summary>
+                      <pre className="whitespace-pre-wrap break-words m-0">{result.compileOutput}</pre>
+                    </details>
+                  )}
                   {result.language === 'c' && result.compiled === false && (
                     <div className="p-2 rounded-md bg-rose-500/10 border border-rose-500/30 text-rose-300">
                       <div className="font-sans font-semibold text-xs mb-1">C17 컴파일 오류</div>
@@ -332,11 +351,12 @@ export function BottomPanel({
             <div className="flex flex-col h-full min-h-0">
               <div className="ide-chrome flex items-center justify-between gap-2 px-3 py-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-root)]/40 shrink-0">
                 <span className="text-[11px] text-[var(--text-secondary)]">
-                  백준/프로그래머스처럼 여러 입출력 케이스를 한 번에 실행해 PASS/FAIL을 자동 채점합니다.
+                  기대 출력이 비어 있으면 출력이 없어야 통과합니다.
                 </span>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
+                    disabled={isRunningTests}
                     onClick={onAddTestCase}
                     className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-semibold"
                   >
@@ -345,7 +365,7 @@ export function BottomPanel({
                   </button>
                   <button
                     type="button"
-                    disabled={isRunning || isRunningTests || testCases.length === 0}
+                    disabled={isRunning || isTracing || isRunningTests || testCases.length === 0}
                     onClick={onRunAllTestCases}
                     className="flex items-center gap-1 px-3 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold disabled:opacity-50"
                   >
@@ -382,12 +402,16 @@ export function BottomPanel({
                             {res && (
                               <span
                                 className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                                  res.status === 'pass'
+                                  res.status === 'skipped'
+                                    ? 'bg-slate-500/20 text-[var(--text-secondary)]'
+                                    : res.status === 'pass'
                                     ? 'bg-emerald-500/20 text-emerald-400'
                                     : 'bg-rose-500/20 text-rose-400'
                                 }`}
                               >
-                                {res.status === 'pass'
+                                {res.status === 'skipped'
+                                  ? `비교 생략 · ${res.executionTimeMs}ms`
+                                  : res.status === 'pass'
                                   ? `PASS · ${res.executionTimeMs}ms`
                                   : res.status === 'error'
                                     ? 'ERROR'
@@ -397,6 +421,7 @@ export function BottomPanel({
                           </div>
                           <button
                             type="button"
+                            disabled={isRunningTests}
                             onClick={() => onDeleteTestCase(tc.id)}
                             title="테스트 케이스 삭제"
                             className="p-1 rounded hover:bg-rose-500/20 text-rose-400"
@@ -410,6 +435,7 @@ export function BottomPanel({
                             <div className="text-[10px] text-[var(--text-muted)] mb-0.5">입력 (stdin)</div>
                             <textarea
                               rows={2}
+                              disabled={isRunningTests}
                               value={tc.input}
                               onChange={(e) => onUpdateTestCase(tc.id, { input: e.target.value })}
                               placeholder="입력값 (없으면 비워두기)"
@@ -418,14 +444,26 @@ export function BottomPanel({
                             />
                           </div>
                           <div>
-                            <div className="text-[10px] text-[var(--text-muted)] mb-0.5">기대 출력 (Expected)</div>
+                            <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)] mb-0.5">
+                              <span>기대 출력</span>
+                              <label className="inline-flex items-center gap-1 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  disabled={isRunningTests}
+                                  checked={tc.skipOutputCheck === true}
+                                  onChange={(e) => onUpdateTestCase(tc.id, { skipOutputCheck: e.target.checked })}
+                                />
+                                비교 생략
+                              </label>
+                            </div>
                             <textarea
                               rows={2}
                               value={tc.expectedOutput}
                               onChange={(e) =>
                                 onUpdateTestCase(tc.id, { expectedOutput: e.target.value })
                               }
-                              placeholder="정답 출력값"
+                              disabled={isRunningTests || tc.skipOutputCheck === true}
+                              placeholder={tc.skipOutputCheck ? '실행 결과만 확인' : '빈칸은 출력 없음'}
                               spellCheck={false}
                               className="selectable-text w-full resize-none rounded-md p-1.5 font-mono text-xs bg-[var(--bg-root)]/70 border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
                             />
@@ -433,13 +471,14 @@ export function BottomPanel({
                         </div>
 
                         {res && res.status !== 'pass' && (
-                          <div className="p-2 rounded-md bg-[var(--bg-root)]/80 border border-rose-500/30 font-mono text-[11px] space-y-1">
-                            <div className="text-[10px] font-sans font-semibold text-rose-400">
+                          <div className="p-2 rounded-md bg-[var(--bg-root)]/80 border border-[var(--border-strong)] font-mono text-[11px] space-y-1">
+                            <div className="text-[10px] font-sans font-semibold text-[var(--text-secondary)]">
                               실제 출력 (Actual){res.stderr ? ' / 오류' : ''}
                             </div>
                             <pre className="m-0 whitespace-pre-wrap text-[var(--text-primary)]">
                               {res.actualOutput || '(출력 없음)'}
                             </pre>
+                            {res.status === 'error' && <DiagnosticGuide guide={res.help} />}
                             {res.stderr && (
                               <pre className="m-0 whitespace-pre-wrap text-rose-300">{res.stderr}</pre>
                             )}
@@ -456,32 +495,7 @@ export function BottomPanel({
           {/* 오류 및 경고 탭 */}
           {tab === 'problems' && (
             <div className="scroll-pane h-full p-2 space-y-1">
-              {diagnostics.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)] p-2">
-                  감지된 컴파일 오류나 런타임 오류가 없습니다.
-                </p>
-              ) : (
-                diagnostics.map((d, idx) => (
-                  <button
-                    key={`${d.file}_${d.line}_${idx}`}
-                    type="button"
-                    onClick={() => onJumpToDiagnostic(d)}
-                    className="w-full text-left flex items-start gap-2 p-2 rounded-md hover:bg-[var(--bg-elevated)] transition-colors"
-                  >
-                    {d.severity === 'error' ? (
-                      <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                    ) : (
-                      <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs text-[var(--text-primary)] break-words">{d.message}</div>
-                      <div className="text-[11px] text-[var(--text-muted)] font-mono mt-0.5">
-                        {d.file} : 줄 {d.line}, 열 {d.column}
-                      </div>
-                    </div>
-                  </button>
-                ))
-              )}
+              <ProblemList result={result} jump={onJumpToDiagnostic} />
             </div>
           )}
 

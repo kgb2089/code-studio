@@ -144,3 +144,16 @@ html.pwa-standalone .safe-top {
 .cm-error-line {
   background-color: rgba(248, 113, 113, 0.14) !important;
 }
+
+/* 좁은 화면에서도 실행과 학습 버튼, 테마 선택이 겹치지 않도록 그룹 단위로 나눈다. */
+@media (max-width: 520px) {
+  .app-toolbar { flex-wrap: wrap; gap: 4px; padding-inline: 6px; }
+  .app-toolbar > .toolbar-language { flex: 1 0 auto; }
+  .app-toolbar > .toolbar-actions { order: 1; width: 100%; }
+  .app-toolbar > .toolbar-actions button { flex: 1; justify-content: center; min-height: 44px; padding-inline: 4px; }
+  .app-toolbar > .toolbar-actions span { display: inline; }
+  .app-toolbar > .toolbar-settings { gap: 0; }
+  .app-toolbar > .toolbar-settings button { min-width: 40px; min-height: 40px; }
+  .app-toolbar button { white-space: nowrap; }
+}
+html.light .app-toolbar button[aria-label="학습 모드"][aria-pressed="true"] { color: #3730a3; }

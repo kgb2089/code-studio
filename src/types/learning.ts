@@ -23,6 +23,7 @@ export interface AlgoStep {
   description: string;
   comparisons?: number;
   swaps?: number;
+  moves?: number;
   highlights?: number[];
   secondaryHighlights?: number[];
   sortedIndices?: number[];

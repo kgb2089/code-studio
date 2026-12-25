@@ -1,0 +1,108 @@
+.study-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--learning-focus);
+  padding: 0 8px;
+  font-weight: 600;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+@container learning (max-width: 350px) {
+  .study-open { flex: 1 0 auto; }
+}
+.study-board {
+  position: fixed;
+  inset: 0;
+  width: min(780px, 96vw);
+  max-width: 96vw;
+  max-height: 92vh;
+  max-height: 92dvh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 20px 70px #02061755;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  --study-gap: clamp(10px, 2.4vw, 20px);
+}
+.study-board[open] { display: flex; flex-direction: column; }
+.study-content:not([hidden]) { display: flex; flex-direction: column; min-height: 0; }
+.study-board::backdrop { background: #020617ab; }
+.study-board header { padding: 6px var(--study-gap); flex: none; }
+.study-board :is(header, h3) > svg { color: var(--learning-focus); }
+.study-board button { border-radius: 9px; min-height: 44px; }
+.study-board button:hover, .study-open:hover { background-color: var(--bg-hover); }
+.study-filters { display: flex; flex: none; padding: 0 var(--study-gap) 10px; gap: 4px; }
+.study-filters button { flex: 1; background: var(--bg-surface); color: var(--text-secondary); font-weight: 600; }
+.study-board .study-filters [aria-pressed=true], .study-board .study-action, .study-board .study-action:hover { color: white; background: var(--learning-action); }
+.study-body { min-height: 0; padding: 0 var(--study-gap) var(--study-gap); overscroll-behavior: contain; overflow-y: auto; }
+.study-board section { background: var(--bg-surface); padding: 12px; border-radius: 13px; min-width: 0; }
+.study-board h3 { display: flex; gap: 7px; align-items: center; font-size: 14px; font-weight: 700; margin: 0; }
+.study-board .study-totals { background: linear-gradient(110deg,#233876,#174e68); color: #fff; padding: 16px; }
+.study-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); text-align: center; font-size: 12px; }
+.study-metrics div + div { border-left: 1px solid #ffffff38; }
+.study-metrics strong { display: block; font-size: clamp(20px, 4vw, 26px); font-variant-numeric: tabular-nums; }
+.study-metrics small { font-size: 13px; font-weight: normal; }
+.study-totals progress { width: 100%; height: 7px; display: block; margin: 12px 0 6px; border: none; border-radius: 9px; overflow: hidden; appearance: none; background: #ffffff36; }
+.study-totals progress::-webkit-progress-bar { background: transparent; }
+.study-totals progress::-webkit-progress-value { background: #5eead4; border-radius: 9px; }
+.study-totals progress::-moz-progress-bar { background: #5eead4; }
+.study-totals p { margin: 0; font-size: 12px; }
+.study-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 12px 0; }
+.study-board .study-link, .study-row, .study-remaining {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; width: 100%;
+}
+.study-board .study-link { margin-top: 5px; padding: 6px 5px; }
+.study-link svg { flex: none; }
+.study-link b, .study-row b { display: block; font-weight: 600; }
+.study-link small, .study-row small, .study-empty { display: block; font-size: 12px; color: var(--text-muted); }
+.study-empty { margin: 12px 0 4px; }
+.study-revisit { flex: none; font-size: 12px; color: var(--learning-focus); }
+.study-remaining, .study-targets { display: flex; flex-wrap: wrap; gap: 6px; }
+.study-search { display: flex; align-items: center; gap: 6px; background: var(--bg-root); border-radius: 9px; padding-left: 8px; max-width: 100%; }
+.study-search input { width: 10em; min-width: 0; padding: 0 6px; font-size: 16px; }
+.study-row { border-top: 1px solid var(--border-strong); padding: 9px 0; margin-top: 6px; }
+.study-targets { flex: none; }
+.study-targets button { background: var(--bg-elevated); padding: 0 12px; font-weight: 600; }
+@media (max-width: 590px) {
+  .study-columns { grid-template-columns: minmax(0,1fr); }
+  .study-row { flex-direction: column; align-items: stretch; }
+  .study-targets button { padding: 0 6px; flex: 1 1 auto; font-size: 12px; }
+  .study-search { flex: 1 1 120px; }
+  .study-search input { width: 100%; }
+  .study-board .study-totals { padding: 12px 6px; }
+}
+@media (max-height: 400px) {
+  .study-board[open] { overflow-y: auto; }
+  .study-content:not([hidden]) { flex: none; }
+  .study-body { overflow-y: visible; flex: none; }
+}
+
+.study-board.review-book { width: min(560px, 96vw); }
+.review-book button:disabled { opacity: .5; }
+.review-book .study-body > section { border: 1px solid var(--border-subtle); }
+.review-book button.bg-rose-700:hover { background-color: #be123c; }
+.review-book button.bg-sky-400:hover { background-color: #7dd3fc; }
+.review-book pre { overflow-wrap: normal; }
+.review-book .study-filters button { min-width: 0; padding: 0 4px; word-break: keep-all; }
+.review-book .study-filters button:first-child { flex-grow: 1.5; }
+
+.study-board .daily-link { margin-top: 10px; padding: 9px 12px; background: var(--bg-surface); }
+.daily-link svg { color: var(--learning-focus); }
+.daily-study input { font-size: 16px; min-height: 44px; border-radius: 8px; padding: 4px 7px; max-width: 100%; min-width: 0; background: var(--bg-root); border: 1px solid var(--border-strong); }
+.daily-study button:disabled { opacity: .55; }
+.daily-study button.bg-rose-700:hover { background: #be123c; }
+.daily-study li { border-top: 1px solid var(--border-strong); padding: 8px 0; }
+.daily-week { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; }
+.daily-week button { display: grid; justify-items: center; gap: 4px; padding: 6px 1px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.daily-week button[aria-pressed=true] { background: var(--learning-action); color: white; }
+.daily-bar { height: 46px; display: flex; align-items: end; width: 10px; border-radius: 6px; background: var(--border-strong); }
+.daily-bar span { background: var(--learning-focus); width: 100%; border-radius: 6px; }
+.daily-week [aria-pressed=true] .daily-bar span { background: #5eead4; }

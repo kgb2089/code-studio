@@ -141,10 +141,10 @@ int main(void) {
     category: 'data-structure',
     title: '연결 리스트',
     englishTitle: 'Singly Linked List',
-    summary: '각 노드가 데이터와 다음 노드의 주소(next 포인터)를 저장하여 동적으로 연결하는 자료구조',
+    summary: '각 노드가 값과 다음 노드로 가는 연결(next)을 저장하는 자료구조',
     concept: [
-      '노드들이 메모리상 연속되지 않아도 포인터로 연결되므로 크기를 유연하게 늘릴 수 있습니다.',
-      '앞쪽(head) 삽입/삭제는 포인터만 변경하면 되므로 O(1)입니다.',
+      'Python은 객체 참조를, C17은 포인터를 따라갑니다. 마지막 노드의 next는 각각 None과 NULL입니다.',
+      '맨 앞에 넣을 때는 새 노드의 next를 기존 head에 연결한 뒤 head를 옮깁니다. 맨 앞을 뺄 때는 head를 다음 노드로 옮깁니다. 둘 다 O(1)입니다.',
       '특정 인덱스 접근은 head부터 차례대로 따라가야 하므로 O(n) 시간이 걸립니다.',
     ],
     visualKind: 'linked-list',
@@ -155,8 +155,8 @@ int main(void) {
       space: 'O(n)',
       note: '포인터 저장을 위한 추가 메모리가 노드마다 필요합니다.',
     },
-    defaultInput: '10, 20, 30, 40 | insert 25',
-    inputLabel: '초기 노드 값 | 추가 값 (insert 값)',
+    defaultInput: '10, 20, 30, 40 | push_front 5, pop_front',
+    inputLabel: '초기 값 | 앞에 넣기(push_front 값), 빼기(pop_front), 중간 삽입(insert 값)',
     inputHint: '예: 10, 20, 30, 40 | insert 25',
     pythonCode: `# 단일 연결 리스트 구현
 class Node:
@@ -177,6 +177,12 @@ for v in [40, 30, 20, 10]:
     head = Node(v, head)
 
 print_list(head)
+
+# 첫 노드를 빼도 old는 그 노드를 계속 가리킵니다.
+while head is not None:
+    old = head
+    head = old.next
+    del old
 `,
     cCode: `#include <stdio.h>
 #include <stdlib.h>
@@ -187,7 +193,8 @@ typedef struct Node {
 } Node;
 
 Node *push_front(Node *head, int val) {
-    Node *node = (Node *)malloc(sizeof(Node));
+    Node *node = calloc(1, sizeof(Node));
+    if (!node) exit(EXIT_FAILURE);
     node->val = val;
     node->next = head;
     return node;
@@ -200,15 +207,18 @@ int main(void) {
     head = push_front(head, 20);
     head = push_front(head, 10);
 
-    for (Node *cur = head; cur != NULL; cur = cur->next) {
+    Node *cur = head;
+    while (cur != NULL) {
         printf("%d -> ", cur->val);
+        cur = cur->next;
     }
     printf("NULL\\n");
 
     while (head) {
-        Node *tmp = head->next;
-        free(head);
-        head = tmp;
+        Node *old = head;
+        head = old->next;
+        free(old);
+        old = NULL;
     }
     return 0;
 }
@@ -292,22 +302,44 @@ int main(void) {
     DNode *head = NULL, *tail = NULL;
 
     for (int i = 0; i < 4; i++) {
-        DNode *n = (DNode *)malloc(sizeof(DNode));
+        DNode *n = calloc(1, sizeof(DNode));
+        if (!n) exit(EXIT_FAILURE);
         n->val = vals[i];
         n->prev = tail;
         n->next = NULL;
-        if (tail) tail->next = n;
-        else head = n;
+        if (tail) {
+            tail->next = n;
+        } else {
+            head = n;
+        }
         tail = n;
     }
 
     printf("정방향: ");
-    for (DNode *c = head; c; c = c->next) printf("%d ", c->val);
+    DNode *cur = head;
+    while (cur) {
+        printf("%d ", cur->val);
+        cur = cur->next;
+    }
     printf("\\n역방향: ");
-    for (DNode *c = tail; c; c = c->prev) printf("%d ", c->val);
+    cur = tail;
+    while (cur) {
+        printf("%d ", cur->val);
+        cur = cur->prev;
+    }
     printf("\\n");
 
-    while (head) { DNode *t = head->next; free(head); head = t; }
+    while (head) {
+        DNode *old = head;
+        head = old->next;
+        if (head) {
+            head->prev = NULL;
+        } else {
+            tail = NULL;
+        }
+        free(old);
+        old = NULL;
+    }
     return 0;
 }
 `,
@@ -341,7 +373,7 @@ int main(void) {
       space: 'O(n)',
     },
     defaultInput: 'push 10, push 20, push 30, pop, push 40, pop',
-    inputLabel: '스택 연산 시퀀스',
+    inputLabel: '스택 연산 · push 값, pop, peek',
     inputHint: '예: push 10, push 20, pop, push 30',
     pythonCode: `# 스택을 이용한 괄호 유효성 검사
 def is_valid_brackets(expr):
@@ -364,8 +396,17 @@ for test in ["([]{})", "([)]", "((1+2)*3)"]:
 int stack[MAX];
 int top = -1;
 
-void push(int x) { if (top < MAX - 1) stack[++top] = x; }
-int pop(void) { return top >= 0 ? stack[top--] : -1; }
+// top은 맨 위 원소의 인덱스입니다. -1이면 비어 있습니다.
+void push(int x) {
+    if (top < MAX - 1) {
+        stack[++top] = x;
+    }
+}
+int pop(void) {
+    if (top < 0) return -1;
+    int result = stack[top--];
+    return result;
+}
 
 int main(void) {
     push(10);
@@ -409,7 +450,7 @@ int main(void) {
       space: 'O(n)',
     },
     defaultInput: 'enq 10, enq 20, enq 30, deq, enq 40, deq',
-    inputLabel: '큐 연산 시퀀스',
+    inputLabel: '큐 연산 · enq 값, deq, peek',
     inputHint: '예: enq 10, enq 20, deq, enq 30',
     pythonCode: `from collections import deque
 
@@ -428,8 +469,17 @@ print("enqueue: 40 ->", list(q))
 int q[MAX];
 int front = 0, rear = 0;
 
-void enqueue(int x) { q[rear++] = x; }
-int dequeue(void) { return q[front++]; }
+// front는 꺼낼 칸, rear는 다음에 넣을 칸입니다.
+void enqueue(int x) {
+    if (rear < MAX) {
+        q[rear++] = x;
+    }
+}
+int dequeue(void) {
+    if (front == rear) return -1;
+    int result = q[front++];
+    return result;
+}
 
 int main(void) {
     enqueue(10);
@@ -473,7 +523,7 @@ int main(void) {
       space: 'O(k) (고정 크기 k)',
     },
     defaultInput: 'cap 6 | enq 10, enq 20, enq 30, deq, enq 40, enq 50, enq 60, deq, enq 70',
-    inputLabel: '버퍼 크기 | 원형 큐 연산',
+    inputLabel: '버퍼 크기(1~8) | enq 값, deq, peek',
     inputHint: '예: cap 6 | enq 10, enq 20, deq, enq 30',
     pythonCode: `# 원형 큐 (Ring Buffer)
 class CircularQueue:
@@ -495,10 +545,11 @@ class CircularQueue:
     def dequeue(self):
         if self.count == 0:
             return None
-        val = self.buf[self.front]
-        self.buf[self.front] = None
+        old = self.front
+        val = self.buf[old]
         self.front = (self.front + 1) % self.cap
         self.count -= 1
+        self.buf[old] = None
         return val
 
 cq = CircularQueue(5)
@@ -532,9 +583,13 @@ int dequeue(void) {
 }
 
 int main(void) {
-    enqueue(10); enqueue(20); enqueue(30); enqueue(40);
+    enqueue(10);
+    enqueue(20);
+    enqueue(30);
+    enqueue(40);
     printf("dequeue: %d\\n", dequeue());
-    enqueue(50); enqueue(60);
+    enqueue(50);
+    enqueue(60);
     while (count > 0) printf("%d ", dequeue());
     printf("\\n");
     return 0;
@@ -570,7 +625,7 @@ int main(void) {
       space: 'O(n)',
     },
     defaultInput: 'push_back 20, push_front 10, push_back 30, push_front 5, pop_back, pop_front',
-    inputLabel: '덱 연산 시퀀스',
+    inputLabel: '덱 연산 · 양 끝 확인은 peek_front, peek_back',
     inputHint: 'push_front/push_back/pop_front/pop_back 조합',
     pythonCode: `from collections import deque
 
@@ -590,17 +645,40 @@ print("남은 덱:", list(dq))
 int dq[CAP];
 int front = 0, rear = 0, cnt = 0;
 
-void push_back(int x) { dq[rear] = x; rear = (rear + 1) % CAP; cnt++; }
-void push_front(int x) { front = (front - 1 + CAP) % CAP; dq[front] = x; cnt++; }
-int pop_front(void) { int v = dq[front]; front = (front + 1) % CAP; cnt--; return v; }
-int pop_back(void) { rear = (rear - 1 + CAP) % CAP; cnt--; return dq[rear]; }
+void push_back(int x) {
+    if (cnt == CAP) return;
+    dq[rear] = x;
+    rear = (rear + 1) % CAP;
+    cnt++;
+}
+void push_front(int x) {
+    if (cnt == CAP) return;
+    front = (front - 1 + CAP) % CAP;
+    dq[front] = x;
+    cnt++;
+}
+int pop_front(void) {
+    if (!cnt) return -1;
+    int v = dq[front];
+    front = (front + 1) % CAP;
+    cnt--;
+    return v;
+}
+int pop_back(void) {
+    if (!cnt) return -1;
+    rear = (rear - 1 + CAP) % CAP;
+    cnt--;
+    return dq[rear];
+}
 
 int main(void) {
     push_back(20);
     push_front(10);
     push_back(30);
     push_front(5);
-    printf("pop_back=%d, pop_front=%d\\n", pop_back(), pop_front());
+    int last = pop_back();
+    int first = pop_front();
+    printf("pop_back=%d, pop_front=%d\\n", last, first);
     while (cnt > 0) printf("%d ", pop_front());
     printf("\\n");
     return 0;
@@ -812,8 +890,8 @@ int main(void) {
       space: 'O(h) (트리 높이 h)',
     },
     defaultInput: '1, 2, 3, 4, 5, 6, 7 | inorder',
-    inputLabel: '레벨 순서 노드 | 순회 방식 (preorder / inorder / postorder)',
-    inputHint: '예: 1, 2, 3, 4, 5, 6, 7 | inorder',
+    inputLabel: '배열 순서 (빈 칸 null) | preorder, inorder, postorder, levelorder',
+    inputHint: '예: 1, null, 3 | inorder',
     pythonCode: `# 이진 트리 구성 및 3가지 깊이 우선 순회
 class TreeNode:
     def __init__(self, val, left=None, right=None):
@@ -823,14 +901,18 @@ class TreeNode:
 
 root = TreeNode(1, TreeNode(2, TreeNode(4), TreeNode(5)), TreeNode(3, TreeNode(6), TreeNode(7)))
 
+# 값을 읽는 순간과 재귀 호출에 들어가는 순간을 구분합니다.
+def visit(n):
+    return n.val
+
 def preorder(n):
-    return [n.val] + preorder(n.left) + preorder(n.right) if n else []
+    return [visit(n)] + preorder(n.left) + preorder(n.right) if n else []
 
 def inorder(n):
-    return inorder(n.left) + [n.val] + inorder(n.right) if n else []
+    return inorder(n.left) + [visit(n)] + inorder(n.right) if n else []
 
 def postorder(n):
-    return postorder(n.left) + postorder(n.right) + [n.val] if n else []
+    return postorder(n.left) + postorder(n.right) + [visit(n)] if n else []
 
 print("전위(Preorder):", preorder(root))
 print("중위(Inorder):", inorder(root))
@@ -845,22 +927,27 @@ typedef struct TreeNode {
 } TreeNode;
 
 TreeNode *make_node(int v, TreeNode *l, TreeNode *r) {
-    TreeNode *n = (TreeNode *)malloc(sizeof(TreeNode));
+    TreeNode *n = (TreeNode *)calloc(1, sizeof(TreeNode));
     n->val = v; n->left = l; n->right = r;
     return n;
+}
+
+// 방문한 노드의 값을 출력합니다.
+void visit(TreeNode *n) {
+    printf("%d ", n->val);
 }
 
 void inorder(TreeNode *n) {
     if (!n) return;
     inorder(n->left);
-    printf("%d ", n->val);
+    visit(n);
     inorder(n->right);
 }
 
 int main(void) {
-    TreeNode *root = make_node(1,
-        make_node(2, make_node(4, NULL, NULL), make_node(5, NULL, NULL)),
-        make_node(3, make_node(6, NULL, NULL), make_node(7, NULL, NULL)));
+    TreeNode *left = make_node(2, make_node(4, NULL, NULL), make_node(5, NULL, NULL));
+    TreeNode *right = make_node(3, make_node(6, NULL, NULL), make_node(7, NULL, NULL));
+    TreeNode *root = make_node(1, left, right);
     printf("중위 순회: ");
     inorder(root);
     printf("\\n");
@@ -940,7 +1027,7 @@ typedef struct Node {
 
 Node *insert(Node *root, int key) {
     if (!root) {
-        Node *n = (Node *)malloc(sizeof(Node));
+        Node *n = (Node *)calloc(1, sizeof(Node));
         n->key = key; n->left = n->right = NULL;
         return n;
     }
@@ -960,8 +1047,12 @@ int search(Node *root, int key) {
 int main(void) {
     Node *root = NULL;
     int vals[] = {50, 30, 70, 20, 40, 60, 80};
-    for (int i = 0; i < 7; i++) root = insert(root, vals[i]);
-    printf("40 탐색: %d, 55 탐색: %d\\n", search(root, 40), search(root, 55));
+    for (int i = 0; i < 7; i++) {
+        root = insert(root, vals[i]);
+    }
+    int first = search(root, 40);
+    int second = search(root, 55);
+    printf("40 탐색: %d, 55 탐색: %d\\n", first, second);
     return 0;
 }
 `,

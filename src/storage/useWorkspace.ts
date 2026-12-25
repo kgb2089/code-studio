@@ -1,0 +1,695 @@
+import { readDaily } from '../learning/daily';
+import { readNotebook } from '../learning/review';
+import { readProgress } from '../learning/progress';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { AppSettings, FileNode, Language, LayoutState, Project, TestCase } from '../types/ide';
+import { syncThemeColor } from '../utils/pwa';
+import { moveTargets, nameTaken } from './projectPaths';
+import { fitLayout } from './backupState';
+import { exportAllProjectsAsZip, importBackupZip, importLooseFiles, parseWorkspace, serializeBackup } from './backup';
+import { fileKey, projectKey } from './saveKeys';
+import { useSaveStatus } from './useSaveStatus';
+import { MAX_RECOVERY_LENGTH, recoveryFilename, validPoint, type RecoveryPoint } from './recovery';
+import { useFileSaves } from './useFileSaves';
+import {
+  deleteFileNodes,
+  deleteProjectFromDB,
+  loadWorkspaceSnapshotSync,
+  loadWorkspaceState,
+  readBeforeRestore,
+  replaceWorkspaceInDB,
+  saveFileNode,
+  saveFileNodes,
+  saveLayout,
+  saveProject,
+  saveProjectFiles,
+  saveRecoveryPoint,
+  retryChanges,
+  saveSession,
+  saveSettings,
+  saveWorkspaceSnapshotSync,
+  writeAutoSnapshot,
+  compactSnapshot,
+} from './db';
+import { createInitialData, DEFAULT_SETTINGS } from './defaults';
+
+export function useWorkspace(showToast: (message: string | null) => void) {
+  const { status: saveStatus, monitor } = useSaveStatus();
+  const bootSnapshot = useMemo(() => loadWorkspaceSnapshotSync(), []);
+  const initialData = useMemo(() => bootSnapshot ?? createInitialData(), [bootSnapshot]);
+  const [hydrated, setHydrated] = useState(false);
+  const [projects, setProjects] = useState<Project[]>(initialData.projects);
+  const [files, setFiles] = useState<FileNode[]>(initialData.files);
+  const [activeProjectId, setActiveProjectId] = useState<string>(initialData.session.activeProjectId);
+  const [activeFileId, setActiveFileId] = useState<string | null>(initialData.session.activeFileId);
+  const [openFileIds, setOpenFileIds] = useState<string[]>(initialData.session.openFileIds);
+  const [recentFileIds, setRecentFileIds] = useState<string[]>(initialData.session.recentFileIds);
+  const [language, setLanguage] = useState<Language>(initialData.session.language);
+  const [dailyLog, setDailyLog] = useState(() => readDaily(initialData.session.dailyLog));
+  const [notebook, setNotebook] = useState(() => readNotebook(initialData.session.notebook));
+  const [learningProgress, setLearningProgress] = useState(() => readProgress(initialData.session.learningProgress));
+  const [selectedTopicId, setSelectedTopicId] = useState(learningProgress.lastTopicId ?? 'algo-bubble-sort');
+  const [stdin, setStdin] = useState(initialData.session.stdin);
+  const [settings, setSettings] = useState<AppSettings>(bootSnapshot?.settings ?? DEFAULT_SETTINGS);
+
+  const [sidebarOpen, setSidebarOpen] = useState(() => bootSnapshot?.layout?.sidebarOpen ?? window.innerWidth >= 960);
+  const [sidebarWidth, setSidebarWidth] = useState(() => bootSnapshot?.layout?.sidebarWidth ?? 245);
+  const [rightPanelOpen, setRightPanelOpen] = useState(() => bootSnapshot?.layout?.rightPanelOpen ?? window.innerWidth >= 900);
+  const [rightPanelWidth, setRightPanelWidth] = useState(
+    () => bootSnapshot?.layout?.rightPanelWidth ?? Math.min(460, Math.max(320, Math.round(window.innerWidth * 0.4)))
+  );
+  const [portraitVizHeight, setPortraitVizHeight] = useState(
+    () => bootSnapshot?.layout?.portraitVizHeight ?? Math.max(240, Math.round(window.innerHeight * 0.44))
+  );
+  const [bottomCollapsed, setBottomCollapsed] = useState(() => bootSnapshot?.layout?.bottomCollapsed ?? false);
+  const [bottomHeight, setBottomHeight] = useState(() => bootSnapshot?.layout?.bottomHeight ?? 195);
+  const [resizingAxis, setResizingAxis] = useState<'sidebar' | 'right' | 'bottom' | 'portraitViz' | null>(null);
+  const applyLayout = useCallback((value: LayoutState) => {
+    setSidebarWidth(value.sidebarWidth);
+    setRightPanelWidth(value.rightPanelWidth);
+    setBottomHeight(value.bottomHeight);
+    setPortraitVizHeight(value.portraitVizHeight);
+    setSidebarOpen(value.sidebarOpen);
+    setRightPanelOpen(value.rightPanelOpen);
+    setBottomCollapsed(value.bottomCollapsed);
+  }, []);
+  const [restoring, setRestoring] = useState(false);
+  const restoreLock = useRef(false);
+  const workspaceEpoch = useRef(0);
+  // 복원 전 패널에서 늦게 전달한 자동 재생 위치는 새 작업 공간에 섞지 않는다.
+  const epoch = workspaceEpoch.current;
+  const updateDaily = useCallback((change: Parameters<typeof setDailyLog>[0]) => {
+    if (epoch === workspaceEpoch.current && !restoreLock.current) setDailyLog(change);
+  }, [epoch]);
+  const updateNotebook = useCallback((change: Parameters<typeof setNotebook>[0]) => {
+    if (epoch === workspaceEpoch.current && !restoreLock.current) setNotebook(change);
+  }, [epoch]);
+  const updateProgress = useCallback((change: Parameters<typeof setLearningProgress>[0]) => {
+    if (epoch === workspaceEpoch.current && !restoreLock.current) setLearningProgress(change);
+  }, [epoch]);
+  const skipInitialSnapshot = useRef(false);
+  const [testCases, setTestCases] = useState<TestCase[]>(
+    () =>
+      Array.isArray(bootSnapshot?.session?.testCases)
+        ? bootSnapshot.session.testCases
+        : [{ id: 'tc-default-1', name: '테스트 #1', input: '', expectedOutput: '' }]
+  );
+  const filesRef = useRef<FileNode[]>(files);
+  const projectsRef = useRef<Project[]>(projects);
+  filesRef.current = files;
+  projectsRef.current = projects;
+
+  const {
+    schedule, discardPending, discardProject, pause, clear, flushPendingSave, writePendingFiles,
+  } = useFileSaves(filesRef, restoreLock, monitor);
+
+  // IndexedDB 초기 로드 및 스플래시 숨김 (실패 시에도 반드시 화면 표시)
+  useEffect(() => {
+    let mounted = true;
+    const hideSplash = () => {
+      const splash = document.getElementById('app-splash');
+      if (splash) {
+        splash.classList.add('hidden');
+        window.setTimeout(() => splash.remove(), 350);
+      }
+    };
+
+    loadWorkspaceState()
+      .then((data) => {
+        if (!mounted) return;
+        setProjects(data.projects);
+        setFiles(data.files);
+        setSettings(data.settings);
+        setActiveProjectId(data.session.activeProjectId);
+        setActiveFileId(data.session.activeFileId);
+        setOpenFileIds(data.session.openFileIds);
+        setRecentFileIds(data.session.recentFileIds);
+        setLanguage(data.session.language);
+        setStdin(data.session.stdin);
+        setDailyLog(readDaily(data.session.dailyLog));
+        setNotebook(readNotebook(data.session.notebook));
+        const progress = readProgress(data.session.learningProgress);
+        setLearningProgress(progress);
+        setSelectedTopicId(progress.lastTopicId ?? 'algo-bubble-sort');
+        if (Array.isArray(data.session.testCases)) {
+          setTestCases(data.session.testCases);
+        }
+        if (data.layout) applyLayout(data.layout);
+        syncThemeColor(data.settings.theme);
+        skipInitialSnapshot.current = !!data.readFailed;
+        if (data.readFailed || data.syncFailed) monitor.reset({ localStorage: !data.storageFallback, indexedDB: false }, false);
+        setHydrated(true);
+        if (data.readFailed && !data.storageFallback) {
+          showToast('주의 · IndexedDB를 읽지 못했습니다. 이전 사본일 수 있으니 편집 전에 ZIP으로 보관하고 다시 열어 주세요.');
+        }
+        if (data.storageFallback) {
+          showToast('임시 메모리 모드로 열렸습니다 (개인정보 보호 모드 등에서는 저장이 제한됩니다).');
+        }
+      })
+      .catch((err) => {
+        console.error('[App] 초기화 오류:', err);
+        if (mounted) setHydrated(true);
+      })
+      .finally(() => {
+        hideSplash();
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [showToast, monitor, applyLayout]);
+
+  // 테마 동기화
+  useEffect(() => {
+    syncThemeColor(settings.theme);
+  }, [settings.theme]);
+
+  // 파일 내용만 바뀌면 세션과 배치의 참조를 유지해야 큰 사본의 편집 기록을 사용할 수 있다.
+  const session = useMemo(() => ({
+    activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook,
+  }), [activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook]);
+  const layout = useMemo(() => ({
+    sidebarWidth, rightPanelWidth, bottomHeight, portraitVizHeight, sidebarOpen, rightPanelOpen, bottomCollapsed,
+  }), [sidebarWidth, rightPanelWidth, bottomHeight, portraitVizHeight, sidebarOpen, rightPanelOpen, bottomCollapsed]);
+
+  useEffect(() => {
+    if (!hydrated || restoreLock.current) return;
+    void monitor.track(['session'], saveSession(session));
+  }, [hydrated, session, monitor]);
+
+  useEffect(() => {
+    if (!hydrated || restoreLock.current || resizingAxis !== null) return;
+    const timer = window.setTimeout(() => {
+      if (!restoreLock.current) void monitor.track(['layout'], saveLayout(layout));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [hydrated, resizingAxis, layout, monitor]);
+
+  const lastEdit = useRef<FileNode | undefined>(undefined);
+  const snapshot = useMemo(() => ({
+    projects, settings, session, layout, files,
+  }), [projects, settings, session, layout, files]);
+
+  useEffect(() => {
+    if (!hydrated || restoreLock.current || resizingAxis !== null) return;
+    // DB를 읽지 못한 상태에서 부팅만으로 이전 사본의 시각을 갱신하지 않는다.
+    if (skipInitialSnapshot.current) {
+      skipInitialSnapshot.current = false;
+      return;
+    }
+    const edited = lastEdit.current;
+    lastEdit.current = undefined;
+    const result = writeAutoSnapshot(snapshot, edited);
+    monitor.snapshot(result.saved);
+    if (result.compact) {
+      const timer = window.setTimeout(compactSnapshot, 350);
+      return () => window.clearTimeout(timer);
+    }
+  }, [hydrated, resizingAxis, snapshot, monitor]);
+
+  // 파생 데이터
+  const activeFile = useMemo(
+    () => files.find((f) => f.id === activeFileId) || null,
+    [files, activeFileId]
+  );
+
+  const openFiles = useMemo(() => {
+    const map = new Map(files.map((f) => [f.id, f]));
+    return openFileIds.map((id) => map.get(id)).filter((f): f is FileNode => Boolean(f));
+  }, [files, openFileIds]);
+
+  const manualRequest = useRef(0);
+  const currentSnapshot = useRef(snapshot);
+  currentSnapshot.current = snapshot;
+  const handleSave = useCallback(async () => {
+    if (!hydrated || restoreLock.current) return;
+    const request = ++manualRequest.current;
+    const retry = !activeFile || monitor.needsRetry(fileKey(activeFile.id));
+    const local = saveWorkspaceSnapshotSync(snapshot);
+    monitor.snapshot(local);
+    showToast(null);
+    let indexed: boolean;
+    if (retry) {
+      const keys = new Set(monitor.unresolved());
+      if (activeFile) keys.add(fileKey(activeFile.id));
+      keys.add('session');
+      keys.add('settings');
+      keys.add('layout');
+      const ids = [...keys];
+      clear();
+      indexed = await monitor.track(ids, retryChanges(snapshot,
+        ids.filter(key => key.startsWith('file:')).map(key => key.slice(5)),
+        ids.filter(key => key.startsWith('project:')).map(key => key.slice(8))));
+    } else {
+      indexed = await writePendingFiles(activeFile);
+    }
+    if (request !== manualRequest.current || restoreLock.current || currentSnapshot.current !== snapshot) return;
+    const label = activeFile?.name ?? '작업 공간';
+    if (local && indexed && !monitor.hasFailures()) showToast(`${label} 저장 완료`);
+    else if (local || indexed) {
+      showToast(`주의 · ${label} 변경을 ${local ? 'localStorage' : 'IndexedDB'}에만 저장했습니다. ZIP으로 백업하세요.`);
+    } else {
+      showToast(`저장 실패 · ${label} 편집을 유지했습니다. 닫기 전에 파일을 내보내거나 다시 저장하세요.`);
+    }
+  }, [hydrated, activeFile, snapshot, writePendingFiles, showToast, monitor, clear]);
+
+  // 파일 선택 시 탭 열기 및 언어 자동 맞춤
+  const selectFile = useCallback(
+    (fileId: string) => {
+      const target = files.find((f) => f.id === fileId);
+      if (!target || target.type !== 'file') return false;
+      setActiveProjectId(target.projectId);
+      setActiveFileId(target.id);
+      setOpenFileIds((prev) => (prev.includes(target.id) ? prev : [...prev, target.id]));
+      setRecentFileIds((prev) => [target.id, ...prev.filter((id) => id !== target.id)].slice(0, 10));
+      if (target.name.endsWith('.py')) setLanguage('python');
+      else if (target.name.endsWith('.c') || target.name.endsWith('.h')) setLanguage('c');
+      return true;
+    },
+    [files]
+  );
+
+  const handleCloseTab = useCallback(
+    (fileId: string) => {
+      setOpenFileIds((prev) => {
+        const next = prev.filter((id) => id !== fileId);
+        if (activeFileId === fileId) {
+          setActiveFileId(next.length > 0 ? next[next.length - 1] : null);
+        }
+        return next;
+      });
+    },
+    [activeFileId]
+  );
+
+  // 첫 편집 전 사본은 본문 쓰기가 끝난 뒤에만 보관한다. 기존 지점은 자동으로 교체하지 않는다.
+  const originals = useRef(new Map<string, FileNode>());
+  const attempted = useRef(new Set<string>());
+  const remember = useCallback((node: FileNode, next: string) => {
+    if (attempted.current.has(node.id) || originals.current.has(node.id) || node.content === next) return;
+    if (node.content && node.content.length <= MAX_RECOVERY_LENGTH) originals.current.set(node.id, node);
+  }, []);
+
+  // 열린 복구 창이 새 지점을 조회하기 전에 쓰기를 요청한다.
+  useLayoutEffect(() => {
+    if (!originals.current.size || restoreLock.current) return;
+    const unresolved = new Set(monitor.unresolved());
+    for (const [id, original] of originals.current) {
+      if (!files.some(f => f.id === id)) originals.current.delete(id);
+      else if (!unresolved.has(fileKey(id)) && !saveStatus.blocked) {
+        originals.current.delete(id);
+        attempted.current.add(id);
+        void saveRecoveryPoint(original, 'auto');
+      }
+    }
+  }, [files, saveStatus, monitor]);
+
+  const recoverCopy = useCallback(async (point: RecoveryPoint) => {
+    if (!activeFile || !validPoint(point, activeFile) || restoreLock.current || !hydrated) return false;
+    const epoch = workspaceEpoch.current;
+    const now = Date.now();
+    const copy: FileNode = {
+      ...activeFile, id: `file_${now}_${Math.random().toString(36).slice(2, 9)}`,
+      name: recoveryFilename(activeFile, filesRef.current), content: point.content,
+      createdAt: now, updatedAt: now, isExample: false,
+    };
+    setFiles(prev => [...prev, copy]);
+    setActiveProjectId(copy.projectId);
+    setActiveFileId(copy.id);
+    setOpenFileIds(prev => [...prev, copy.id]);
+    setRecentFileIds(prev => [copy.id, ...prev].slice(0, 10));
+    if (copy.name.endsWith('.py')) setLanguage('python');
+    if (/\.[ch]$/.test(copy.name)) setLanguage('c');
+    await monitor.track([fileKey(copy.id)], saveFileNode(copy));
+    return epoch === workspaceEpoch.current && !restoreLock.current;
+  }, [activeFile, hydrated, monitor]);
+
+  // 코드 편집 및 IndexedDB + localStorage 자동 저장
+  const changeContent = useCallback(
+    (fileId: string, newContent: string) => {
+      if (restoreLock.current) return false;
+      const now = Date.now();
+      const current = filesRef.current.find((f) => f.id === fileId);
+      if (!current) return false;
+      remember(current, newContent);
+      const updatedNode = { ...current, content: newContent, updatedAt: now };
+      lastEdit.current = updatedNode;
+      setFiles((prev) => prev.map((f) => f.id === fileId ? updatedNode : f));
+      schedule(updatedNode, settings.autoSave);
+      return true;
+    },
+    [settings.autoSave, schedule, remember]
+  );
+
+  // 언어 전환 시 해당 언어의 프로젝트 파일 자동 선택 (또는 새 파일 안내)
+  const handleSelectLanguage = useCallback(
+    (lang: Language) => {
+      setLanguage(lang);
+      const ext = lang === 'python' ? '.py' : '.c';
+      if (activeFile && activeFile.name.endsWith(ext)) return;
+      const candidate = files.find(
+        (f) => f.projectId === activeProjectId && f.type === 'file' && f.name.endsWith(ext)
+      );
+      if (candidate) {
+        setActiveFileId(candidate.id);
+        setOpenFileIds((prev) => (prev.includes(candidate.id) ? prev : [...prev, candidate.id]));
+      }
+    },
+    [activeFile, files, activeProjectId]
+  );
+
+  // 파일 / 폴더 CRUD
+  const handleCreateNode = useCallback(
+    async (type: 'file' | 'folder', name: string, parentId: string | null) => {
+      const now = Date.now();
+      const node: FileNode = {
+        id: `node_${now}_${Math.random().toString(36).slice(2, 7)}`,
+        projectId: activeProjectId,
+        parentId,
+        name,
+        type,
+        content: '',
+        createdAt: now,
+        updatedAt: now,
+      };
+      setFiles((prev) => [...prev, node]);
+      const epoch = workspaceEpoch.current;
+      await monitor.track([fileKey(node.id)], saveFileNode(node));
+      if (restoreLock.current || epoch !== workspaceEpoch.current) return;
+      if (type === 'file') {
+        setActiveFileId(node.id);
+        setOpenFileIds((prev) => [...prev, node.id]);
+        if (name.endsWith('.py')) setLanguage('python');
+        else if (name.endsWith('.c')) setLanguage('c');
+      }
+    },
+    [activeProjectId, monitor]
+  );
+
+  const handleRenameNode = useCallback(async (nodeId: string, newName: string) => {
+    const current = filesRef.current.find((f) => f.id === nodeId);
+    if (!current) return;
+    discardPending(nodeId);
+    const target: FileNode = { ...current, name: newName, updatedAt: Date.now() };
+    setFiles((prev) => prev.map((f) => (f.id === nodeId ? target : f)));
+    await monitor.track([fileKey(target.id)], saveFileNode(target));
+  }, [discardPending, monitor]);
+
+  const handleMoveNode = useCallback(async (nodeId: string, targetParentId: string | null) => {
+    const current = filesRef.current.find((f) => f.id === nodeId);
+    if (!current) return;
+    if (targetParentId !== null && !moveTargets(current, filesRef.current).some(f => f.id === targetParentId)) {
+      showToast('이 폴더로 이동할 수 없습니다. 같은 프로젝트의 다른 폴더를 선택하세요.');
+      return;
+    }
+    if (nameTaken(filesRef.current, current.projectId, targetParentId, current.name, nodeId)) {
+      showToast('같은 위치에 같은 이름이 있습니다. 먼저 이름을 변경하세요.');
+      return;
+    }
+    discardPending(nodeId);
+    const target: FileNode = { ...current, parentId: targetParentId, updatedAt: Date.now() };
+    setFiles((prev) => prev.map((f) => (f.id === nodeId ? target : f)));
+    await monitor.track([fileKey(target.id)], saveFileNode(target));
+  }, [discardPending, monitor, showToast]);
+
+  const handleDeleteNode = useCallback(
+    async (nodeId: string) => {
+      // 하위 노드까지 모두 수집
+      const toDelete = new Set<string>([nodeId]);
+      let added = true;
+      while (added) {
+        added = false;
+        for (const f of files) {
+          if (f.parentId && toDelete.has(f.parentId) && !toDelete.has(f.id)) {
+            toDelete.add(f.id);
+            added = true;
+          }
+        }
+      }
+      const ids = Array.from(toDelete);
+      ids.forEach(discardPending);
+      setFiles((prev) => prev.filter((f) => !toDelete.has(f.id)));
+      setOpenFileIds((prev) => prev.filter((id) => !toDelete.has(id)));
+      if (activeFileId && toDelete.has(activeFileId)) {
+        setActiveFileId(null);
+      }
+      await monitor.track(ids.map(fileKey), deleteFileNodes(ids));
+    },
+    [files, activeFileId, discardPending, monitor]
+  );
+
+  // 프로젝트 CRUD
+  const createProject = useCallback(async (name: string) => {
+    const now = Date.now();
+    const proj: Project = {
+      id: `proj_${now}_${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      isExample: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const starter: FileNode = {
+      id: `file_${now}_py`,
+      projectId: proj.id,
+      parentId: null,
+      name: 'main.py',
+      type: 'file',
+      content: '',
+      createdAt: now,
+      updatedAt: now,
+    };
+    setProjects((prev) => [...prev, proj]);
+    setFiles((prev) => [...prev, starter]);
+    setActiveProjectId(proj.id);
+    setActiveFileId(starter.id);
+    setOpenFileIds([starter.id]);
+    await monitor.track([projectKey(proj.id), fileKey(starter.id)], saveProjectFiles(proj, [starter]));
+  }, [monitor]);
+
+  const handleRenameProject = useCallback(async (projectId: string, newName: string) => {
+    const current = projectsRef.current.find((p) => p.id === projectId);
+    if (!current) return;
+    const updated: Project = { ...current, name: newName, updatedAt: Date.now() };
+    setProjects((prev) => prev.map((p) => (p.id === projectId ? updated : p)));
+    await monitor.track([projectKey(updated.id)], saveProject(updated));
+  }, [monitor]);
+
+  const handleDeleteProject = useCallback(
+    async (projectId: string) => {
+      const remaining = projects.filter((p) => p.id !== projectId);
+      if (remaining.length === 0) return;
+      discardProject(projectId);
+      setProjects(remaining);
+      setFiles((prev) => prev.filter((f) => f.projectId !== projectId));
+      if (activeProjectId === projectId) {
+        const nextProj = remaining[0];
+        setActiveProjectId(nextProj.id);
+        const nextFile = files.find((f) => f.projectId === nextProj.id && f.type === 'file');
+        setActiveFileId(nextFile?.id || null);
+        setOpenFileIds(nextFile ? [nextFile.id] : []);
+      }
+      const ids = files.filter(f => f.projectId === projectId).map(f => f.id);
+      await monitor.track([projectKey(projectId), ...ids.map(fileKey)], deleteProjectFromDB(projectId, ids));
+    },
+    [projects, activeProjectId, files, discardProject, monitor]
+  );
+
+  // 일반 파일 가져오기
+  const handleImportFiles = useCallback(
+    async (fileList: FileList, parentId: string | null) => {
+      const epoch = workspaceEpoch.current;
+      const nodes = await importLooseFiles(fileList, activeProjectId, parentId);
+      if (restoreLock.current || epoch !== workspaceEpoch.current) return;
+      if (nodes.length === 0) {
+        showToast('지원 형식(.py, .c, .h, .txt) 파일이 없습니다.');
+        return;
+      }
+      setFiles((prev) => [...prev, ...nodes]);
+      const saved = await monitor.track(nodes.map(f => fileKey(f.id)), saveFileNodes(nodes));
+      if (restoreLock.current || epoch !== workspaceEpoch.current) return;
+      setActiveFileId(nodes[0].id);
+      setOpenFileIds((prev) => [...prev, nodes[0].id]);
+      showToast(saved ? `${nodes.length}개 파일을 가져왔습니다.` : '주의 · 파일을 열었지만 IndexedDB에 저장하지 못했습니다.');
+    },
+    [activeProjectId, showToast, monitor]
+  );
+
+  const exportBackup = useCallback(() => {
+    const state = currentSnapshot.current;
+    return exportAllProjectsAsZip(state.projects, state.files, state);
+  }, []);
+
+  // 확인 전에는 읽기만 한다. 자동 사본도 ZIP과 동일한 파서로 검사한다.
+  const prepareImport = useCallback(async (file?: File) => {
+    if (!hydrated || restoreLock.current) return;
+    const epoch = workspaceEpoch.current;
+    const readPrevious = async () => {
+      const raw = await readBeforeRestore();
+      if (!raw) throw new Error('아직 복원 전 사본이 없습니다.');
+      const backup = parseWorkspace(raw);
+      if (!backup.extras) throw new Error('복원 전 사본의 형식이 올바르지 않습니다.');
+      return backup;
+    };
+    const imported = file ? await importBackupZip(file) : await readPrevious();
+    if (restoreLock.current || epoch !== workspaceEpoch.current) return;
+    if (imported.kind === 'all') {
+      const fileCount = imported.files.filter(f => f.type === 'file').length;
+      const restore = async () => {
+        if (restoreLock.current || epoch !== workspaceEpoch.current) return;
+        // 파일을 고른 시점 이후의 입력과 아직 타이머가 남은 편집까지 포함한다.
+        const current = currentSnapshot.current;
+        const firstProj = imported.projects.find(p => !p.isExample) || imported.projects[0];
+        const firstFile = imported.files.find(f => f.projectId === firstProj.id && f.type === 'file');
+        const nextLang: Language = /\.[ch]$/i.test(firstFile?.name ?? '') ? 'c' : 'python';
+        const restoredSession = imported.extras?.session ?? {
+          activeProjectId: firstProj.id,
+          activeFileId: firstFile?.id ?? null,
+          openFileIds: firstFile ? [firstFile.id] : [],
+          recentFileIds: firstFile ? [firstFile.id] : [],
+          language: nextLang,
+          stdin: current.session.stdin,
+          testCases: current.session.testCases,
+        };
+        const learningProgress = imported.extras?.session.learningProgress ?? current.session.learningProgress;
+        const notebook = imported.extras?.session.notebook ?? current.session.notebook;
+        const dailyLog = imported.extras?.session.dailyLog ?? current.session.dailyLog;
+        const nextSession = { ...restoredSession, learningProgress, notebook, dailyLog };
+        const nextSettings = imported.extras?.settings ?? current.settings;
+        const nextLayout = imported.extras
+          ? fitLayout(imported.extras.layout, window.innerWidth, window.innerHeight) : current.layout;
+        restoreLock.current = true;
+        setRestoring(true);
+        pause();
+        try {
+          const previous = serializeBackup(current.projects, current.files, current);
+          const result = await replaceWorkspaceInDB(imported.projects, imported.files,
+            nextSettings, nextSession, nextLayout, previous);
+          if (!result.localStorage && !result.indexedDB) {
+            showToast('복원 실패 · 사본과 새 작업을 저장하지 못해 기존 작업을 유지했습니다. 저장 공간과 권한을 확인하세요.');
+            return;
+          }
+          clear();
+          originals.current.clear();
+          attempted.current.clear();
+          monitor.reset(result);
+          workspaceEpoch.current += 1;
+          setProjects(imported.projects);
+          setFiles(imported.files);
+          setActiveProjectId(nextSession.activeProjectId);
+          setActiveFileId(nextSession.activeFileId);
+          setOpenFileIds(nextSession.openFileIds);
+          setRecentFileIds(nextSession.recentFileIds);
+          setLanguage(nextSession.language);
+          setSettings(nextSettings);
+          setStdin(nextSession.stdin);
+          setDailyLog(dailyLog);
+          setNotebook(notebook);
+          setLearningProgress(learningProgress);
+          setSelectedTopicId(learningProgress.lastTopicId ?? 'algo-bubble-sort');
+          setTestCases(nextSession.testCases);
+          applyLayout(nextLayout);
+          if (result.localStorage && result.indexedDB) {
+            showToast(`전체 백업 복원 완료! (프로젝트 ${imported.projects.length}개, 파일 ${fileCount}개)`);
+          } else {
+            const saved = result.localStorage ? 'localStorage' : 'IndexedDB';
+            showToast(`주의 · ${saved}에만 복원했습니다. 원본 ZIP을 보관하고 저장 공간을 확인하세요.`);
+          }
+          return true;
+        } catch (error) {
+          showToast('복원 실패 · 기존 작업을 유지했습니다. ' + (error instanceof Error ? error.message : '다시 시도하세요.'));
+        } finally {
+          restoreLock.current = false;
+          setRestoring(false);
+          flushPendingSave();
+        }
+      };
+      return { imported, restore, previous: !file };
+    }
+
+    const { project, files: importedFiles } = imported;
+    const restore = async () => {
+      if (restoreLock.current || epoch !== workspaceEpoch.current) return;
+      setProjects((prev) => [...prev, project]);
+      setFiles((prev) => [...prev, ...importedFiles]);
+      setActiveProjectId(project.id);
+      const first = importedFiles.find((f) => f.type === 'file') || null;
+      setActiveFileId(first?.id || null);
+      setOpenFileIds(first ? [first.id] : []);
+      const saved = await monitor.track([projectKey(project.id), ...importedFiles.map(f => fileKey(f.id))],
+        saveProjectFiles(project, importedFiles));
+      if (restoreLock.current || epoch !== workspaceEpoch.current) return;
+      showToast(saved ? `"${project.name}" (${importedFiles.length}개 항목) 복원 완료!`
+        : '주의 · 프로젝트를 열었지만 IndexedDB에 저장하지 못했습니다.');
+      return true;
+    };
+    return { imported, restore, previous: false };
+  }, [hydrated, showToast, pause, clear, flushPendingSave, monitor, applyLayout]);
+
+  const saveLearningFile = useCallback(
+    async (code: string, lang: Language, filename: string) => {
+      const userProj = projects.find((p) => !p.isExample) || projects[0];
+      if (!userProj) return;
+      const now = Date.now();
+      const existing = files.find(
+        (f) => f.projectId === userProj.id && f.parentId === null && f.name === filename
+      );
+
+      let targetFile: FileNode;
+      if (existing) {
+        remember(existing, code);
+        discardPending(existing.id);
+        targetFile = { ...existing, content: code, updatedAt: now };
+        setFiles((prev) => prev.map((f) => (f.id === existing.id ? targetFile : f)));
+      } else {
+        targetFile = {
+          id: `file_${now}_${Math.random().toString(36).slice(2, 7)}`,
+          projectId: userProj.id,
+          parentId: null,
+          name: filename,
+          type: 'file',
+          content: code,
+          isExample: false,
+          createdAt: now,
+          updatedAt: now,
+        };
+        setFiles((prev) => [...prev, targetFile]);
+      }
+
+      const epoch = workspaceEpoch.current;
+      await monitor.track([fileKey(targetFile.id)], saveFileNode(targetFile));
+      if (restoreLock.current || epoch !== workspaceEpoch.current) return;
+      setActiveProjectId(userProj.id);
+      setActiveFileId(targetFile.id);
+      setOpenFileIds((prev) => (prev.includes(targetFile.id) ? prev : [...prev, targetFile.id]));
+      setLanguage(lang);
+      return true;
+    },
+    [projects, files, discardPending, monitor, remember]
+  );
+
+  const settingsChanged = useRef(false);
+  const handleUpdateSettings = useCallback((patch: Partial<AppSettings>) => {
+    settingsChanged.current = true;
+    setSettings(prev => ({ ...prev, ...patch }));
+  }, []);
+  useEffect(() => {
+    if (!settingsChanged.current || !hydrated || restoreLock.current) return;
+    settingsChanged.current = false;
+    void monitor.track(['settings'], saveSettings(settings));
+  }, [settings, hydrated, monitor]);
+
+  return {
+    dailyLog, setDailyLog: updateDaily, notebook, setNotebook: updateNotebook, learningProgress, setLearningProgress: updateProgress, selectedTopicId, setSelectedTopicId,
+    recoverCopy, saveStatus, hydrated, restoring, restoreLock, editorKey: workspaceEpoch.current, projects, files, activeProjectId, setActiveProjectId,
+    activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
+    stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject,
+    exportBackup, prepareImport, saveLearningFile, handleSave, handleUpdateSettings, handleCloseTab,
+    handleSelectLanguage, handleCreateNode, handleRenameNode, handleMoveNode, handleDeleteNode,
+    handleRenameProject, handleDeleteProject, handleImportFiles,
+    layout: {
+      sidebarOpen, setSidebarOpen, sidebarWidth, setSidebarWidth, rightPanelOpen, setRightPanelOpen,
+      rightPanelWidth, setRightPanelWidth, portraitVizHeight, setPortraitVizHeight,
+      bottomCollapsed, setBottomCollapsed, bottomHeight, setBottomHeight, resizingAxis, setResizingAxis,
+    },
+  };
+}

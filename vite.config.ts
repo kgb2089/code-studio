@@ -1,9 +1,11 @@
+import manifest from './public/engines/manifest.json';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   base: './',
+  define: { __ENGINE_MANIFEST__: JSON.stringify(manifest) },
   plugins: [
     react(),
     tailwindcss(),
@@ -29,6 +31,22 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
+          project: ['./src/storage/projectPaths.ts', './src/storage/backup.ts', './src/engines/projectFiles.ts'],
+          diagnostics: ['./src/components/DiagnosticGuide.tsx'],
+          memory: ['./src/components/MemoryLab.tsx', './src/components/MemoryView.tsx', './src/components/memorySteps.ts'],
+          learning: [
+            './src/components/LearningPlayback.tsx', './src/components/LearningProgressBar.tsx',
+            './src/components/ReviewNotebook.tsx', './src/learning/review.ts',
+            './src/components/ProblemBank.tsx', './src/learning/problemBank.ts',
+            './src/components/DailyStudy.tsx', './src/learning/daily.ts',
+            './src/components/ReviewPlan.tsx', './src/learning/reviewPlan.ts',
+            './src/learning/progress.ts', './src/components/LearningDashboard.tsx',
+            './src/components/GraphComparisonLab.tsx',
+            './src/components/SortComparisonLab.tsx',
+            './src/learning/index.ts', './src/components/RecursionPrediction.tsx', './src/components/FibComparisonLab.tsx',
+            './src/components/KnapsackLab.tsx', './src/components/KnapsackSpaceLab.tsx',
+          ],
+          syntax: ['@lezer/common', '@lezer/lr', '@lezer/highlight', '@lezer/python', '@lezer/cpp'],
           codemirror: [
             'codemirror',
             '@codemirror/state',

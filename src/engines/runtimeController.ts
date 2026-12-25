@@ -8,6 +8,7 @@ interface PendingJob<T> {
   resolve: (value: T) => void;
   reject: (err: Error) => void;
   timer: number;
+  startExecution?: () => number;
 }
 
 /**
@@ -18,6 +19,7 @@ interface PendingJob<T> {
  */
 export class RuntimeController {
   private workers: Partial<Record<Language, Worker>> = {};
+  private preparing: Partial<Record<Language, PendingJob<void>>> = {};
   private pending: Partial<Record<Language, PendingJob<any>>> = {};
   private onStatus?: WorkerStatusCallback;
 
@@ -39,28 +41,44 @@ export class RuntimeController {
         : new Worker(new URL('../workers/c.worker.ts', import.meta.url), { type: 'module' });
 
     worker.onmessage = (event: MessageEvent<any>) => {
+      if (this.workers[lang] !== worker) return;
       const data = event.data;
       if (data.type === 'status') {
         this.onStatus?.(lang, data.phase, data.message, data.progress);
         return;
       }
 
+      const init = this.preparing[lang];
+      if (init && data.id === init.id) {
+        window.clearTimeout(init.timer);
+        delete this.preparing[lang];
+        if (data.type === 'init-result') init.resolve();
+        else init.reject(new Error(data.error || '엔진 준비 실패'));
+        return;
+      }
       const job = this.pending[lang];
       if (!job || data.id !== job.id) return;
 
+      if (data.type === 'prepared') {
+        if (job.startExecution) {
+          window.clearTimeout(job.timer);
+          job.timer = job.startExecution();
+          job.startExecution = undefined;
+        }
+        return;
+      }
       window.clearTimeout(job.timer);
       delete this.pending[lang];
 
       if (data.type === 'error') {
         job.reject(new Error(data.error || '알 수 없는 실행 오류'));
-      } else if (data.type === 'init-result') {
-        job.resolve(true);
       } else if (data.type === 'run-result' || data.type === 'trace-result') {
         job.resolve(data.result);
       }
     };
 
     worker.onerror = (err) => {
+      if (this.workers[lang] !== worker) return;
       const job = this.pending[lang];
       if (job) {
         window.clearTimeout(job.timer);
@@ -75,6 +93,12 @@ export class RuntimeController {
   }
 
   private terminateWorker(lang: Language) {
+    const init = this.preparing[lang];
+    if (init) {
+      window.clearTimeout(init.timer);
+      delete this.preparing[lang];
+      init.reject(new Error('엔진 준비가 중단되었습니다.'));
+    }
     const w = this.workers[lang];
     if (w) {
       w.terminate();
@@ -86,23 +110,35 @@ export class RuntimeController {
    * 실행 엔진 초기화(워밍업)
    */
   public async initEngine(lang: Language): Promise<void> {
+    if (this.workers[lang]) return;
     const worker = this.spawnWorker(lang);
     const id = `${lang}_init_${Date.now()}`;
     return new Promise<void>((resolve, reject) => {
       const timer = window.setTimeout(() => {
-        this.terminateWorker(lang);
-        delete this.pending[lang];
-        reject(new Error(`${lang === 'python' ? 'Python' : 'C'} 엔진 초기화 시간이 초과되었습니다.`));
+        delete this.preparing[lang];
+        if (!this.pending[lang]) this.terminateWorker(lang);
+        reject(new Error('엔진 초기화 시간이 초과되었습니다.'));
       }, 120000);
 
-      this.pending[lang] = {
+      this.preparing[lang] = {
         id,
-        resolve: () => resolve(),
+        resolve,
         reject,
         timer,
       };
       worker.postMessage({ type: 'init', id, baseUrl: this.getBaseUrl() });
     });
+  }
+
+  // 초기 다운로드가 실행 제한 시간을 소모하지 않도록 준비 단계에 별도 상한을 둔다.
+  private preparationTimer(lang: Language, id: string) {
+    return window.setTimeout(() => {
+      const job = this.pending[lang];
+      if (job?.id !== id) return;
+      delete this.pending[lang];
+      this.terminateWorker(lang);
+      job.reject(new Error('엔진 준비 시간(120초)을 초과했습니다. 연결 상태와 오프라인 설치를 확인하세요.'));
+    }, 120000);
   }
 
   /**
@@ -127,7 +163,7 @@ export class RuntimeController {
     const timeoutMs = Math.max(2000, timeoutSec * 1000);
 
     return new Promise<ExecutionResult>((resolve) => {
-      const timer = window.setTimeout(() => {
+      const startExecution = () => window.setTimeout(() => {
         this.terminateWorker(language);
         delete this.pending[language];
         resolve({
@@ -157,7 +193,8 @@ export class RuntimeController {
             terminatedReason: 'runtime_error',
           });
         },
-        timer,
+        timer: this.preparationTimer(language, id),
+        startExecution,
       };
 
       worker.postMessage({
@@ -194,7 +231,7 @@ export class RuntimeController {
     const timeoutMs = Math.max(4000, timeoutSec * 1000);
 
     return new Promise<TraceResult>((resolve) => {
-      const timer = window.setTimeout(() => {
+      const startExecution = () => window.setTimeout(() => {
         this.terminateWorker(language);
         delete this.pending[language];
         resolve({
@@ -207,6 +244,7 @@ export class RuntimeController {
           executionTimeMs: timeoutMs,
           warnings: ['무한 반복문이 있거나 입력 크기가 너무 큽니다.'],
           errorMessage: '실행 추적 시간 초과',
+          terminatedReason: 'timeout', exitCode: null,
         });
       }, timeoutMs);
 
@@ -224,9 +262,11 @@ export class RuntimeController {
             executionTimeMs: 0,
             warnings: [],
             errorMessage: err.message,
+            terminatedReason: 'runtime_error', exitCode: null,
           });
         },
-        timer,
+        timer: this.preparationTimer(language, id),
+        startExecution,
       };
 
       worker.postMessage({
@@ -277,7 +317,7 @@ export class RuntimeController {
   }
 
   public dispose(): void {
-    this.terminateWorker('python');
-    this.terminateWorker('c');
+    this.stop('python');
+    this.stop('c');
   }
 }

@@ -20,7 +20,7 @@ import {
 } from '@codemirror/language';
 import { lintGutter, setDiagnostics, type Diagnostic as CmDiagnostic } from '@codemirror/lint';
 import { openSearchPanel, searchKeymap } from '@codemirror/search';
-import { Compartment, EditorState, StateEffect, StateField } from '@codemirror/state';
+import { Annotation, Compartment, EditorState, StateEffect, StateField } from '@codemirror/state';
 import { oneDark } from '@codemirror/theme-one-dark';
 import {
   Decoration,
@@ -44,6 +44,9 @@ import {
 } from 'lucide-react';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import type { Diagnostic, FileNode, Language } from '../types/ide';
+
+// 탭 전환과 외부 동기화는 사용자가 새로 입력한 내용이 아니다.
+const externalContent = Annotation.define<boolean>();
 
 export interface EditorPaneHandle {
   insertText: (text: string) => void;
@@ -312,7 +315,8 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
           indentWithTab,
         ]),
         EditorView.updateListener.of((update) => {
-          if (update.docChanged && activeFileIdRef.current) {
+          if (update.docChanged && activeFileIdRef.current &&
+              update.transactions.some((tr) => tr.docChanged && !tr.annotation(externalContent))) {
             onChangeRef.current(activeFileIdRef.current, update.state.doc.toString());
           }
           if (update.selectionSet || update.docChanged) {
@@ -342,6 +346,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
     if (nextContent !== currentContent) {
       view.dispatch({
         changes: { from: 0, to: currentContent.length, insert: nextContent },
+        annotations: externalContent.of(true),
       });
     }
     const extLang = fileExtLang(activeFile?.name);
@@ -381,14 +386,12 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
   // 실시간 컴파일/런타임 오류 밑줄 표시 (@codemirror/lint)
   useEffect(() => {
     const view = viewRef.current;
-    if (!view || !activeFile) return;
+    if (!view) return;
     const doc = view.state.doc;
     const cmDiags: CmDiagnostic[] = [];
 
     for (const d of diagnostics) {
-      if (d.file && !activeFile.name.endsWith(d.file) && !d.file.endsWith(activeFile.name)) {
-        continue;
-      }
+      if (!activeFile || d.fileId !== activeFile.id) continue;
       const lineNum = Math.max(1, Math.min(doc.lines, d.line));
       const lineObj = doc.line(lineNum);
       const from = Math.min(lineObj.to, lineObj.from + Math.max(0, d.column - 1));

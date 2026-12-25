@@ -1,0 +1,526 @@
+# 개발 기록
+
+## 2026-12-14 · 현황 조사와 인수인계
+
+**대상** · 첨부 코드와 GitHub의 기준 커밋 `0a54caf3`. 공개 기록 6개와 검토 시점의 Pages 배포 성공을 확인했다. 배포된 앱에서 편집기, 설정과 백업·새로고침 메뉴를 확인했다.
+
+**관찰** · 저장소 두 곳을 모두 사용할 수 없는 모의 환경에서 전체 교체 함수가 정상 종료했다. 잘못된 전체 백업 구조가 파서를 통과했다. 채점식에서 기대 출력이 빈 경우 다른 출력도 통과했다. 실제 iPad에서의 데이터 손실 여부는 확인하지 않았다.
+
+**결정** · 한 번에 한 가지 문제를 수정한다. 먼저 기존 데이터 보존에 영향을 주는 전체 복원의 성공 판정을 다룬다. [재현 범위](developer/KNOWN_ISSUES.md)를 남겼다.
+
+## 2026-12-14 · 2단계 문서 정리
+
+**대상** · [README](../README.md)를 문서의 출발점으로 구성하고 사용자 안내, 개발 설계와 작업 관리 기록을 분리했다. 이전 인수인계 문서의 경로와 다음 과제를 갱신했다. 구체적인 파일별 설명과 사용자가 따라 할 수 있는 두 배 계산 예제를 추가했다.
+
+**확인** · 준비된 의존성으로 `npm run build`와 `npm test`를 다시 실행했다. TypeScript와 Vite 빌드가 성공했고 Vitest 5개 파일의 22개 테스트가 통과했다. 번들 크기 경고와 실기기 검증 공백은 [테스트 기록](developer/TESTING.md)에 남겼다.
+
+**문서 검증** · README에서 나머지 23개 문서로 이동할 수 있는지 확인했다. 내부 링크 173개의 대상이 ZIP에 있다. 사용 설명서의 Python과 C 예제를 추출해 로컬 Python과 Clang C17에서 입력 7과 -3에 대한 출력 14와 -6을 확인했다. 브라우저 엔진에서의 수동 실행은 별도 검증 대상이다. ZIP에서 Markdown 이외의 파일 58개가 원본과 바이트 단위로 일치했다.
+
+**전달 범위** · Markdown 문서만 변경했다. 원격 반영이나 배포를 하지 않았고, 기존 동작을 수정하지 않았다. 다음 작업은 [S1 검증 기준](HANDOFF.md)이다.
+
+## 2026-12-14 · 3단계 S1 · 전체 복원 결과
+
+**기준** · 첨부한 CodeStudio-Stage2(1).zip과 사용자가 승인한 로컬 2단계 ZIP의 SHA-256이 일치했다. 기준 커밋은 2단계 문서에 기록된 `0a54caf3`이다. Mac 연결 중단 후 첨부 원본에 변경을 다시 적용하고 새 환경에서 재검증했다.
+
+**재현** · 임시 localStorage에 용량 초과를 발생시키고 IndexedDB를 비활성화했다. 수정 전 테스트에서 두 실패를 기대했지만 undefined가 반환됐다. 화면은 저장 결과를 기다리지 않고 교체됐다.
+
+**수정** · src/storage/db.ts에서 각 저장 결과와 트랜잭션 종료를 확인하고 부분 쓰기 시각을 관리한다. src/App.tsx에서 저장 전 화면 교체를 막고 대기 편집과 결과 안내를 처리한다. package.json과 package-lock.json에 테스트 전용 fake-indexeddb를 추가했다.
+
+**검증** · tests/restore.test.ts와 tests/restore-ui.test.ts의 최초 14건 및 기존 22건을 합쳐 S1 시점에 `npm run build`와 `npm test` 36건이 통과했다.
+
+## 2026-12-14 · 3단계 S2 · 백업 검증
+
+**재현** · format이 unknown이고 projects에 빈 객체만 있는 ZIP까지 전체 백업으로 분류됐다. 불완전한 전체 백업이 단일 프로젝트로 넘어가기도 했다. 새 tests/backup.test.ts 24건 중 수정 전 20건이 실패했다.
+
+**수정** · src/storage/backup.ts에서 ZIP의 CRC32와 JSON 필드, 고유 ID, 소속 프로젝트, 부모 폴더와 순환 여부를 검사한다. 전체 백업 식별 파일이 있으면 검증 실패 시 즉시 거부한다. 단일 프로젝트와 일반 소스 가져오기는 읽은 ZIP을 재사용한다. 기존 저장 키, 버전과 내보내기 형식은 유지했다.
+
+**최종 확인** · 백업 24건이 통과했다. 커밋 중 중단을 거부한 트랜잭션과 잘못된 형식의 화면 차단 검사도 각각 추가했다. `npm run build` 성공, `npm test` 8개 파일 62건 통과. 기존 CodeMirror 557.85 kB 경고가 남았다. Chromium 140에서 임시 데이터로 네 저장 조합과 재시작을 확인했다. [검증 절차](developer/TESTING.md)에 환경과 한계를 기록했다.
+
+**남은 범위** · 실기기 저장 한도, 여러 창의 동시 편집과 홈 화면 앱의 오프라인 재기동은 미검증이다. 실제 사용자 데이터, 원격 저장소, 배포 상태는 변경하지 않았다. 다음 작업은 S3다.
+
+## 2026-12-14 · 4단계 파일 저장과 채점 신뢰성
+
+기준은 미배포 CodeStudio-Stage3.zip이다. SHA-256은 `26c03be19fad1b1fa0df63d3bc9eefd0562d853443e3a6dd29efdd976dfdf951`이다. 별도 폴더에서 소스와 임시 데이터로 각 결함을 먼저 재현했다.
+
+### S3 · 빠른 파일 전환
+
+A를 두 번 수정하고 40ms 안에 B로 전환해 수정했다. 동기 사본은 A2·B1이었지만 DB에는 A0·B1이 남았다. 이름 변경과 이동이 되돌아가고 파일·폴더·프로젝트 삭제 후 이전 노드가 다시 저장되는 사례도 재현했다. src/App.tsx의 단일 대기를 파일 ID별 대기로 교체하고 src/components/EditorPane.tsx에서 외부 문서 교체를 구분했다. 수정 전 실패한 8건과 기존 복원 테스트 16건이 통과했다.
+
+### S4 · 수동 저장과 재시도
+
+저장 전 완료 안내와 부분 실패 누락을 확인했다. src/storage/db.ts에서 실제 트랜잭션 완료 여부를 반환하도록 바꾸고 src/App.tsx가 두 결과에 따라 안내한다. 파일 쓰기 실패 후 화면 배치 저장이 과거 DB를 최신으로 만들던 현상도 수정했다. 최종 점검에서 두 번째 파일 저장이 거부되면 첫 파일 재시도가 누락되고 중단 예외가 남는 문제를 재현해 함께 수정했다. [저장 검사](../tests/save-ui.test.ts) 15건으로 S3와 S4를 확인했다.
+
+### J1 · 빈 정답
+
+빈 기대값과 실제 unexpected, 공백 기대값과 실제 0이 통과했다. src/types/ide.ts에 선택 필드 skipOutputCheck와 비교 생략 결과를 추가했다. src/App.tsx와 src/components/BottomPanel.tsx에서 무출력 비교, 생략 선택, 집계와 기존 판정 초기화를 처리한다. 명시적으로 생략한 경우만 비교를 건너뛴다. 기존 케이스도 그대로 읽고 기대 출력값을 지우지 않는다. 8건이 통과했다.
+
+### J2 · 충돌과 중단
+
+채점 중 편집기와 전역 단축키를 누르면 실행 요청이 1회에서 3회로 늘었다. 중단 후 다음 사례도 시작됐다. src/App.tsx에 공통 작업 상태를 두고 src/components/TopBar.tsx, BottomPanel.tsx, StatusBar.tsx, TraceVisualizer.tsx에서 진행 중인 작업을 반영했다. src/engines/runtimeController.ts는 교체된 워커의 늦은 응답을 무시하고 종료 시 타이머를 정리한다. [채점 화면 검사](../tests/grading-ui.test.ts)는 J1과 J2 합계 15건, [워커 검사](../tests/runtime-control.test.ts)는 2건이 통과했다.
+
+### 최종 확인
+
+- `npm run build` 성공, `npm test` 11개 파일 94건 통과. Vite의 500 kB 경고 기준을 앱 502.63 kB와 CodeMirror 557.85 kB가 넘었다.
+- 로컬 빌드에서 Chromium 140으로 빠른 편집과 재시작, 오프라인 수동 저장 및 실패 후 재시도, Python과 C17 실행·추적·채점, 중단과 재실행을 확인했다. 저장소 오류는 테스트용 예외로 발생시켰다. [검증 절차](developer/TESTING.md)를 참고한다.
+- 앱과 DB 버전, 프로젝트 백업 형식, 의존성 및 배포 설정을 유지했다. GitHub 반영과 배포는 하지 않았다. 실제 iPad의 저장 공간 부족과 강제 종료, 여러 창 동시 편집, 홈 화면 앱의 오프라인 재기동은 미검증이다. 다음 작업은 P1이다.
+
+## 2026-12-14 · 5단계 편집 성능과 오프라인 업데이트
+
+기준은 CodeStudio-Stage4.zip이다. SHA-256은 `2a9d88649a6acab7d7826473fc6da2e03361919ed7bb2401082ad9e206c63723`이다. 기존 작업 공간과 분리해 임시 데이터로 검사했다.
+
+### P1
+
+- App.tsx, storage/db.ts에서 전체 사본과 편집 기록을 분리했다. 128개 파일 모의 입력 30회에서 직렬화량은 94,327,160자에서 4,340자로 줄었다. 저장 실패·복원·손상과 크기별 입력을 save-ui.test.ts에 추가했다.
+- runtimeController.ts, 두 언어 워커, ide.ts, trace.ts, BottomPanel.tsx에서 사전 준비, 제한 시간과 컴파일·실행 표시를 구분했다. runtime-control.test.ts와 scripts/measure-engines.mjs로 검사했다. vite.config.ts에서 학습 자료와 문법 분석을 분리했다.
+
+### P2
+
+- scripts/copy-engines.mjs, scripts/build-offline.mjs, package.json, vite.config.ts, public/sw.js에서 파일 검증과 설치 목록을 연결했다. engineManager.ts, pwa.ts, App.tsx와 SettingsModal.tsx에서 버전 확인, 재설치 실패 시 보존과 활성화 대기를 구현했다.
+- tests/offline.test.ts와 scripts/check-offline.mjs에서 잘못된 응답과 저장 실패, 기존 v1 캐시의 이전, 오프라인 재시작을 모의했다. 자동 테스트 12개 파일 116건과 빌드가 통과했다. [측정 결과](developer/TESTING.md)에 수치와 남은 검증 범위를 기록했다.
+- 실제 브라우저와 iPad 검사는 보류했다. 앱·DB 버전, 백업 형식과 패키지 잠금 파일은 유지했다. 커밋, 원격 반영과 배포는 하지 않았다. 다음 작업은 D1이다.
+
+## 2026-12-14 · 6단계 오류 이동과 기능 분리
+
+기준 파일은 `CodeStudio-Stage5(1).zip`이다. SHA-256은 `40e3e997747d98893a1d1242a9e6faab2a5839526f4c8dbfab51646fa3805854`다. 문서의 `0a54caf3`은 이전 공개 소스의 기준이다. 이번 변경은 첨부한 미배포 코드에만 적용했다.
+
+### 수정 전후
+
+| 순서 | 수정 전 | 수정 후 |
+|---|---|---|
+| 1. D1 | B의 오류가 A에 표시되고 A 탭으로 잘못 이동했다. | src/engines/projectFiles.ts가 상대 경로에 대응하는 ID를 찾는다. src/types/ide.ts의 진단에 ID를 붙여 App.tsx와 EditorPane.tsx에서 공유한다. 30ms 대기를 없애고 문서 전환 후 해당 줄로 이동한다. |
+| 2. 저장 | App.tsx가 작업 공간 읽기부터 재시도까지 관리했다. | src/storage/useWorkspace.ts가 작업 공간과 복원, useFileSaves.ts가 파일별 대기와 재시도를 맡는다. 기존 150ms, 250ms, 350ms 지연과 복원 잠금을 유지했다. |
+| 3. 실행 | App.tsx 안에 워커 생성과 종료, 캐시, 중단 제어가 섞여 있었다. | src/engines/useExecution.ts에서 하나의 활성 작업과 시작 언어를 관리한다. 중단된 작업의 늦은 응답은 무시한다. |
+| 4. 채점 | 실행 함수가 출력 비교와 사례 반복을 모두 담당했고 하단 패널도 따로 집계했다. | src/grading/grading.ts에서 비교·순차 실행·집계를 처리한다. useGrading.ts는 사례와 결과를 관리한다. BottomPanel.tsx도 같은 집계 함수를 사용한다. |
+| 5. 회귀 검사 | 루트에만 임시 헤더를 둬서 하위 폴더의 C 실행 추적이 실패했다. | src/workers/c.worker.ts와 src/engines/cInstrumenter.ts가 진입 파일 옆에 충돌 없는 헤더를 만든다. scripts/measure-engines.mjs에 실제 워커 검사를 추가했다. |
+
+### 확인 결과
+
+- `npm ci --no-audit --no-fund`로 기존 의존성을 준비했다. 각 분리 후 `npm run build`와 대상 테스트를 실행했다. App.tsx는 1,556행에서 704행으로 줄었다.
+- 기존 테스트 12개 파일을 변경하지 않았다. tests/diagnostic-ui.test.ts 4건, project-files.test.ts 5건, grading.test.ts 3건을 추가했다. `npm test` 15개 파일 128건 통과. `node scripts/check-offline.mjs`의 파일 27개와 실제 WASM 실행·추적 검사도 통과했다.
+- Node.js 24.24.0에서 검증한 소스를 ZIP으로 만들었다. 새 폴더에서 Node.js 22.24.0으로 의존성을 설치한 뒤 빌드, 128건과 오프라인 검사를 재확인했다. 최종 문서 반영 후 검사한 소스와 ZIP의 일치 여부를 검증했다.
+- 임시 저장소와 로컬 Chromium 131에서 터치 오류 이동, 두 파일 저장과 다시 열기, 두 언어의 온라인·오프라인 실행·추적·채점, 취소 후 재실행을 확인했다. [재현 방법과 한계](developer/TESTING.md)를 참고한다.
+- 앱 버전, DB와 저장 키, ZIP 형식, 패키지와 배포 워크플로는 유지했다. 실제 사용자 데이터는 사용하지 않았다. GitHub 커밋·반영과 배포는 하지 않았다. 실제 iPad는 보류했다. 다음 후보는 대표 학습 예제의 일반 실행과 추적 출력을 자동 비교하는 일이다.
+
+## 다음 기록을 작성할 때
+
+날짜, 기준 커밋, 문제를 보여 주는 입력, 예상과 실제 동작, 변경한 파일과 이유, 실행한 명령과 결과, 남은 위험, 배포 여부를 남긴다. 자동 테스트 통과와 기기에서의 확인은 별도로 작성한다.
+
+## 2026-12-14 · 7단계 저장 상태와 파일 복구
+
+**기준** · 5단계 ZIP에서 개발한 6단계 전체 소스 ZIP의 SHA-256은 `515a6c7ef4a7d2df6d792e83cb407a3f90e74da7861824ef9427c1191c8036f4`다. 원본을 유지하고 별도 사본에서 설치·빌드와 기존 128건 통과를 확인했다. 이번 작업은 학습 기능 확장에 앞서 데이터 보호를 우선했다.
+
+**수정 전후** · 자동 저장 실패가 표시되지 않았고 프로젝트 생성 중 첫 파일 쓰기가 실패하면 프로젝트만 남았다. useSaveStatus와 saveKeys로 대상별 요청을 구분하고 useWorkspace, useFileSaves, db의 결과를 연결했다. App, StatusBar, SaveIndicator와 SavePanel에서 상태 확인, 재시도와 ZIP 내보내기를 제공한다. 새 프로젝트와 파일은 함께 기록한다. 한 저장소가 실패한 뒤 다른 저장소도 실패하면 세션만으로 과거 DB를 최신으로 판단하지 않게 했다.
+
+**복구** · recovery와 db에서 파일별 지점의 신원과 크기를 확인한다. 미리보기에서 원본과 같은 폴더에 새 파일을 연다. 기기 DB와 백업 ZIP 버전은 v1이다. [자동 보관 범위와 실패 시 절차](developer/STORAGE.md)를 기록했다.
+
+**검사** · protection-ui 14건과 recovery 9건을 추가하고 기존 save-ui에서 화면 갱신을 기다리도록 했다. 검사 조건은 유지했다. 빌드, 전체 151건, 오프라인 27개 응답, 실제 엔진과 로컬 Chromium의 [재현 절차](developer/TESTING.md)를 확인했다. 사용자 작업 공간을 열지 않았다. 실제 iPad 검증은 보류하고 GitHub 반영과 배포는 하지 않았다.
+
+## 2026-12-14 · 8단계 전체 백업과 복원 전 사본
+
+**기준** · 7단계 전체 소스 ZIP의 SHA-256은 `4c92c4417273143d6357915b8ea5ee6f91036099169969d748fe1cbecfd637ff`다. 별도 폴더에서 잠금 파일대로 의존성을 설치하고 151건을 먼저 확인했다. GitHub에 반영하거나 배포하지 않았다.
+
+**변경** · backup과 backupState에서 전체 ZIP v2, v1 호환, 설정·세션·배치를 검증한다. App, SettingsModal, RestoreDialog에서 검색, 미리보기와 확인을 지원한다. useWorkspace와 db가 확인 직전의 편집을 보관하고 성공한 뒤에 화면을 교체한다. 기기 DB 버전은 1이다. [저장 절차와 제약](developer/STORAGE.md)을 기록했다.
+
+**검증** · backup-v2 20건, before-restore 7건, backup-ui-v2 7건을 추가했다. restore-ui의 기존 검증을 유지하고 마지막 입력이 사본에 들어가는지 추가 확인했다. 빌드와 185건 통과, 오프라인 27개 응답, 실제 v1·v2 ZIP과 터치·키보드 검사를 [검증 기록](developer/TESTING.md)에 남겼다. iPad 기기와 장시간 사용 검증은 보류한다.
+
+## 2026-12-14 · 9단계 실행 엔진과 추적 정확성
+
+**기준** · 첨부한 CodeStudio-Stage8(1).zip의 SHA-256은 `5014f1485df03477983261f603811725f9344980d15777d9e5178ee86fd2bcb6`이다. 별도 작업 폴더에서 의존성 설치, 빌드와 185건 통과를 먼저 확인했다. 공개 저장소에서 파일을 가져오거나 변경하지 않았다.
+
+**출력 기준** · tests/fixtures/learning-stdout.json에 CPython과 GCC C17의 결과를 고정했다. tests/engine-accuracy.test.ts는 앱의 실제 두 워커를 호출한다. 예제 56개의 최종 출력은 수정 전부터 모두 맞았다. 추가한 경계 사례와 중간 상태 검사에서 다음 차이를 확인하고 대상 검사로 수정 결과를 확인했다.
+
+| 순서 | 수정 전 | 수정한 파일과 결과 |
+|---|---|---|
+| E1 | SystemExit 처리 누락, 이전 모듈과 매개변수 재사용, 무한대 JSON 오류, 객체를 표시할 때 추가 출력 발생 | python.worker.ts와 pythonTracer.ts에서 실행 드라이버를 공유하고 가상 파일·모듈을 갱신했다. 호출별 변수 비교, JSON 표현과 출력 수집을 보완했다. |
+| E2 | 첫 단계에 최종 출력이 보이고 return 문자열과 조건문이 바뀌었다. 재귀식 평가 전에 호출 스택에서 빠졌다. | cInstrumenter.ts와 c.worker.ts에서 출력 길이와 원본 줄을 기록하고 실제 함수 종료 시 복귀를 처리한다. |
+| E3 | 초기화한 배열과 트리 연결, 한글과 특수 실수 값이 누락됐다. 프로그램이 읽지 않는 주소를 추적기가 읽어 실패했다. | cInstrumenter.ts에서 선언과 필드 분석, 전역 상태, 접근 범위와 JSON 기록 방식을 보완했다. |
+| E4 | 추적에서 오류 위치와 실제 종료 코드가 사라지고, 잘린 출력이 정답으로 인정됐다. | 두 워커, ide.ts, trace.ts, runtimeController.ts, useExecution.ts, TraceVisualizer.tsx와 grading.ts가 진단·종료·한도 정보를 전달하고 처리한다. |
+
+**검증** · [검증 기록](developer/TESTING.md)에 설치와 빌드, 기존 185건과 신규 97건, 별도 워커 대조, 모의 오프라인 파일 27개와 Chromium 검사를 정리했다. 기본 400단계에서 생략된 C17 4-Queens는 800단계에서 끝까지 확인했다. 앱 버전, 저장 키, DB, 백업 v1·v2 호환, 잠금 파일과 배포 설정은 유지했다. 원격 반영·배포와 실제 iPad 검증은 하지 않았다. 다음 후보는 C17 여러 줄 배열 선언이다.
+
+## 2026-12-14 · 10단계 C17 배열의 초기값과 첫 변경
+
+- 기준은 미배포 `CodeStudio-Stage9.zip`이다. SHA-256은 `6a4588ed12bc3c45375f614e6abb41c29d2d7c37d0cb8634bd3d5e3e3ff5fdf5`이다. 인수인계와 할 일의 첫 미완료 항목을 선택했다.
+- **E5** — 여러 줄로 나눈 `int a[]`를 3, 1, 2로 초기화하고 첫 원소를 9로 바꿨다. 일반 실행과 추적 모두 `9 1 2`를 출력했으나 배열 기록이 누락됐다. [C 계측기](../src/engines/cInstrumenter.ts)에서 선언을 분석할 때만 줄을 합친 뒤 선언이 끝난 시점과 첫 대입을 따로 기록했다. 초기화 함수의 실행 횟수와 원본 줄 번호도 확인했다.
+- **E6** — 기록을 복원해도 첫 배열에만 주목하던 [추적 화면](../src/components/TraceVisualizer.tsx)에서 두 번째 배열의 생성이 빠졌다. 같은 이름의 다른 배열을 교환으로 표시하는 사례도 있었다. 배열별 이전 기록을 찾아 실제로 바뀐 배열에 표시하고 문자 배열의 첫 문자열을 보이게 했다.
+- [새 검사 18건](../tests/c-multiline-array.test.ts)을 추가했다. [검증 절차](developer/TESTING.md)에 수정 전 실패와 재현 방법을 기록했다. 실제 의존성 설치, 빌드, 기존 282건과 추가 18건, 모의 오프라인 응답 27개 및 Chromium 온라인·오프라인 검사를 통과했다.
+- README, CHANGELOG, TODO, ROADMAP, HANDOFF, 개발 기록, 엔진·시각화·기능·알려진 문제·검증 문서와 사용 설명서·문제 해결 안내를 갱신했다.
+- 앱 v1.0.0과 저장 키, 백업 v1·v2, 기존 테스트와 학습 예제를 유지했다. 사용자 작업 공간을 건드리지 않았다. GitHub 반영과 배포는 하지 않았고 실제 iPad 검증은 보류했다. 다음 후보는 고정 크기 2차원 배열의 행·열 추적이다.
+
+## 2026-12-14 · 11단계 C17 2차원 배열 실행 추적과 시각화
+
+**기준** · 첨부한 `CodeStudio-Stage10(1).zip`의 SHA-256은 `b422117d0926c25d7da0fc758bfde24acb88c907ab1383a9a1585e589794a56f`다. 10단계 ZIP에 잠금 파일대로 의존성을 설치하고 기존 빌드와 300건 통과를 확인했다.
+
+**E7** · [사용 예제](user/USER_MANUAL.md)는 일반 실행과 추적 모두 `3 9`를 출력했지만 선언 직후 grid가 누락됐다. src/engines/cInstrumenter.ts와 src/types/trace.ts에서 2차원 선언을 구분하고 실제 값, 전체 행·열 수, 원소 크기와 위치를 기록한다. 초기화되지 않은 일반 지역 배열을 읽지 않는다.
+
+**E8** · src/components/TraceVisualizer.tsx에서 배열의 생성과 변경을 핵심 단계에 포함하고 같은 좌표의 이전 값과 현재 값을 비교한다. 단일 문장으로 된 한 줄 반복문의 본문에도 기록을 추가했다. 검증 중 동명 매개변수로 전역 배열의 행 수가 0으로 바뀌어 매개변수를 행 포인터로 처리했다.
+
+**검증** · tests/c-matrix.test.ts 20건을 추가했다. [검증 기록](developer/TESTING.md)에 320건 통과와 빌드, 모의 오프라인 응답 27개, 로컬 Chromium의 터치·키보드 검사 및 남은 제약을 기록했다. README, CHANGELOG, TODO, ROADMAP, HANDOFF, 개발 기록, 엔진·시각화·기능·알려진 문제·검증 문서, 사용 설명서와 문제 해결 안내를 갱신했다.
+
+**전달** · 앱 v1.0.0, 저장 키, DB, 백업 v1·v2, 학습 예제, 잠금 파일과 배포 설정을 유지했다. 실제 사용자 데이터에 접근하지 않았다. GitHub 반영과 배포를 하지 않았고 실제 iPad 검증은 보류했다. 다음 후보는 한 줄 함수 본문의 2차원 선언과 변경 기록이다.
+
+## 2026-12-14 · 12단계 C17 한 줄 함수의 2차원 지역 배열
+
+**기준** · 첨부된 미배포 `CodeStudio-Stage11(1).zip`의 SHA-256은 `2c3b108c45e206bf738fcda4276bd382c86ba0cf649fcc26506d46d0bf385287`이다. GitHub에서 소스를 가져오지 않았다. 기존 320건을 먼저 확인했다.
+
+**E9** · 함수 전체가 한 줄일 때 `3 9`가 출력되지만 grid의 생성과 대입 기록이 없었다. [C 계측기](../src/engines/cInstrumenter.ts)에 괄호와 문장 경계를 확인하는 처리를 추가했다. 원본 행을 유지하면서 초기화와 대입을 분리한다. [기존 화면](developer/VISUALIZATION.md)은 실행 순서로 단계를 선택할 수 있어 유지했다.
+
+**E10** · 반복 인덱스가 가린 전역 표를 참조하던 문제와 반환문이 없는 함수에서 동명 지역 표를 전역으로 읽던 문제를 수정했다. 복합 본문을 보존할 때도 가려진 변수를 읽지 않도록 했다. 전역 표만 갱신하는 함수는 기존 종료 시점의 값을 확인했다.
+
+**검증** · [검사 17건](../tests/c-matrix.test.ts)을 추가했다. [검증 기록](developer/TESTING.md)에 Node.js 26 실행 옵션, 337건과 빌드 통과, 모의 오프라인 응답 27개 및 jsdom 화면 이동 검사를 기록했다. 브라우저 연결 초기화 실패로 실제 브라우저의 터치와 오프라인 재시작은 미확인이다.
+
+**전달** · README, CHANGELOG, TODO, ROADMAP, HANDOFF, 개발 기록, 엔진·시각화·기능·알려진 문제·검증 문서와 사용 설명서·문제 해결 안내를 갱신했다. 앱 v1.0.0, 저장 키, DB, 백업 v1·v2, 학습 예제, 잠금 파일과 배포 설정을 유지했다. 사용자 작업 공간에 접근하지 않았다. 실제 iPad 검증은 보류했으며 GitHub 반영과 배포는 하지 않았다. 다음 후보는 중첩 블록을 벗어난 뒤의 동명 지역 변수 표시 점검이다.
+
+## 2026-12-14 · 13단계 C17 중첩 블록과 변수 유효 범위
+
+**기준** · 첨부한 `CodeStudio-Stage12(1).zip`의 SHA-256은 `b2233bbf4f14ec96bd77f4bfccc44c55e5301a07f3654415dfffbb48ac3d59b6`이다. ZIP 기준으로 기존 337건을 확인하고 별도 사본에서 작업했다.
+
+**E11** · `src/engines/cInstrumenter.ts`에서 `} else {`의 깊이 변화가 0이어서 이전 지역 변수를 계속 사용했다. 닫힌 블록을 먼저 정리하도록 바꿨다. 바깥 배열이 정수로 보이거나 추적용 컴파일만 실패하는 문제를 해결했다.
+
+**E12·E13** · 호출마다 지역 변수의 이름과 주소로 마지막 값을 찾는다. 임시 로그에서 새 자동 선언을 구분하고 `src/types/trace.ts`의 선택 필드로 처음 기록된 단계를 전달한다. `src/components/TraceVisualizer.tsx`에서 가려졌던 배열을 다시 생성으로 표시하지 않고 바깥 원소의 이전 값과 비교한다.
+
+**검증** · `tests/c-scope.test.ts` 22건을 추가했다. [검증 기록](developer/TESTING.md)에 수정 전 실패, 359건과 빌드 통과, 모의 오프라인 응답 27개, 로컬 서버 종료 전후의 실행 결과와 화면 이동 범위를 기록했다.
+
+**전달** · README, CHANGELOG, TODO, ROADMAP, 인수인계와 개발 기록, 엔진·시각화·기능·알려진 문제·검증 문서, 사용 설명서와 문제 해결 안내를 갱신했다. 앱 v1.0.0, 저장 키와 DB, 백업 v1·v2, 학습 예제, 잠금 파일과 배포 설정은 유지했다. 실제 사용자 자료를 사용하지 않았다. iPad 검증은 보류했고 GitHub 반영과 배포는 하지 않았다. 다음 후보는 배열 원소를 가리키는 포인터의 주소와 화면 표시 대조다.
+
+## 2026-12-14 · 14단계 C17 배열 원소와 포인터 연결
+
+**기준** · 직전 전달본 `CodeStudio-Stage13.zip`의 SHA-256은 `e215816d2e4b672b4788ec2c72fed3349a4f8981c6e0c2e9e1081c024785a7aa`다. 별도 사본에서 빌드와 기존 359건을 확인했다.
+
+**E14·E15** · `src/engines/cInstrumenter.ts`에 1차원 배열 원소 크기와 주소 계산을 추가했다. `src/components/arrayPointers.ts`와 `src/components/TraceVisualizer.tsx`에서 포인터가 현재 가리키는 배열 위치와 주소를 함께 표시한다. 포인터만 움직이는 단계가 핵심 보기에서 빠지던 문제를 고쳤다.
+
+**E16** · 별표가 자료형에 붙은 초기화 선언과 한 줄 함수에서 표 뒤에 초기화한 단순 포인터의 누락을 보완했다. 포인터를 통해 메모리를 추가로 읽지 않는다.
+
+**검증** · `tests/c-array-pointers.test.ts` 21건을 추가했다. [검증 기록](developer/TESTING.md)에 380건과 빌드 통과, 모의 오프라인 27개, 실제 로컬 브라우저에서 네 가지 배열 보기와 서버 종료 후 표 예제를 확인한 범위를 기록했다.
+
+**전달** · README, CHANGELOG, TODO, ROADMAP, 인수인계와 개발 기록, 엔진·시각화·기능·알려진 문제·검증 문서, 파일 안내, 사용 설명서와 문제 해결을 갱신했다. 앱 v1.0.0, 사용자 저장 방식, 백업 v1·v2, 학습 예제, 잠금 파일과 배포 설정을 유지했다. 실제 사용자 자료는 사용하지 않았다. iPad 검증은 보류했고 GitHub 반영과 배포는 하지 않았다. 다음 후보는 Python 리스트의 참조와 재대입 표시 확인이다.
+
+## 2026-12-14 · 15단계 Python 객체 참조와 리스트 시각화
+
+**기준** · 첨부한 `CodeStudio-Stage14(1).zip`의 SHA-256은 `8b9b45d7516da5a5e3dfe775a903560e6fb27f6c730a8f074a110218c81bf490`이다. 별도 사본에서 빌드와 380건 통과를 확인했다. 원격 저장소의 파일을 사용하지 않았다.
+
+**E17** · [워커](../src/workers/python.worker.ts)와 [추적 자료형](../src/types/trace.ts)에 이름별 참조 변경 정보를 추가했다. 같은 내용을 복사해도 객체 ID가 달라지면 표시한다. [단계별 표시](../src/components/pythonListSteps.ts)에서 같은 ID에 속한 이름과 번호를 묶는다.
+
+**E18** · [리스트 비교](../src/engines/pythonLists.ts)와 [실행 추적 화면](../src/components/TraceVisualizer.tsx)에서 맨 앞과 중간의 추가·삭제를 구별한다. 중복되거나 여러 동작이 섞여 한 구간으로 설명할 수 없는 경우에는 위치를 단정하지 않는다.
+
+**E19** · [Python 기록기](../src/engines/pythonTracer.ts)는 리스트의 길이와 앞 40개 원소를 따로 기록한다. 한 객체의 여러 이름은 같은 표로 보고, 얕은 복사로 공유한 내부 행은 같은 번호를 표시한다. 내용이 바뀐 한 단계를 한 번만 센다.
+
+**검증** · [추가한 34건](../tests/python-list-references.test.ts)을 포함한 414건, 빌드와 모의 오프라인 파일 27개 검사가 통과했다. [검증 기록](developer/TESTING.md)에 로컬 Chromium의 보기·키보드·터치 모의 입력 및 서버 종료 후 검사 범위를 남겼다.
+
+**전달** · README, CHANGELOG, TODO, ROADMAP, 인수인계, 개발 기록, 엔진·시각화·기능·알려진 문제·검증 문서, 파일 안내와 사용 설명서, 문제 해결 문서를 갱신했다. v1.0.0, 저장 키와 DB, 백업 v1·v2, C17 계측, 학습 예제, 잠금 파일과 배포 설정은 유지했다. 실제 사용자 자료를 쓰지 않았다. iPad 검증은 보류했으며 GitHub 반영과 배포는 하지 않았다. 다음 후보는 딕셔너리의 참조와 키 변경 확인이다.
+
+## 2026-12-14 · 16단계 Python 딕셔너리 참조와 키 변화
+
+**기준** · 직전 전달본 `CodeStudio-Stage15.zip`의 SHA-256은 `ecd865a054909e9e757e23a18437ce3b62e692e7d3b790d44124cd4b58ca94d4`다. 414건을 통과한 사본과 123개 파일이 같은지 확인하고 ZIP에서 새 작업 사본을 만들었다.
+
+**E20** · [공통 참조 처리](../src/components/pythonReferences.ts)와 [값 비교](../src/engines/pythonValues.ts)를 분리했다. [워커](../src/workers/python.worker.ts)는 딕셔너리의 참조 변경과 내용 변경을 따로 표시한다. [리스트 비교](../src/engines/pythonLists.ts)와 [리스트 단계](../src/components/pythonListSteps.ts)도 같은 규칙을 사용한다.
+
+**E21** · [기록기](../src/engines/pythonTracer.ts)와 [자료형](../src/types/trace.ts)에 앞 25개 키의 비교 ID, 표시 이름, 필드 이름과 전체 크기를 추가했다. [키별 비교](../src/components/pythonDictSteps.ts)는 보이는 구간이 달라졌을 때 새 키의 추가나 기존 키의 삭제를 단정하지 않는다.
+
+**E22** · [실제 실행 추적](../src/components/TraceVisualizer.tsx)에 [딕셔너리 표](../src/components/DictionaryView.tsx)를 연결했다. 내부 객체의 공유와 참조 교체를 표시하고, 여러 표에서 같은 단계에 나타난 변경은 한 번만 센다.
+
+**검증과 전달** · [신규 38건](../tests/python-dictionaries.test.ts)과 기존 414건, 빌드 및 모의 오프라인 응답 27개 검사가 통과했다. [검증 기록](developer/TESTING.md)에 브라우저와 서버 종료 뒤 검사 범위를 정리했다. README, 변경 이력, 할 일, 로드맵, 개발 기록과 인수인계, 기능·엔진·시각화·알려진 문제·검증 문서, 사용자 설명서·파일 안내·문제 해결 문서를 갱신했다.
+
+앱 버전 v1.0.0과 저장 키, DB, 백업 v1·v2, C17 계측, 학습 예제, 잠금 파일과 배포 설정은 유지했다. 실제 사용자의 파일을 사용하지 않았다. 실제 iPad 검증은 보류했고 GitHub 반영과 배포는 하지 않았다. 다음 후보는 문자열 키를 쓰는 인접 리스트 그래프의 연결 상태 확인이다.
+
+## 2026-12-14 · 17단계 Python·C17 그래프 실행 추적
+
+**기준** · 14단계에서 이어 개발한 16단계 전체 소스 ZIP의 SHA-256은 `21305fce5c554f680429b6e5a14e04f179d026e3650705e63b8b900a48b8a845`이다. 이전 검사본 128개 파일과 일치했다. 직전 ZIP과 사용자 데이터는 유지했다.
+
+**재현** · 한글 정점과 이웃의 표기가 달라 선이 사라졌다. C17은 인접 행렬이 표로만 표시됐다. 기본 DFS에서 전역 방문 배열이 모두 1일 때 복귀 중인 호출의 사본에는 0이 두 개 남았다. 다익스트라에서 선언 뒤 채우는 지역 행렬은 안전한 추적 대상에서 빠졌다.
+
+**수정** · [공통 판정](../src/components/graphSteps.ts)과 [도식](../src/components/TraceGraph.tsx)을 [실행 추적](../src/components/TraceVisualizer.tsx)에 연결했다. [C17 계측 결과](../src/engines/cInstrumenter.ts)에서 같은 전역 배열의 최신 기록을 반영한다. [예제](../src/learning/algorithms.ts)는 C17 BFS와 다익스트라의 선언 시 초기화, Python 다익스트라의 확정 순서를 보완했다. 기존 표와 출력은 유지했다.
+
+**검증** · [그래프 검사](../tests/graph-trace.test.ts) 32건 추가, 빌드와 전체 484건 통과. [검증 기록](developer/TESTING.md)에 모의 오프라인 응답 27개, 로컬 브라우저에서 접근 가능한 서버와 서버 종료 후의 결과를 남겼다. 사용자 설명서, 문제 해결, 파일 안내, 설계와 개발 문서, 변경 이력과 인수인계를 갱신했다.
+
+**범위** · 인식 가능한 변수 이름과 기록 길이에 한도가 있다. 저장 형식, 백업 v1·v2, 앱 버전과 배포 설정은 그대로다. 실제 iPad 검증은 보류했다. GitHub 반영과 배포는 진행하지 않았다.
+
+## 2026-12-15 · 18단계 Python·C17 연결 리스트
+
+**기준** · 첨부한 `CodeStudio-Stage17(1).zip`의 SHA-256은 `483714b7eb9158ebe2aa91a5653871c9ca226ffbe0fc8230d0eb642f4eac06ef`이다. 131개 파일의 전체 소스에서 시작했고 기존 484건 통과를 재확인했다.
+
+**원인과 수정** · Python의 직렬화 깊이 때문에 head만 남은 긴 연결이 끊겼다. [Python 기록](../src/engines/pythonTracer.ts)과 [워커](../src/workers/python.worker.ts)를 보완했다. [C17 계측기](../src/engines/cInstrumenter.ts)와 [자료형](../src/types/trace.ts)은 초기화한 지역 노드와 힙 할당을 구별한다. [경로 판정](../src/components/linkedListSteps.ts)과 [노드 카드](../src/components/TraceLinkedList.tsx)를 [실행 추적](../src/components/TraceVisualizer.tsx)에 연결했다. [예제](../src/learning/dataStructures.ts), [생성기](../src/learning/generators.ts), [학습 화면](../src/components/LearningPanel.tsx)에 앞쪽 삽입·삭제를 반영했다.
+
+**검증과 전달** · [신규 43건](../tests/linked-list.test.ts)을 포함한 527건, 빌드와 모의 오프라인 검사, 서버 종료 전후 Chromium 동작을 [검증 문서](developer/TESTING.md)에 기록했다. 사용자 안내, 개발 문서, 변경 이력과 인수인계를 갱신했다. 기존 테스트, 잠금 파일, 앱 v1.0.0, 저장 키, DB와 백업 v1·v2, 배포 설정을 유지했다. 실제 사용자 파일은 사용하지 않았다. iPad 검증은 보류했고 GitHub 반영과 배포는 하지 않았다. 다음은 두 언어의 스택과 큐다.
+
+## 2026-12-15 · 19단계 Python·C17 스택과 큐
+
+**기준** · 18단계 전체 소스 ZIP의 SHA-256은 `d4f3bac3dfb851297ae25d6f7c49191428c78df42e6e38d361600d57be0d0472`이다. 원본의 527건을 통과한 뒤 기본 예제와 짧은 배열에서 누락을 재현했다.
+
+**변경** · [Python 추적기](../src/engines/pythonTracer.ts)와 [워커](../src/workers/python.worker.ts)가 표준 deque와 길이를 기록한다. [C17 계측기](../src/engines/cInstrumenter.ts)는 호출 중 변경한 전역 인덱스를 유지한다. [사용 구간 계산](../src/components/linearSteps.ts)과 [상태 요약](../src/components/LinearSummary.tsx)을 [실행 추적](../src/components/TraceVisualizer.tsx)에 연결했다. 포인터는 실제 칸 번호로 대조하고 같은 리스트의 변화가 이중으로 표시되지 않게 했다. [학습 명령](../src/learning/generators.ts)과 [학습 화면](../src/components/LearningPanel.tsx)에 양 끝 확인과 입력 번호, 꺼낸 순서를 추가했다. [예제](../src/learning/dataStructures.ts)의 고정 출력은 유지했다.
+
+**검증** · [신규 45건](../tests/linear-trace.test.ts)을 포함한 30개 파일 572건과 빌드, 모의 오프라인 검사 27개가 통과했다. [검증 기록](developer/TESTING.md)에 로컬 서버 종료 전후의 두 언어 예제 8개와 방향키 왕복 결과를 남겼다.
+
+**한계와 전달** · 자동 판정은 예제의 이름과 인덱스 규칙에 의존한다. Python 앞 40개, C17 앞 32칸 밖의 원소 값은 미기록으로 다룬다. v1.0.0과 사용자 데이터 저장 방식, 백업 v1·v2를 유지했다. 실제 iPad 검증은 보류했고 GitHub 반영과 배포는 하지 않았다. 다음 작업은 20단계 트리다.
+
+## 2026-12-15 · 20단계 Python·C17 트리
+
+**기준** · 19단계 전체 소스 ZIP의 SHA-256은 `78866fac2c378e5bd7ecaffd4658b4543d1e6dbb61595c52389dae7905bd7bab`이다. 기존 572건을 통과한 뒤 누락된 노드와 학습 순서 오류를 4건으로 재현했다.
+
+**변경** · [Python 추적기](../src/engines/pythonTracer.ts)와 [C17 계측기](../src/engines/cInstrumenter.ts)가 잎·자식 주소와 지역 구조체를 기록한다. [트리 판정](../src/components/treeSteps.ts)과 [공통 도식](../src/components/TreeDiagram.tsx)을 실행 추적과 학습 모드에 연결했다. [예제](../src/learning/dataStructures.ts)는 값을 읽는 시점을 명시하고 [학습 단계](../src/learning/generators.ts)는 빈 자리, 레벨 순회, 중복값과 편향 트리 탐색을 다룬다. 기존 소스 파일과 고정 출력은 자동으로 바꾸지 않는다.
+
+**검증과 전달** · [신규 54건](../tests/tree-trace.test.ts)을 포함한 31개 파일 626건과 빌드, 모의 오프라인 응답 27개 검사가 통과했다. [검증 기록](developer/TESTING.md)에 서버 종료 전후 로컬 브라우저 점검 범위를 남겼다. 실행 화면은 최대 24개 노드와 최근 6개 경로를 표시한다. 사용자 정의 필드나 함수 이름은 인식이 제한된다. v1.0.0, 저장 형식과 백업 v1·v2를 유지했다. 실제 iPad 검증은 보류했으며 GitHub 반영과 배포를 하지 않았다. 다음은 21단계 재귀 호출이다.
+
+## 2026-12-15 · 21단계 Python·C17 재귀 호출
+
+**기준** · 공개 기준 커밋 `0a54caf3` 이후 변경을 담은 20단계 전체 소스 ZIP에서 시작했다. 첨부 ZIP의 SHA-256은 `7594d4afd85c0ac2fe467912a6a41c4fc0b24f70d31d05bc91f7ad803117ae08`이다. 기존 626건을 확인한 뒤 새 검사에서 6건의 실패를 재현했다.
+
+**실행 추적** · [Python 추적기](../src/engines/pythonTracer.ts)는 호출마다 새 ID와 매개변수 이름을 기록하고 정상 반환과 예외 전파·일시 중단을 구분한다. [C17 계측기](../src/engines/cInstrumenter.ts)는 진입 인자와 반환형에 맞춘 값을 호출별로 기록한다. [프레임 형식](../src/types/trace.ts), [단계 판정](../src/components/callSteps.ts), [호출 카드](../src/components/CallStack.tsx), [실행 화면](../src/components/TraceVisualizer.tsx)을 연결해 호출별 지역 변수와 복귀 순서, 이전 단계로 이동하는 버튼을 추가했다.
+
+**학습** · [재귀 모형](../src/learning/recursion.ts)에서 0~7의 팩토리얼과 피보나치 입력, 두 언어 예제, 단계별 계산을 관리한다. [주제](../src/learning/algorithms.ts)와 [단계 생성기](../src/learning/generators.ts), [학습 화면](../src/components/LearningPanel.tsx)을 갱신했다. 두 갈래 복사 파일명에 `-fib`를 붙여 팩토리얼과 분리했다.
+
+**검증과 전달** · [신규 54건](../tests/recursion.test.ts)을 포함한 32개 파일 680건, 빌드와 모의 오프라인 응답 27개를 확인했다. [검증 기록](developer/TESTING.md)에 로컬 브라우저의 서버 종료 전후 점검을 남겼다. 사용자 코드의 기저 조건은 후보로 표시하고 C17에서 일부 복합 반환식과 비숫자형은 값이 생략된다. 앱 v1.0.0과 저장·백업 v1·v2를 유지했다. 실제 iPad 검증은 보류했으며 GitHub 반영·배포는 하지 않았다. 다음은 22단계 메모리 시각화다.
+
+## 2026-12-15 · 22단계 Python·C17 메모리 시각화
+
+**기준** · 공개 커밋 `0a54caf3` 이후 변경을 포함한 21단계 ZIP의 SHA-256은 `a077e9d442b539ed6006b71da5db4509db190b09d9c5719aa7c3353b9dd6267d`다. 144개 파일이 작업 사본과 일치했다. 신규 검사 4건으로 이름·필드·관찰 종료와 C17 재할당 번호·내부 주소의 누락을 재현했다.
+
+**추적** · [C17 계측기](../src/engines/cInstrumenter.ts)와 [타입](../src/types/trace.ts)에 할당 번호와 실제 동작 기록을 추가했다. [단계 판정](../src/components/memorySteps.ts)과 [메모리 카드](../src/components/MemoryView.tsx)를 [실행 화면](../src/components/TraceVisualizer.tsx)에 연결했다. Python은 기존 객체 ID를 사용한다. 단순 주소 일치로 포인터의 유효성을 단정하지 않는다.
+
+**학습** · [두 언어 예제](../src/learning/memory.ts)와 [비교 실습](../src/components/MemoryLab.tsx)을 [학습 패널](../src/components/LearningPanel.tsx)에 추가했다. [앱](../src/App.tsx)이 파일명을 전달해 기존 실습을 보호한다. [빌드 설정](../vite.config.ts)에서 메모리 기능을 별도 묶음으로 나눴다.
+
+**검증과 전달** · [신규 54건](../tests/memory.test.ts)을 포함한 33개 파일 734건, 빌드와 모의 오프라인 응답 28개, 로컬 서버 종료 전후 두 언어 실습을 확인했다. [검증 기록](developer/TESTING.md)에 실제 실행과 모의 입력 범위를 남겼다. 앱 v1.0.0과 저장 형식, 백업 v1·v2를 유지했다. 실제 iPad 검증은 보류했으며 GitHub 반영·배포는 하지 않았다. 다음 후보는 값과 참조 대상 예측 연습이다.
+
+## 2026-12-18 · 23단계 메모리 예측 연습
+
+**재현과 설계** · 두 언어 모두 마지막에 12와 20을 출력한다. 출력만으로는 그 직전에 a와 b가 같은 대상을 가리켰는지 확인하기 어렵다. [예제 생성](../src/learning/memory.ts)과 [판정](../src/learning/prediction.ts)을 나눴다. 두 값이 모두 15여도 서로 다른 대상을 가리킬 수 있는 응용 예제를 추가했다.
+
+**변경** · [App](../src/App.tsx), [학습 화면](../src/components/LearningPanel.tsx), [메모리 실습](../src/components/MemoryLab.tsx)을 [예측 화면](../src/components/PredictionLab.tsx)에 연결했다. [실행 관리](../src/engines/useExecution.ts)는 내장 파일과 빈 입력을 사용한다. 편집 중인 파일, 기존 출력과 추적, 백업 형식, 워커, 배포 설정을 유지했다.
+
+**검증과 수정** · C17 응용에서 같은 대입문이 9행과 12행에 있었다. 12행의 대상이 잘못 표시된 문제를 수정한 뒤 [실행 검사 46건](../tests/prediction.test.ts)과 [화면 검사 14건](../tests/prediction-ui.test.ts), 전체 35개 파일 794건, 빌드, 오프라인 응답 28개를 확인했다. [검증 기록](developer/TESTING.md)에 실제 워커와 모의 기록의 범위, 서버를 종료한 뒤의 재실행 결과를 구분했다.
+
+**전달** · 22단계 ZIP을 기준으로 완성한 미배포 전체 소스다. 실제 iPad 검증은 보류했다. [다음 후보](../TODO.md)는 재귀 호출 예측 연습이다.
+
+## 2026-12-18 · 24단계 재귀 호출 예측 연습
+
+**기준과 재현** · 첨부한 23단계 ZIP(153개 파일, SHA-256 `e690ff4fc0cec2e53c9771efb7791b63703a13f457b7005a31afe28f56f867f6`)에서 시작했다. 학습 모드의 재귀에서 단일 4!을 고르면 계산 과정을 볼 수 있지만 호출별로 먼저 답을 적어 비교할 수 없었다. 기대한 동작은 #2가 진입할 때 받은 3과 복귀할 때 돌려준 6을 같은 행에서 대조하는 것이다. 재귀 학습 화면에서 내장 예제만 실행하고 편집기와 저장소에는 예측을 쓰지 않는다.
+
+**E43** · [학습 패널](../src/components/LearningPanel.tsx)의 적용된 팩토리얼 입력과 예제 언어를 [답안 화면](../src/components/RecursionPrediction.tsx)에 연결했다. [판정 함수](../src/learning/recursionPrediction.ts)는 호출 ID로 진입과 복귀를 짝짓는다. 비교 표는 진입 순으로, 계산 과정은 실제 복귀 순으로 보여준다. 0!과 1!도 각각 한 번의 호출을 확인한다.
+
+**E44** · [기존 메모리 예측](../src/components/PredictionLab.tsx)에서 [공통 실행 처리](../src/components/usePracticeCheck.ts)를 분리했다. 실패·중단·추적 한도에 걸리면 답을 지우지 않고 다시 시도할 수 있다. 언어나 적용된 수가 달라지면 이전 결과를 새 표에 표시하지 않는다.
+
+**검증과 전달** · [실행 검사 62건](../tests/recursion-prediction.test.ts)과 [화면 검사 19건](../tests/recursion-prediction-ui.test.ts)을 추가했다. 전체 37개 파일 875건, 빌드, 오프라인 응답 28개, 로컬 Chromium에서 서버 종료 전후 양쪽 언어의 비교를 확인했다. [검증 기록](developer/TESTING.md)에 명령과 범위를 남겼다. README, 변경 이력, 할 일, 로드맵, 인수인계와 사용자·개발 문서를 갱신했다.
+
+앱 v1.0.0, 기존 예제와 실행 엔진, 저장 키·DB와 백업 v1·v2, 패키지 잠금 파일, 배포 설정을 유지했다. 사용자 작업 공간은 사용하지 않았다. 실제 iPad 검증은 보류했고 GitHub 반영과 배포는 진행하지 않았다. 다음 후보는 두 갈래 재귀에서 같은 인자를 받은 호출의 부모와 복귀 순서 예측이다.
+
+## 2026-12-18 · 25단계 두 갈래 재귀 예측 연습
+
+**기준과 재현** · 직전 24단계 ZIP의 SHA-256은 `4df1926d68ff8c1689829b3d29eb2692cb7bf8d5cc615100f0508d5c8aeabc28`이다. 작업 사본의 158개 파일과 일치했다. 재귀에서 두 갈래 · fib(4)를 선택하면 팩토리얼 예측이 닫히고 실제 부모와 복귀 순번을 비교할 수 없었다. 기대 동작은 같은 fib(2)인 #3과 #7의 부모를 각각 #2와 #1로, 전체 아홉 호출 중 복귀 순번을 3번째와 8번째로 구분하는 것이다. 학습 패널에서 내장 예제로만 비교하고 답은 저장소에 쓰지 않는다.
+
+**E45** · [학습 화면](../src/components/LearningPanel.tsx)에서 단일·두 갈래 연습을 연결했다. [판정 함수](../src/learning/recursionPrediction.ts)는 첫 번째 가지가 복귀한 뒤 두 번째 가지로 진입할 때도 대기하는 부모 ID와 전체 복귀 순번을 추적한다. [예측 표](../src/components/RecursionPrediction.tsx)에서 같은 인자를 선택해도 전체 순번을 유지한다. [빌드 설정](../vite.config.ts)은 기존 학습 묶음에 예측 화면을 포함한다.
+
+**E46** · [실행 검사](../tests/recursion-prediction.test.ts) 60건과 [화면 검사](../tests/recursion-prediction-ui.test.ts) 20건을 추가했다. 종료한 ID의 재사용, 부모 경로 이상, 누락·잘림, 인자별 전환과 중단 후 재시도를 확인했다. [검증 기록](developer/TESTING.md)에 전체 955건과 빌드, 모의 오프라인 검사 28개, 로컬 Chromium에서 서버 종료 전후의 범위를 정리했다.
+
+**전달** · 사용자 안내, 설계와 검증 문서, 변경 이력과 인수인계를 갱신했다. v1.0.0과 기존 예제, 워커, 저장 키·DB와 백업 v1·v2, 패키지 잠금 파일과 배포 설정을 유지했다. 임시 자료만 사용했다. 실제 iPad 검증과 GitHub 반영·배포는 하지 않았다. 다음 후보는 기본 피보나치 재귀와 메모이제이션의 중복 계산 비교다.
+
+## 2026-12-18 · 26단계 피보나치 중복 계산 비교
+
+**기준과 재현** · 25단계 ZIP의 SHA-256은 `c1abb7628377e9e3ebabd4947e921ca0a3b858c38f1e1db5232ec6a300c9308a`이다. 작업 사본 158개 파일이 일치했다. 학습 모드에서 두 갈래 · fib(4)를 선택하면 두 fib(2)의 부모를 확인할 수 있지만 결과를 저장하면 호출이 얼마나 줄어드는지 대조할 수 없었다. 기대 동작은 기본 재귀와 메모이제이션의 최종값, 진입 횟수와 저장한 값의 재사용 횟수를 실제 실행에서 비교하는 것이다. 내장 예제만 사용하고 기존 파일과 저장 구조를 유지한다.
+
+**E47** · [기존 피보나치 코드](../src/learning/recursion.ts)에서 기본 함수 정의를 분리하고 [비교 코드](../src/learning/fibComparison.ts)와 공유했다. [재귀 관찰](../src/learning/recursionPrediction.ts)의 정수 판독과 기본 호출 검증을 재사용했다. fib_memo에서는 진입과 복귀의 표, 반환 경로와 앞서 값을 저장한 호출 번호를 대조한다.
+
+**E48** · [학습 패널](../src/components/LearningPanel.tsx)에 [비교 화면](../src/components/FibComparisonLab.tsx)을 연결했다. 이전·다음 복귀와 재사용 위치로 이동할 수 있다. [공통 실습 실행](../src/components/usePracticeCheck.ts)은 재실행 시 이전 표를 지운다. [빌드 설정](../vite.config.ts)에서 비교 화면을 기존 학습 묶음에 포함했다.
+
+**검증과 전달** · [실행 검사 78건](../tests/fib-comparison.test.ts), [화면 검사 19건](../tests/fib-comparison-ui.test.ts)을 추가했다. [검증 기록](developer/TESTING.md)에 전체 1,052건과 빌드, 오프라인 응답 28개와 브라우저 점검을 남겼다. 사용자 안내, 설계 문서, 변경 이력과 인수인계를 갱신했다. 기존 v1.0.0, 실행 워커, 저장 구조와 백업 v1·v2, 패키지 잠금 파일과 배포 설정을 유지했다. 별도 테스트 자료만 썼고 iPad 실기기 검증, GitHub 반영과 배포는 진행하지 않았다. 다음 후보는 상향식 피보나치와 메모이제이션의 표 채우기 비교다.
+
+## 2026-12-18 · 27단계 피보나치 표 채우기 비교
+
+**기준과 재현** · 26단계 ZIP의 SHA-256은 `2464d3f30fbd3802b437d6fc4f2864e7bc095b4b49afb6217164abeb89723ffb`이며 작업 사본 162개 파일이 일치했다. 기존 학습 모드의 fib(4)는 메모이제이션의 저장·재사용을 보여 주지만 반복문이 표를 채우는 순서와 나란히 볼 수 없었다. 기대 동작은 두 방식의 최종값 3과 첫 저장 순서 1→0→2→3→4, 0→1→2→3→4를 실제 기록으로 비교하는 것이다. 실습은 편집 파일과 저장소를 변경하지 않는다.
+
+**E49** · [메모이제이션 코드](../src/learning/fibComparison.ts)에서 함수 정의와 호출·배열 검증을 분리하고 [상향식 실습](../src/learning/fibTabulation.ts)에서 함께 사용했다. 두 함수를 한 프로그램에서 실행한다. 재사용을 제외한 메모 복귀와 반복문의 대입을 순서대로 모아 같은 칸의 값과 최종값을 확인한다. Python은 대입 직전, C17은 대입 직후 상태를 기록하는 차이를 반영했다.
+
+**E50** · [학습 패널](../src/components/LearningPanel.tsx)과 [실행 화면](../src/components/FibComparisonLab.tsx)에 상향식 DP 비교를 추가했다. [표 탐색](../src/components/TabulationView.tsx)은 첫 저장 순서와 코드 행, 계산식과 칸을 함께 표시한다. fib(0)은 양쪽에 한 칸씩 저장하고 fib(1)은 재귀 쪽이 먼저 끝난다.
+
+**검증과 전달** · [실행 78건](../tests/fib-tabulation.test.ts)과 [화면 18건](../tests/fib-tabulation-ui.test.ts)을 추가했다. 전체 1,148건, 빌드, 오프라인 응답 28개와 서버 종료 전후 브라우저 검증을 [검증 기록](developer/TESTING.md)에 남겼다. 사용자 안내, 설계 문서, 변경 이력과 인수인계를 갱신했다. 앱 v1.0.0, 워커, 저장 구조, 백업 v1·v2, 의존성과 배포 설정을 유지했다. 별도 테스트 자료만 사용했다. 실제 iPad 검증과 GitHub 반영·배포는 보류했다. 다음 후보로 직전 두 항만 유지하는 피보나치 계산과 전체 표 비교를 제안한다.
+
+## 2026-12-18 · 28단계 피보나치 저장 공간 최적화
+
+**기준과 재현** · 27단계 기준본의 166개 파일과 작업 사본이 일치했다. 원본 ZIP의 SHA-256은 `c0c4acf7051b8c1162d4cea1dec694ad4ab90b15a24226c1b25cb01dad5fbce5`이다. 기존 재귀 학습의 fib(4)에서 두 표의 저장 순서를 볼 수 있지만 표 없이 직전 두 항으로 계산하는 과정은 비교할 수 없었다. 기대 동작은 마지막 갱신 직후 전체 표에 5항, 두 변수에 2항이 남고 두 함수가 3을 반환하는 것이다. 내장 실습으로 한정해 편집기와 사용자 저장소를 유지한다.
+
+**E51** · [상향식 모듈](../src/learning/fibTabulation.ts)의 예제와 기록 판정을 분리하고 [배열 판독](../src/learning/fibComparison.ts)에 크기를 전달할 수 있게 했다. [저장 공간 실습](../src/learning/fibSpace.ts)은 같은 프로그램에서 n+1칸의 표를 채운 뒤 두 변수로 계산한다. 1을 다시 대입할 때도 실제 합산과 이동, 두 번째 대입의 행과 상태를 확인한다.
+
+**E52** · [학습 패널](../src/components/LearningPanel.tsx)에 세 번째 비교를 추가했다. [공통 실행 화면](../src/components/FibComparisonLab.tsx)에서 실습별 동작을 선택한다. [갱신 화면](../src/components/FibSpaceView.tsx)에서 두 방식의 같은 항으로 이동하며 표의 각 칸, 변수와 항 번호, 남긴 개수와 최종값을 본다. 실제 바이트 수는 측정하지 않는다.
+
+**2026-12-19 검증과 전달** · [실행 90건](../tests/fib-space.test.ts)과 [화면 20건](../tests/fib-space-ui.test.ts)을 추가했다. 첫 전체 검사에서 기존 재귀 예측의 준비 시간이 초과됐다. 검사 병렬 수를 3개로 낮추고 준비 제한을 60초로 늘려 전체 43개 파일 1,258건이 통과했다. 빌드, 오프라인 응답 28개, 로컬 서버 종료 전후 두 언어와 27단계에서 28단계로 업데이트한 테스트 프로젝트의 전체 백업 비교를 [검증 기록](developer/TESTING.md)에 남겼다. 내보낸 시각을 제외한 백업 내용이 일치했다.
+
+README, 변경 이력, 할 일, 로드맵, 인수인계와 사용자·개발 문서를 갱신했다. 앱 v1.0.0, 저장 키와 DB, 백업 v1·v2, 워커, 패키지와 배포 설정을 유지했다. 테스트용 데이터만 사용했다. iPad 실기기 검증, GitHub 반영과 배포는 보류했다. 다음 후보는 피보나치의 다음 갱신을 예측하는 연습이다.
+
+## 2026-12-19 · 29단계 피보나치 다음 갱신 예측
+
+**기준과 재현** · 28단계 전체 소스 ZIP의 170개 파일이 작업 사본과 일치했다. SHA-256은 `7596aa89569364b5244f8f29367f3ef3b0736d4fe75236bf780559f6de101ed2`다. 기존 저장 공간 실습에서는 결과를 먼저 보여 주므로 다음 갱신을 스스로 예측한 뒤 비교할 수 없었다. `fib 5`의 마지막 반복에서 prev가 2, curr가 3일 때 임시 합 5와 갱신 후 prev 3, curr 5를 실제 실행으로 확인하는 것이 목표다. 재귀 학습 화면 안에서만 답을 관리한다.
+
+**E53** · [출제와 판정](../src/learning/fibUpdatePrediction.ts)에서는 2번 항부터 반복 직전의 두 값만 문제로 낸다. [기존 실행 검증](../src/learning/fibSpace.ts)이 전체 기록을 확인한 뒤 해당 반복의 임시 합과 갱신 후 두 값을 따로 채점한다. 초기화만 있는 입력은 문제를 만들지 않는다.
+
+**E54** · [학습 패널](../src/components/LearningPanel.tsx)과 [비교 화면](../src/components/FibComparisonLab.tsx)에 [갱신 예측](../src/components/FibUpdateQuiz.tsx)을 연결했다. 문제별 답안, 실행 후 판정 및 해설, 이전·다음 문제와 다시 풀기를 지원한다. 실행이 중단되면 답을 유지하고 적용한 수나 언어가 바뀌면 초기화한다.
+
+**검증과 전달** · [실행 검사](../tests/fib-space.test.ts)에 25건, [화면 검사](../tests/fib-space-ui.test.ts)에 26건을 추가했다. 전체 1,309건과 빌드, 모의 오프라인 응답 28개, 로컬 Chromium에서 두 언어의 실행과 28단계 업데이트 전후 백업 비교를 [검증 기록](developer/TESTING.md)에 남겼다. README, 변경 이력, 로드맵, 할 일, 인수인계와 사용자·개발 문서를 갱신했다. 앱 v1.0.0과 워커, 의존성, 저장 키·DB 및 백업 v1·v2를 유지했다. 테스트용 자료만 썼고 iPad 실기기 검증, GitHub 반영과 배포는 보류했다. 다음 후보는 0/1 배낭 문제 DP 시각화 심화다.
+
+## 2026-12-19 · 30단계 0/1 배낭 문제 DP 시각화 심화
+
+**기준과 재현** · 29단계 전체 소스 ZIP(SHA-256 `e63285f30637980e3b7e51b978737b7ef05c5f314eba4a02ebee370707bbc73b`)의 172개 파일과 작업 사본이 일치했다. 기본 표의 마지막 칸만 보면 11을 만들 때 어떤 칸을 읽었는지 알기 어려웠다. 학습 입력을 바꿔도 복사하는 예제는 기본값으로 고정돼 있었다. 기대 동작은 dp[4][7]에서 담지 않을 때의 9와 담을 때의 3 + 8을 비교하고 선택한 물건 #1과 #4를 설명하는 것이다. 내장 실습은 편집기 및 저장소와 분리한다.
+
+**E55** · [단계 생성기](../src/learning/generators.ts)와 [학습 패널](../src/components/LearningPanel.tsx)에 [배낭 화면](../src/components/KnapsackLab.tsx)을 연결했다. 칸을 누르면 계산 시점으로 이동하고 두 후보의 참조 위치와 식, 해당 칸의 조합을 확인할 수 있다. 동점이면 새 물건을 제외한다.
+
+**E56** · [알고리즘 목록](../src/learning/algorithms.ts)과 [입력·계산·실행 판정](../src/learning/knapsack.ts)에서 적용한 값으로 두 언어의 예제를 만든다. 값이 유지된 칸까지 모든 대입을 검증한다. 잘못된 입력은 이전 표와 예제를 유지한다.
+
+**검증과 전달** · [계산과 실행 94건](../tests/knapsack.test.ts), [화면 16건](../tests/knapsack-ui.test.ts)을 추가했다. 전체 1,419건, 빌드, 오프라인 응답 28개와 로컬 Chromium 검사를 통과했다. 29단계에서 업데이트한 테스트 작업 공간의 백업 비교 결과를 [검증 기록](developer/TESTING.md)에 남겼다. 앱 버전과 의존성, 워커, 저장 키·DB, 백업 v1·v2를 유지했다.
+
+**후속 계획** · [개발 로드맵](../ROADMAP.md)에 1차 잔여 7단계, 2차 25단계 제안과 장기 후보를 정리했다. README, 변경 이력, 할 일, 인수인계와 사용자·개발 문서를 갱신했다. 다음 후보는 31단계 배낭 문제 예측과 저장 공간 최적화다. iPad 실기기 검증과 GitHub 반영·배포는 보류했다.
+
+## 2026-12-19 · 31단계 배낭 문제 선택 예측과 저장 공간 최적화
+
+**기준과 재현** · 30단계 ZIP의 176개 파일과 작업 사본을 대조했다. SHA-256은 `b0f4b1ae4ec40ac2a40b212ecb35468905ca8ddd50e3e488abc56be88642e767`이다. 기존 배낭 표는 계산한 값을 바로 표시한다. 이번에는 선택을 먼저 예측하고 기본 입력에서 2차원 40칸과 1차원 8칸 모두 최대 가치 11을 내는지 확인한다. `cap 4 | 2:5`에서 작은 용량부터 갱신하면 같은 물건을 두 번 담아 10을 얻게 된다. 기대값은 5다. 학습 상태는 편집기 및 사용자 저장소와 분리한다.
+
+**E57** · [학습 패널](../src/components/LearningPanel.tsx)에 [배낭 선택 예측 화면](../src/components/KnapsackSpaceLab.tsx)을 추가했다. 각 문제에서 담지 않기와 담기 중 하나를 선택한다. 갱신 전후의 배열, 판단 근거와 두 풀이의 최대 가치를 비교한다. 문제를 이동하면 입력을 유지하고 언어와 적용한 입력에 따라 화면을 초기화한다.
+
+**E58** · [저장 공간 비교](../src/learning/knapsackSpace.ts)는 Python·C17의 1차원 예제를 생성하고 두 풀이를 물건과 용량 기준으로 대조한다. 무게 0과 동점도 검사했다. [빌드 설정](../vite.config.ts)에서 배낭 실습 두 화면을 기존 학습 모듈로 옮겨 기본 스크립트를 500 kB 아래로 유지했다.
+
+**검증과 전달** · [실행 검사](../tests/knapsack.test.ts)에 89건, [화면 검사](../tests/knapsack-ui.test.ts)에 17건을 추가했다. 전체 1,525건과 빌드, 모의 오프라인 응답 28개, 로컬 Chromium의 두 언어 실행과 업데이트 전후 백업 비교를 [검증 기록](developer/TESTING.md)에 정리했다. 앱 버전과 의존성, 워커, 저장 키·DB, 백업 v1·v2를 유지했다. 실제 사용자 자료를 사용하지 않았다.
+
+**후속 계획** · README, 변경 이력, 할 일, 인수인계, 사용자·개발 문서와 [개발 로드맵](../ROADMAP.md)을 갱신했다. 37단계까지 남은 6단계 중 다음 후보는 32단계 정렬 알고리즘별 연산 비교다. 실제 iPad 검증과 GitHub 반영·배포는 보류했다.
+
+## 2026-12-19 · 32단계 정렬 알고리즘별 연산 비교
+
+**기준과 재현** · 31단계 ZIP의 178개 파일이 작업 사본과 일치했다. SHA-256은 `2eb88c43e35cfd6866899e4f4da743c04b8cc0c2f4605603dc0cb135442c0b36`이다. 기존 화면에서 삽입의 밀기와 병합의 쓰기를 교환과 같은 항목에 넣었고, 퀵 정렬에 `1, 2, 3`을 주면 마지막 피벗을 제자리와 교환한 두 번이 집계된다. 기대값은 비교 3회와 교환 0회다. 여섯 정렬이 같은 입력을 처리하도록 비교 화면을 추가하고 편집기 및 저장 데이터와 별개로 두 언어에서 검증한다.
+
+**E59** · [단계 자료형](../src/types/learning.ts)과 [생성기](../src/learning/generators.ts)에서 이동과 교환을 분리하고 퀵 정렬의 제자리 교환을 제외했다. [입력 힌트](../src/learning/algorithms.ts)를 실제 범위에 맞췄다. [학습 패널](../src/components/LearningPanel.tsx)에 [여섯 정렬 비교표](../src/components/SortComparisonLab.tsx)를 연결했다. 같은 입력을 순서별로 비교하고 정렬 방법을 골라 기존 단계를 볼 수 있다.
+
+**E60** · [두 언어의 비교 예제](../src/learning/sortCode.ts), [집계와 판정](../src/learning/sortComparison.ts)을 추가했다. [실행 관리](../src/engines/useExecution.ts)와 [앱](../src/App.tsx)에 일반 실행 실습을 연결하고 [빌드 설정](../vite.config.ts)의 학습 모듈에 포함했다. 편집기와 별도인 실습에서도 복원 잠금, 실행 중단과 동시 실행 방지를 유지한다.
+
+**검증과 전달** · [계산·실행 78건](../tests/sort-comparison.test.ts)과 [화면 23건](../tests/sort-comparison-ui.test.ts)을 추가했다. 전체 1,626건과 빌드, 오프라인 응답 28개, 로컬 Chromium의 두 언어 실행과 31단계 업데이트 전후 백업 비교를 [검증 기록](developer/TESTING.md)에 정리했다. 앱 버전, 의존성, 워커, 저장 키·DB와 백업 v1·v2를 유지했다. 테스트 자료만 사용했다.
+
+**후속 계획** · README, 변경 이력, 할 일, 인수인계와 사용자·개발 문서, [로드맵](../ROADMAP.md)을 갱신했다. 37단계까지 5단계가 남았다. 다음 후보는 33단계 그래프 탐색 비교다. 실제 iPad 검증과 GitHub 반영·배포는 보류했다.
+
+## 2026-12-19 · 33단계 그래프 탐색 비교
+
+**기준과 재현** · 첨부한 32단계 ZIP의 183개 파일이 작업 사본과 일치했다. SHA-256은 `616581489841e9b3b59bd2456df3519a40112e98023ae8ca83859c0138aff5ae`다. 기본 그래프에서 정점 0부터 작은 이웃을 먼저 살피면 DFS는 3을 방문한 뒤 1로 돌아온다. 목표 5까지의 첫 경로에는 3이 빠져야 한다. 기대 경로는 DFS 0 → 1 → 4 → 5, BFS 0 → 2 → 5다. 두 학습 화면과 비교용 일반 실행에 같은 입력을 쓰고 편집 파일과 저장소는 건드리지 않는다.
+
+**E61** · [공통 탐색](../src/learning/graphComparison.ts)에서 처음 발견한 부모를 기록한다. [학습 단계](../src/learning/generators.ts)와 [기본 입력](../src/learning/algorithms.ts)을 통일했다. [학습 패널](../src/components/LearningPanel.tsx)에 [비교 화면](../src/components/GraphComparisonLab.tsx)을 연결했다. 이웃 순서, 목표, 첫 차이와 경로를 표시하고 발견 단계로 이동한다. 13개 이상에서 비교 계산을 생략하는 과정에 개별 방문 순서 표시도 빠져, 두 표시 조건을 분리했다.
+
+**E62** · [Python·C17 예제와 판정](../src/learning/graphCode.ts)을 기존 일반 실행 통로로 연결했다. [빌드 설정](../vite.config.ts)에서 기존 학습 모듈에 포함했다. 앱 버전과 의존성, 워커, 저장 키·DB와 백업 v1·v2를 유지했다.
+
+**검증** · [계산·실행](../tests/graph-comparison.test.ts) 59건, [화면](../tests/graph-comparison-ui.test.ts) 22건, [복원 뒤 실습과 재시작](../tests/backup-ui-v2.test.ts) 2건을 추가했다. 전체 49개 파일 1,709건과 빌드, 모의 오프라인 응답 28개, 로컬 브라우저 결과를 [검증 기록](developer/TESTING.md)에 남겼다. 별도 테스트 자료만 사용했다.
+
+**인계** · README, 변경 이력, 할 일, [인수인계](HANDOFF.md), 사용자·개발 문서와 [로드맵](../ROADMAP.md)을 갱신했다. 다음은 34단계 Python·C17 오류 해설이다. 37단계까지 1차, 38~62단계는 2차 개발로 계획했다. 실제 iPad 검증과 GitHub 반영·배포는 보류했다.
+
+## 2026-12-19 · 34단계 Python·C17 오류 해설
+
+**기준과 재현** · 미배포 33단계 ZIP 188개 파일에서 시작했다. SHA-256은 `bb86b9cf3fc60632c40cc74c69d97539029e87e60e6b0624b4377bd3bfcc543c`다. Python의 `print([7][1])`은 IndexError, C17의 `int main(void){ return missing; }`은 선언하지 않은 이름에 대한 진단을 낸다. 기존 하단 패널에는 원문과 위치가 있지만 어떤 값을 먼저 확인할지 안내가 없다. 일반 실행·추적의 원문, 파일 ID, 줄·열과 편집 내용을 보존하고 해설을 펼칠 때 커서가 이동하지 않아야 한다. 채점 결과와 작업 공간 저장 형식은 유지한다.
+
+**E63** · [해설 규칙](../src/diagnostics/explain.ts)에 Python 21개, C17 15개의 진단 패턴을 작성했다. 일치하지 않는 문구는 원문 확인 방법을 안내한다. 시간 초과, 출력 잘림, 연결 실패, 종료 코드와 WebAssembly 실행 중단도 구분한다. 원래 진단을 직접 변경하지 않는다.
+
+**E64** · [하단 패널](../src/components/BottomPanel.tsx)과 [해설 화면](../src/components/DiagnosticGuide.tsx)에서 원문 선택과 해설 펼치기를 분리했다. [채점](../src/grading/grading.ts) 시 오류가 난 사례의 [화면용 결과](../src/types/ide.ts)에만 안내를 추가했다. [빌드 설정](../vite.config.ts)에서 해설 모듈을 분리했고 기존 오프라인 목록 생성기가 이 파일을 포함한다. 앱 버전, 의존성, 워커, 저장 키·DB, 백업 v1·v2는 유지했다.
+
+**검증** · [해설 규칙](../tests/diagnostic-help.test.ts) 53건과 [하단 패널](../tests/diagnostic-help-ui.test.ts) 8건을 신설했다. [엔진](../tests/engine-accuracy.test.ts) 17건, [CodeMirror 이동](../tests/diagnostic-ui.test.ts)과 [채점](../tests/grading-ui.test.ts) 각 1건, [백업 복원](../tests/backup-ui-v2.test.ts) 2건을 추가했다. 전체 51개 파일 1,791건과 빌드, 모의 오프라인 응답 29개를 [검증 기록](developer/TESTING.md)에 남겼다. 실제 사용자 자료는 쓰지 않았다. 로컬 서버를 열 수 없어 브라우저 수동 조작은 확인하지 못했다.
+
+**인계** · README, 변경 이력, 사용자 안내와 개발 문서, [인수인계](HANDOFF.md), [할 일](../TODO.md)과 [로드맵](../ROADMAP.md)을 갱신했다. 다음은 35단계 학습 화면과 사용 편의성 개선이다. 37단계에서 1차 개발을 마무리하고 38~62단계는 2차로 계획한다. iPad 실기기 검증과 GitHub 반영·배포는 보류했다.
+
+## 2026-12-19 · 35단계 학습 화면과 사용 편의성
+
+**기준과 재현** · 34단계 전체 ZIP 192개 파일에서 시작했다. SHA-256은 `73948ed77212abe1a7ad1d1145ed4f24e42a8e9a8b27d21bb1e78d358d175838`이다. 넓은 창에서 오른쪽 학습 패널만 240px로 줄여도 시간·공간 복잡도가 4열이고, 재생 버튼 다섯 개와 속도 선택기가 한 줄에 남는다. 학습 입력은 한글 조합 중 Enter도 처리하며 Ctrl+Enter가 편집기 실행으로 이어질 수 있다. 패널 폭에 맞는 배치, 터치 영역, 입력과 단계 조작 분리, 밝고 어두운 테마 전환 시 현재 실습 보존을 검증한다. 사용자 저장소와 실행 엔진은 변경하지 않는다.
+
+**E65** · [상단 도구 모음](../src/components/TopBar.tsx)과 [앱 스타일](../src/index.css)에서 520px 이하의 동작 버튼을 다음 줄에 표시한다. [앱](../src/App.tsx)은 좁은 창에서 학습 모드를 열 때 사이드바를 닫는다. [패널 스타일](../src/components/learningPanel.css)에서 복잡도 표와 [피보나치 메모](../src/components/FibComparisonLab.tsx) 열 수, 입력과 재생 배치를 패널 너비에 맞췄다. 테마별 강조색과 키보드 초점 표시를 조정했다.
+
+**E66** · [학습 패널](../src/components/LearningPanel.tsx)에 여섯 구역으로 이동하는 메뉴와 미적용 입력 안내를 추가했다. Enter로 적용하고 Esc로 취소하며 조합 중에는 기다린다. [재생 제어](../src/components/LearningPlayback.tsx)에 단계 키와 슬라이더를 연결하고 [빌드 설정](../vite.config.ts)에서 학습 모듈에 포함했다. 앱 버전, 의존성, 워커, 사용자 데이터 저장 형식과 백업 v1·v2를 유지했다.
+
+**검증** · [학습 조작](../tests/learning-controls.test.ts) 56건과 [앱·백업](../tests/backup-ui-v2.test.ts) 9건을 추가했다. 전체 52개 파일 1,856건, 빌드, 모의 오프라인 응답 29개와 Python·C17 실행·추적을 확인했다. 별도 테스트 자료를 사용했다. 로컬 서버 포트를 열 수 없어 실제 브라우저 배치와 터치·외장 키보드는 확인하지 못했다. [검증 기록](developer/TESTING.md)에 명령과 검사 범위를 남겼다.
+
+**인계** · README, 변경 이력, 사용자·개발 문서, [인수인계](HANDOFF.md), [할 일](../TODO.md)과 [로드맵](../ROADMAP.md)을 갱신했다. 다음은 36단계 통합 검증과 성능 최적화다. 37단계에서 1차를 마무리하고 38~62단계를 2차로 계획한다. iPad 실기기 검증과 GitHub 반영·배포는 보류했다.
+
+## 2026-12-19 · 36단계 통합 검증과 성능 최적화
+
+**기준과 재현** · 미배포 35단계 ZIP 195개 파일의 SHA-256은 `2eb48b5fcb35f9ad4f2cbcccd8f9b38b8e7b3537eeacd7a16490c1307760cc38`이다. 하위 폴더에 100·500·1,000·2,000개 파일을 둔다. 실행·추적·채점용 프로젝트를 준비하거나 단일 프로젝트 ZIP을 만들 때 파일별로 전체 ID 표를 다시 만든다. 작업마다 한 번만 구성해도 파일의 경로, 내용, 진단 위치가 같아야 한다. 두 언어에서 편집한 자료의 저장·실행·추적·채점과 백업 v1·v2 복원 후 결과를 대조한다. 실제 사용자 자료를 사용하지 않는다.
+
+**E67** · [경로 계산](../src/storage/db.ts)에서 파일 ID 색인을 한 번 만드는 함수를 분리했다. [실행·추적·채점](../src/engines/projectFiles.ts)과 [단일 프로젝트 내보내기](../src/storage/backup.ts)는 각각 한 작업 안에서만 색인을 재사용한다. [측정 스크립트](../scripts/measure-project.ts)로 동일한 파일 2,000개를 두 번 예열하고 일곱 번 측정했다. 실행 준비 중앙값은 62.746ms에서 0.766ms로, 단일 ZIP 생성은 125.101ms에서 55.991ms로 줄었다. 워커 실행과 실제 디스크 저장은 측정에서 제외했다.
+
+**E68** · [통합 테스트](../tests/workflow.test.ts)에 Python·C17과 백업 v1·v2 조합 4건을 추가했다. CodeMirror에서 하위 폴더 파일만 편집하고 저장한 뒤 실행·추적·채점했다. 백업 생성 뒤 코드와 표준 입력을 바꿔 복원 직전 사본과 재시작 후 결과를 비교했다. v1은 현재 입력, v2는 백업한 입력을 사용했다. [프로젝트 경로](../tests/project-files.test.ts) 8건과 [단일 ZIP](../tests/backup.test.ts) 2건에서 ID 조회 횟수, 폴더 순서, 동명 파일과 이전 요청의 진단 연결을 확인했다.
+
+**검증과 인계** · 기존 1,856건과 신규 14건을 합한 53개 파일 1,870건, 빌드와 모의 오프라인 응답 29개가 통과했다. [검증 기록](developer/TESTING.md)에 재현 명령과 한계를 정리했다. 실제 엔진을 사용했고 화면과 기기 저장소, 워커 통신은 모의 환경이었다. 저장 키, 백업 형식, 워커, 패키지와 버전은 변경하지 않았다. [인수인계](HANDOFF.md), [할 일](../TODO.md), [로드맵](../ROADMAP.md)과 관련 문서를 갱신했다. 다음은 37단계 최종 안정화와 문서 정리이며 38~62단계는 2차 개발로 계획한다. iPad 실기기 검증과 GitHub 반영·배포는 보류했다.
+
+## 2026-12-19 · 37단계 최종 안정화와 1차 개발 마무리
+
+**기준과 재현** · 36단계 전체 소스 ZIP 197개 파일의 SHA-256은 `001314216138997a555c062f0798ec23287d07f4165c3278881edec5e4e9514b`이다. 서로 다른 최상위 폴더 아래 같은 이름의 하위 폴더 29개와 main.py를 둔다. 기존 경로 계산은 파일명을 포함해 30개 요소에서 멈춰 두 경로의 맨 앞을 잃는다. 실행 자료와 단일 ZIP에 서로 다른 두 본문이 모두 남아야 하고 진단은 각 ID로 이동해야 한다. 깊이 제한을 없애면서 자기 자신이나 하위 폴더로 이동할 때 생기는 순환, 부모가 없는 경로, 같은 경로의 덮어쓰기도 점검한다. 별도 테스트 파일로만 검사하고 사용자 저장 키와 전체 백업 형식을 유지한다.
+
+**추가 재현** · 앱에서 최상위 폴더를 `__MACOSX`로 만든 뒤 단일 프로젝트 ZIP을 내보냈다. 다시 열 때 일반 소스 ZIP의 운영체제 부가 정보로 간주해 안쪽의 main.py가 사라졌다. 앱이 만든 백업 식별 파일을 읽은 경우 사용자가 만든 폴더를 보존하고 일반 소스 ZIP의 부가 정보는 계속 제외해야 한다.
+
+**E69** · [프로젝트 경로](../src/storage/projectPaths.ts)에서 깊이 제한을 없애고 최상위까지 방문한 ID를 검사한다. 확인한 폴더를 한 요청 안에서 재사용한다. [기존 API](../src/storage/db.ts)를 유지하고 [탐색기](../src/components/Sidebar.tsx)와 [이동 처리](../src/storage/useWorkspace.ts)에서 잘못된 이동을 막았다. [실행 자료](../src/engines/projectFiles.ts)와 [실행 제어](../src/engines/useExecution.ts)는 경로가 겹치면 워커 실행 전에 중단한다.
+
+**E70** · [단일 ZIP](../src/storage/backup.ts)에서 빈 폴더, 깊은 경로와 앱에서 만든 `__MACOSX` 폴더를 보존한다. [앱](../src/App.tsx)은 내보내기 실패와 다운로드 요청을 구분한다. [빌드 설정](../vite.config.ts)으로 프로젝트 코드를 분리했다. [문서 검사](../scripts/check-docs.mjs)를 추가하고 예전 배포·업데이트 안내와 인수인계를 현재 기준에 맞췄다.
+
+**검증** · [경로와 ZIP](../tests/deep-paths.test.ts) 31건, [복원 화면](../tests/backup-ui-v2.test.ts) 8건, [이동과 저장](../tests/save-ui.test.ts) 5건, [통합 흐름](../tests/workflow.test.ts) 4건을 추가했다. 전체 54개 파일 1,918건, 빌드, 모의 오프라인 응답 30개가 통과했다. [검증 환경](developer/TESTING.md)과 [남은 제약](developer/KNOWN_ISSUES.md)을 구분했다. 개인 자료를 사용하지 않았으며 앱 버전, 엔진, 의존성, 저장 키와 백업 v1·v2를 유지했다.
+
+**1차 개발 완료** · 1~37단계를 마무리했다. [인수인계](HANDOFF.md)와 [할 일](../TODO.md)의 다음 작업은 38단계 학습 진도와 완료 기록이다. [38~62단계](../ROADMAP.md)는 2차 개발 계획으로 남긴다. 실제 브라우저와 기기의 입력·다운로드는 확인하지 않았다. iPad 검증과 GitHub 반영·배포는 보류했다.
+
+## 2026-12-24 · 2차 개발 38단계 학습 진도와 완료 기록
+
+**기준과 재현** · 첨부한 CodeStudio-Stage37(1).zip의 파일 200개에서 시작했다. SHA-256은 `6f8300b9d8ff7db3246a0ff2399a78b8d47b0f93dd8b833e76e4325e29da6e4f`이다. 재귀에 fib 4를 적용하고 C17 예제로 바꿔 몇 단계 이동한 뒤 패널을 닫거나 앱을 다시 열면 위치가 사라졌다. 학습 패널과 사이드바에서 주제별 실습 완료를 확인하고, 마지막 주제와 적용한 입력·단계·언어를 세션에서 복구해야 한다. 파일, 채점 자료와 설정을 보존하고 기존 전체 ZIP의 진도 누락과 명시적 초기화를 구분한다.
+
+**E71** · [진도 모듈](../src/learning/progress.ts)과 [완료 버튼](../src/components/LearningProgressBar.tsx)을 추가했다. [학습 패널](../src/components/LearningPanel.tsx)과 [스타일](../src/components/learningPanel.css), [사이드바](../src/components/Sidebar.tsx)에 28개 주제의 세 실습, 완료 시각, 취소, 이어보기와 초기화를 연결했다. [빌드 설정](../vite.config.ts)에 학습 모듈을 포함했다. 예측 답과 미적용 입력은 기록하지 않는다.
+
+**E72** · [세션](../src/types/ide.ts), [작업 공간](../src/storage/useWorkspace.ts)과 [앱](../src/App.tsx)에 진도를 연결했다. [백업 검사](../src/storage/backupState.ts), [복원 안내](../src/components/RestoreDialog.tsx)와 [설정](../src/components/SettingsModal.tsx)에 저장 범위를 반영했다. 첫 전체 검사에서 진도 없는 v2도 빈 진도를 넣어 다시 내보내는 문제가 드러났다. 기존 검사를 유지하고 누락과 명시적인 빈 기록을 구분하도록 수정했다.
+
+**검증** · 원본 54개 파일 1,918건과 [진도 검사](../tests/learning-progress.test.ts) 58건, [앱·백업](../tests/backup-ui-v2.test.ts) 신규 16건을 합쳐 55개 파일 1,992건이 통과했다. 빌드, 모의 오프라인 응답 30개와 두 언어 실행·추적, 로컬 브라우저의 새로고침과 240px 패널을 [검증 기록](developer/TESTING.md)에 남겼다. 별도 자료로 검사했고 앱 버전, 잠금 파일, DB 버전과 기존 저장 키를 유지했다.
+
+**인계** · [인수인계](HANDOFF.md), README, 변경 이력, 로드맵, 할 일과 관련 사용자·개발 문서를 갱신했다. 2차 개발은 38~62단계이며 다음은 39단계 개인 학습 대시보드다. iPad 실기기 검증과 GitHub 반영·배포는 계속 보류한다.
+
+## 2026-12-24 · 2차 개발 39단계 개인 학습 대시보드
+
+**기준과 재현** · 미배포 CodeStudio-Stage38.zip 203개 파일에서 시작했다. SHA-256은 `05009616bf1221f99f3c840f722a5fdff1b9f4131c534941deaa9e5afd7ee68b`이다. 배열 세 실습과 재귀의 단계 실습만 완료하면 각 주제의 진도는 보이지만 전체 완료 주제 1개와 남은 실습 80개를 보려면 직접 세어야 한다. 학습 패널에서 한 화면으로 모아 보고 원하는 실습으로 이동할 수 있어야 한다. 38단계 세션과 주제 목록을 읽어 계산하고 백업이나 저장 형식은 변경하지 않는다.
+
+**E73** · [집계 함수](../src/learning/dashboard.ts)로 28개 주제의 실습 84개와 저장된 진도를 연결했다. 자료구조·알고리즘 필터, 최근 기록 3개와 완료일을 따로 계산한다. 마지막 주제 ID만 남으면 미방문 주제 순서가 달라지는 사례를 [신규 검사](../tests/learning-dashboard.test.ts)에서 발견해 수정했다.
+
+**E74** · [대시보드](../src/components/LearningDashboard.tsx)와 [스타일](../src/components/learningDashboard.css)을 추가하고 [진도 영역](../src/components/LearningProgressBar.tsx)과 [학습 패널](../src/components/LearningPanel.tsx)에 연결했다. [빌드 설정](../vite.config.ts)에 학습 모듈을 등록했다. 주제를 바꿀 때 미적용 입력이 있으면 확인한다. 브라우저에서 확인창 초점이 사라지는 현상을 발견해 돌아가기와 이동을 요청한 버튼을 직접 참조했다. 백업 모듈, 저장 키, 실행 엔진, 의존성과 앱 버전은 유지했다.
+
+**ZIP 재검증 중 수정** · 첫 압축본의 테스트가 모두 끝난 뒤 알림 타이머가 닫힌 화면을 갱신해 실행이 실패했다. [앱](../src/App.tsx)에서 알림을 교체하거나 앱을 닫을 때 타이머를 해제했다. 같은 ZIP 복원 오류를 두 번 낸 뒤 앱을 닫는 회귀 검사를 추가했다.
+
+**검증** · 38단계의 1,992건을 유지하고 진도 집계 34건과 [앱·백업 화면](../tests/backup-ui-v2.test.ts) 17건을 추가했다. 최종 56개 파일 2,043건, TypeScript·Vite 빌드, 모의 오프라인 응답 31개와 Python·C17 실행·추적을 확인했다. [검증 기록](developer/TESTING.md)에 별도 자료로 검사한 복원·초기화, 로컬 브라우저의 320px 창, 검색·실습 이동과 초점 복구를 정리했다.
+
+**인계** · README, 변경 이력, 사용자·개발 문서, [인수인계](HANDOFF.md), [할 일](../TODO.md)과 [로드맵](../ROADMAP.md)을 갱신했다. 다음은 40단계 오답 노트와 다시 풀기다. 이번 단계에서 오답을 저장하지 않았다. iPad 실기기 검증과 GitHub 반영·배포는 보류했다.
+
+## 2026-12-24 · 2차 개발 40단계 오답 노트와 다시 풀기
+
+**기준과 재현** · CodeStudio-Stage39.zip 207개 파일을 기준으로 삼았다. SHA-256은 `e6828f40a0e6245b20df1d32c0f5a77efa7c4b6f07e9eecd0878af22ae2d8a0e`이다. 메모리 공유 예측에서 0과 0, 다른 대상을 고르고 비교한 뒤 화면을 닫으면 이전 답을 찾을 수 없다. 오답 노트에서 같은 언어와 문제로 돌아와 고칠 수 있어야 한다. 학습 진도와 분리해 기존 작업 공간 세션과 전체 백업 v2에 선택 항목으로 추가한다.
+
+**E75 · 기록** — [문제 구분과 검사](../src/learning/review.ts)를 추가했다. 메모리, 팩토리얼, 피보나치 호출·갱신, 배낭 선택을 언어와 출제 조건으로 구별한다. 마지막 오답과 틀린 칸, 횟수, 오답·해결 시각을 기록한다. 최대 200문제에서 기존 자료를 보호하고 새 항목 추가를 멈춘다. [세션](../src/types/ide.ts)과 [저장 처리](../src/storage/useWorkspace.ts), [전체 백업](../src/storage/backupState.ts), [복원 안내](../src/components/RestoreDialog.tsx)와 [설정](../src/components/SettingsModal.tsx)을 갱신했다. 이전 백업에 노트가 없으면 현재 기록을 유지한다.
+
+**E76 · 복습** — [앱](../src/App.tsx), [학습 패널](../src/components/LearningPanel.tsx)과 [진도 영역](../src/components/LearningProgressBar.tsx)에서 [오답 노트](../src/components/ReviewNotebook.tsx)를 연다. [스타일](../src/components/learningDashboard.css)과 [빌드 설정](../vite.config.ts)을 갱신했다. [기록 연결](../src/components/useNotebook.ts)과 [실행 확인](../src/components/usePracticeCheck.ts)을 통해 [메모리](../src/components/PredictionLab.tsx), [재귀](../src/components/RecursionPrediction.tsx), [갱신](../src/components/FibUpdateQuiz.tsx), [배낭](../src/components/KnapsackSpaceLab.tsx)의 기존 판정을 사용한다. 재도전은 조건을 고정하고 원래 화면의 입력과 진도를 유지한다. 해결 후 초점이 목록 탭으로 가는 문제를 재현해 해당 문제로 돌렸다.
+
+**검증** — 기존 2,043건에 [저장과 판정](../tests/review.test.ts) 51건, [앱·백업](../tests/backup-ui-v2.test.ts) 22건, [재귀](../tests/recursion-prediction-ui.test.ts)·[갱신](../tests/fib-space-ui.test.ts)·[배낭](../tests/knapsack-ui.test.ts) 각 2건을 추가했다. 57개 파일 2,122건, 빌드와 모의 오프라인 응답 31개를 확인했다. 로컬 브라우저에서 Python 문제를 틀린 뒤 다시 맞히고 새로고침해 기록을 확인했다. [검증 기록](developer/TESTING.md)에 절차와 범위를 남겼다.
+
+**인계** — README와 변경 이력, 사용자 및 개발 문서, [인수인계](HANDOFF.md), [할 일](../TODO.md)과 [로드맵](../ROADMAP.md)을 갱신했다. 다음은 41단계 취약 분야 분석과 복습 추천이다. 기기 검증과 GitHub 반영·배포는 보류했다.
+
+## 2026-12-25 · 2차 개발 41단계 취약 분야 분석과 복습 추천
+
+**기준과 재현** · 첨부한 CodeStudio-Stage40(1).zip의 211개 파일에서 시작했다. SHA-256은 `acb3e7254958f01287d33b4c541f1cc53e159cd8e0bd66f8dbfb7c75b1387f10`이다. 팩토리얼(3)에서 반환값 두 칸, 팩토리얼(4)에서 반환값 한 칸을 틀리면 40단계에서는 두 기록을 직접 펼쳐서 공통점을 찾아야 한다. 오답 노트에서 반환값을 놓친 문제가 2개라고 알려 주고 같은 조건으로 바로 풀 수 있어야 한다. 해결하면 남은 한 문제만 추천하고 반복 판단은 거둔다. 현재 노트만 읽고 학습 진도, 파일, 저장소와 백업 형식을 유지한다.
+
+**E77 · 분석** — [추천 기준](../src/learning/reviewPlan.ts)에서 미해결 문제의 마지막 오답을 10개 개념으로 분류한다. 한 문제의 여러 칸을 중복해서 세지 않는다. 반복된 문제 수가 많은 개념을 우선하되 다른 개념도 연습할 수 있도록 서로 다른 문제를 최대 세 개 고른다. 전체 시도 수와 과거 칸별 결과가 없으므로 정답률이나 칸별 누적 횟수를 추정하지 않는다.
+
+**E78 · 추천** — [오답 노트](../src/components/ReviewNotebook.tsx)에 [복습 추천](../src/components/ReviewPlan.tsx)을 연결하고 [스타일](../src/components/learningDashboard.css)과 [학습 묶음](../vite.config.ts)을 갱신했다. 추천 문제를 풀고 돌아오면 같은 문제에, 해결되어 빠지면 복습 추천 버튼에 초점을 둔다. 앱 버전과 잠금 파일, 실행 엔진, 세션, 저장 키와 백업 v1·v2 형식은 유지했다.
+
+**검증** — 첨부본 2,122건에 [분석](../tests/review-plan.test.ts) 29건과 [앱·복원](../tests/backup-ui-v2.test.ts) 11건을 추가했다. 백업 화면 검사와 [통합 흐름](../tests/workflow.test.ts)에서 뒤늦게 실행되는 URL 해제 타이머를 발견해 각 검사에서 해제까지 확인했다. 앱의 백업 코드는 바꾸지 않았다. 58개 파일 2,162건, TypeScript·Vite 빌드, 모의 오프라인 응답 31개와 두 언어 실행·추적을 확인했다. [검증 기록](developer/TESTING.md)에 Chromium의 320px 창에서 두 언어의 오프라인 재도전·재시작 절차를 남겼다.
+
+**인계** — README, 변경 이력, 사용자와 개발 문서, [인수인계](HANDOFF.md), [할 일](../TODO.md)과 [로드맵](../ROADMAP.md)을 갱신했다. 2차 개발은 38~62단계이며 다음은 42단계 학습 목표와 일별 기록이다. iPad 실기기 검증과 GitHub 반영·배포는 계속 보류했다.
+
+## 2026-12-25 · 2차 개발 42단계 학습 목표와 일별 기록
+
+**기준과 재현** · 미배포 CodeStudio-Stage41.zip 214개 파일에서 시작했다. SHA-256은 `970b1ee3a6fa7bf4a81e20df840ab7f67ff7fbb8f9e73cd5b67d1089fc226e25`다. 41단계에서 단계 실습을 완료하고 예측을 한 번 비교하면 진도와 오답 여부는 보이지만 하루 목표를 두 번으로 정하거나 어제 활동을 모아 볼 수 없다. 대시보드에서 목표를 정하고 기기 날짜별 활동을 확인하며 목표 변경 뒤에도 전날 결과가 유지되어야 한다. 과거 활동을 추정하지 않고 기존 세션과 전체 백업 v2에 선택 항목으로 연결한다.
+
+**E79 · 목표와 활동** — [집계 모듈](../src/learning/daily.ts)에서 목표 변경일과 기기 날짜별 실습 완료, 예측 유형별 횟수를 관리한다. [학습 패널](../src/components/LearningPanel.tsx)에서 완료·취소를, [예측 비교](../src/components/useNotebook.ts)에서 정상 비교를 기록한다. 당일 반복 완료는 한 번, 다시 풀기는 비교할 때마다 센다. 이전 기록은 소급하지 않는다.
+
+**E80 · 화면과 저장** — [대시보드](../src/components/LearningDashboard.tsx)에 [목표 화면](../src/components/DailyStudy.tsx)과 [스타일](../src/components/learningDashboard.css)을 추가하고 [학습 묶음](../vite.config.ts)에 포함했다. [앱](../src/App.tsx), [세션](../src/types/ide.ts)과 [작업 공간](../src/storage/useWorkspace.ts)에 연결했다. [전체 백업](../src/storage/backupState.ts), [미리보기](../src/components/RestoreDialog.tsx), [설정](../src/components/SettingsModal.tsx)에 보관 범위와 누락 시 처리 방법을 반영했다. 앱 버전, 의존성, DB 버전과 키, v1·v2 형식명은 유지했다.
+
+**검증** — 41단계 2,162건에 [일별 집계](../tests/daily.test.ts) 53건과 [앱·백업](../tests/backup-ui-v2.test.ts) 21건을 추가했다. 59개 파일 2,236건, TypeScript·Vite 빌드와 모의 오프라인 응답 31개를 확인했다. [검증 기록](developer/TESTING.md)에 연말 자정과 복원 전 사본, 로컬 브라우저의 두 언어와 오프라인 확인 범위를 남겼다.
+
+**인계** — README, 변경 이력, 사용자·개발 문서, [인수인계](HANDOFF.md), [할 일](../TODO.md)과 [로드맵](../ROADMAP.md)을 갱신했다. 38~62단계 중 개인 맞춤형 학습 38~42단계를 마쳤다. 다음은 43단계 난이도별 자체 문제은행이다. iPad 실기기 검증과 GitHub 반영·배포는 계속 보류했다.
+
+## 2026-12-25 · 2차 개발 43단계 난이도별 자체 문제은행
+
+**기준과 재현** · 미배포 CodeStudio-Stage42.zip 217개 파일에서 시작했다. SHA-256은 `4cdeb8c12bc36e9ededfb267c105fd04b5e55662cb14ecb518ae47a74a97ae41`이다. 기존 주제 안에서 연습 문제를 읽을 수 있으나 스택의 기초 문제만 찾거나 여러 난이도를 함께 살펴보려면 개별 주제를 돌아야 한다. 학습 모드에서 개념과 난이도로 자체 제작 문제를 찾고 입력·출력과 예시를 확인할 수 있어야 한다. 조회로 기존 실습, 편집기, 진도와 일별 기록, 노트와 백업 자료가 달라지지 않아야 한다.
+
+**E81 · 문제와 검색** — [자체 문제 24개](../src/learning/problemBank.ts)를 3개 난이도와 8개 개념으로 구성했다. 문제 번호, 키워드, 관련 학습, 지문과 입출력 규칙을 검색한다. 최초 검증에서 출력 규칙에만 있는 단어가 제외된 사례를 바로잡았다. 예시 출력 48개는 [검산 코드](../tests/problem-bank.test.ts)로 대조했다.
+
+**E82 · 학습 모드** — [진도 표시줄](../src/components/LearningProgressBar.tsx)과 [이동 메뉴](../src/components/LearningPanel.tsx)에서 [문제은행](../src/components/ProblemBank.tsx)을 연다. [목록과 상세 배치](../src/components/problemBank.css)는 좁은 창에서 한 열로 바뀐다. 검색 상태와 초점 복귀, 예시 복사와 직접 선택을 지원한다. [학습 묶음](../vite.config.ts)에 포함했다. 앱 버전과 의존성, 세션과 백업 v1·v2 형식은 유지했다.
+
+**검증** — 42단계 대비 문제 자료와 검색 70건, [화면](../tests/backup-ui-v2.test.ts) 11건을 더했다. 60개 파일 2,317건, TypeScript·Vite 빌드, 모의 응답 31개와 두 언어 엔진 검사를 통과했다. [검증 기록](developer/TESTING.md)에 로컬 Chromium의 터치·키보드와 기존 공개 버전에서 온라인 업데이트 및 오프라인 재시작 후 데이터 대조 결과를 남겼다.
+
+**인계와 배포** — [인수인계](HANDOFF.md), [계획](../ROADMAP.md), 사용자와 개발자 문서를 갱신했다. 다음은 44단계 Python·C17 풀이 지원이다. 43단계부터 GitHub 반영과 배포를 요청받았다. 기준 main은 `0a54caf3`이며 [기존 배포 절차](../.github/workflows/deploy.yml)를 유지한다. 배포 결과는 [Actions](https://github.com/kgb2089/code-studio/actions)에서 확인한다. iPad 실기기 검증은 남아 있다.

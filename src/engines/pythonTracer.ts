@@ -10,24 +10,72 @@ import io
 import json
 import types
 import traceback
+import math
+import opcode
+import itertools
+from collections import deque, OrderedDict
 
-def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
+# 두 실행 경로에서 같은 UTF-8 접두사를 수집한다. 잘려도 사용자 코드에는 전체 쓰기 길이를 돌려준다.
+class _CSOutput(io.StringIO):
+    def __init__(self, limit):
+        super().__init__()
+        self.remaining = limit
+        self.truncated = False
+        self.js_length = 0
+
+    def write(self, s):
+        if not isinstance(s, str):
+            return super().write(s)
+        if self.truncated:
+            return len(s)
+        data = s[:self.remaining].encode("utf-8", "replace")
+        self.truncated = len(s) > self.remaining or len(data) > self.remaining
+        text = data[:self.remaining].decode("utf-8", "ignore")
+        super().write(text)
+        self.js_length += len(text) if text.isascii() else len(text.encode("utf-16-le")) // 2
+        self.remaining -= len(data)
+        return len(s)
+
+
+def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output_bytes=524288, compact=False):
     steps = []
     truncated = False
     error_message = None
 
-    stdout_buf = io.StringIO()
-    stderr_buf = io.StringIO()
+    stdout_buf = _CSOutput(max_output_bytes)
+    stderr_buf = _CSOutput(max_output_bytes)
     old_stdin, old_stdout, old_stderr = sys.stdin, sys.stdout, sys.stderr
     sys.stdin = io.StringIO(stdin_str)
     sys.stdout = stdout_buf
     sys.stderr = stderr_buf
 
     heap_map = {}
+    pending_links = deque()
+    queued_links = set()
+    queued_children = set()
 
-    def safe_repr(val, max_len=60):
+    def safe_repr(val, max_len=60, depth=0):
+        # 컨테이너의 repr도 내부 객체의 사용자 코드를 실행할 수 있다.
+        t = type(val)
+        def preview(item):
+            return safe_repr(item, max_len, depth + 1)
         try:
-            r = repr(val)
+            if t in (str, bytes, int, float, bool, complex, range, type(None)):
+                r = repr(val)
+            elif depth >= 3:
+                r = "..."
+            elif t in (list, tuple, set, dict, deque):
+                if t is dict:
+                    parts = [preview(k) + ": " + preview(v) for k, v in itertools.islice(val.items(), 25)]
+                else:
+                    parts = [preview(x) for x in itertools.islice(val, 40)]
+                if len(parts) < len(val):
+                    parts.append("...")
+                left, right = {list: ("[", "]"), tuple: ("(", ",)" if len(val) == 1 else ")"),
+                               deque: ("deque([", "])")}.get(t, ("{", "}"))
+                r = "set()" if t is set and not val else left + ", ".join(parts) + right
+            else:
+                r = f"<{t.__name__}>"
         except Exception:
             r = f"<{type(val).__name__}>"
         if len(r) > max_len:
@@ -50,8 +98,11 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
             return {"kind": "null", "type": "NoneType", "display": "None", "raw": None}
         if isinstance(val, bool):
             return {"kind": "primitive", "type": "bool", "display": str(val), "raw": val}
-        if isinstance(val, (int, float)):
-            return {"kind": "primitive", "type": type(val).__name__, "display": str(val), "raw": val}
+        if type(val) in (int, float):
+            # JSON에서 표현할 수 없거나 JS 정밀도를 벗어나면 표시 문자열을 보존한다.
+            numeric = (math.isfinite(val) if isinstance(val, float) else abs(val) < 2**53)
+            display = str(val) if numeric else safe_repr(val, 120)
+            return {"kind": "primitive", "type": type(val).__name__, "display": display, "raw": val if numeric else display}
         if isinstance(val, str):
             disp = safe_repr(val, 48)
             return {"kind": "string", "type": "str", "display": disp, "raw": val[:120]}
@@ -68,9 +119,11 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
 
         seen = seen | {id(val)}
 
-        if isinstance(val, (list, tuple)):
-            items = [serialize_val(x, depth + 1, seen) for x in val[:40]]
-            if len(val) > 40:
+        if isinstance(val, (list, tuple)) or type(val) is deque:
+            # deque는 슬라이스가 없어 원본을 꺼내지 않고 앞부분만 읽는다.
+            sample = itertools.islice(val, 40) if type(val) is deque else val[:40]
+            items = [serialize_val(x, depth + 1, seen) for x in sample]
+            if type(val) not in (list, deque) and len(val) > 40:
                 items.append({"kind": "primitive", "type": "ellipsis", "display": f"...(+{len(val)-40})"})
             heap_map[obj_id] = {
                 "address": obj_id,
@@ -83,6 +136,8 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
                 "kind": "array",
                 "type": type(val).__name__,
                 "display": safe_repr(val, 56),
+                **({"listLength": len(val)} if type(val) in (list, deque) else {}),
+                **({"maxLength": val.maxlen} if type(val) is deque and val.maxlen is not None else {}),
                 "items": items,
                 "address": obj_id,
                 "targetAddress": obj_id,
@@ -108,29 +163,50 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
             }
 
         if isinstance(val, dict):
+            # 그래프용 fields를 유지하고 키의 원래 순서와 비교용 식별자를 별도로 보관한다.
             fields = {}
-            for idx, (k, v) in enumerate(val.items()):
-                if idx >= 25:
-                    break
-                fields[str(k)] = serialize_val(v, depth + 1, seen)
+            keys = []
+            size = dict.__len__(val)
+            pairs = OrderedDict.items(val) if type(val) is OrderedDict else dict.items(val)
+            for k, v in itertools.islice(pairs, 25):
+                label = safe_repr(k, 120)
+                # 문자열 '1'과 숫자 1, 같은 표시의 서로 다른 객체를 한 칸에 쓰지 않는다.
+                field = k if type(k) is str and len(k) <= 120 else label
+                while field in fields:
+                    field += "#"
+                simple = type(k) in (str, int, bool, float, type(None)) and len(label) < 120
+                if simple and not (type(k) is float and math.isnan(k)):
+                    key_id = type(k).__name__ + ":" + label
+                else:
+                    key_id = "key_" + hex(id(k))
+                keys.append({"id": key_id, "label": label, "field": field})
+                fields[field] = serialize_val(v, depth + 1, seen)
             heap_map[obj_id] = {
                 "address": obj_id,
-                "label": f"dict({len(val)})",
+                "label": f"dict({size})",
                 "kind": "object",
                 "typeName": "dict",
                 "fields": fields,
+                "dictKeys": keys,
+                "dictSize": size,
             }
             return {
                 "kind": "object",
                 "type": "dict",
                 "display": safe_repr(val, 56),
                 "fields": fields,
+                "dictKeys": keys,
+                "dictSize": size,
                 "address": obj_id,
                 "targetAddress": obj_id,
             }
 
         # 사용자 정의 클래스 인스턴스 (Node 등 연결 리스트 / 트리 자동 감지)
-        if hasattr(val, "__dict__"):
+        try:
+            attributes = object.__getattribute__(val, "__dict__")
+        except Exception:
+            attributes = None
+        if type(attributes) is dict:
             cls_name = type(val).__name__
             fields = {}
             next_addr = None
@@ -138,8 +214,8 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
             left_addr = None
             right_addr = None
             val_disp = None
-            for k, v in list(vars(val).items())[:16]:
-                if k.startswith("__"):
+            for k, v in itertools.islice(attributes.items(), 16):
+                if type(k) is not str or k.startswith("__"):
                     continue
                 sv = serialize_val(v, depth + 1, seen)
                 fields[k] = sv
@@ -147,12 +223,22 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
                     val_disp = sv["display"]
                 if k == "next" and v is not None:
                     next_addr = f"py_{hex(id(v))}"
+                    # 일반 객체의 깊이 제한을 풀지 않고 next 경로만 따로 보완한다.
+                    if next_addr not in queued_links and len(queued_links) < 24:
+                        queued_links.add(next_addr)
+                        pending_links.append((next_addr, v))
                 elif k == "prev" and v is not None:
                     prev_addr = f"py_{hex(id(v))}"
                 elif k == "left" and v is not None:
                     left_addr = f"py_{hex(id(v))}"
                 elif k == "right" and v is not None:
                     right_addr = f"py_{hex(id(v))}"
+                # 일반 객체의 재귀 깊이는 유지하고 양쪽 자식만 보완한다.
+                if k in ("left", "right") and v is not None:
+                    child = f"py_{hex(id(v))}"
+                    if child not in queued_children and len(queued_children) < 24:
+                        queued_children.add(child)
+                        pending_links.append((child, v))
 
             heap_map[obj_id] = {
                 "address": obj_id,
@@ -160,8 +246,11 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
                 "kind": "struct",
                 "typeName": cls_name,
                 "fields": fields,
+                **({"linkKind": "double" if "prev" in fields else "single"} if "next" in fields else {}),
                 "nextAddress": next_addr,
                 "prevAddress": prev_addr,
+                "treeNode": any(k in fields and fields[k]["kind"] in ("pointer", "null") for k in ("left", "right"))
+                    and (val_disp is not None or ("left" in fields and "right" in fields)),
                 "leftAddress": left_addr,
                 "rightAddress": right_addr,
                 "valueDisplay": val_disp or cls_name,
@@ -180,6 +269,9 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
             "display": safe_repr(val, 50),
         }
 
+    # 종료한 프레임의 메모리 주소가 형제 호출에서 재사용될 수 있다.
+    frame_ids = {}
+
     def collect_stack(frame, event, arg):
         frames_list = []
         cur = frame
@@ -195,17 +287,29 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
                             "name": k,
                             "value": serialize_val(v, 0)
                         })
+                code = cur.f_code
                 f_obj = {
-                    "id": f"f_{id(cur)}_{fn_name}",
+                    "id": frame_ids.setdefault(id(cur), f"f_{len(steps)}_{fn_name}"),
+                    "definitionLine": code.co_firstlineno,
                     "functionName": fn_name,
                     "line": cur.f_lineno,
                     "locals": locals_list,
                 }
                 if cur is frame and event == "return":
-                    f_obj["returnValue"] = serialize_val(arg, 0)
-                    f_obj["isReturning"] = True
+                    # sys.settrace의 return에는 예외 전파와 제너레이터 중단도 포함된다.
+                    instruction = opcode.opname[code.co_code[cur.f_lasti]] if cur.f_lasti >= 0 else ""
+                    if instruction == "YIELD_VALUE":
+                        f_obj["exitKind"] = "yield"
+                    elif arg is None and instruction not in ("RETURN_VALUE", "RETURN_CONST"):
+                        f_obj["exitKind"] = "exception"
+                    else:
+                        f_obj["returnValue"] = serialize_val(arg, 0)
+                        f_obj["isReturning"] = True
                 if cur is frame and event == "call":
                     f_obj["isNew"] = True
+                    count = code.co_argcount + code.co_kwonlyargcount
+                    count += bool(code.co_flags & 4) + bool(code.co_flags & 8)
+                    f_obj["parameterNames"] = list(code.co_varnames[:count])
                 frames_list.append(f_obj)
             cur = cur.f_back
         frames_list.reverse()
@@ -234,8 +338,14 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
             return None
 
         heap_map.clear()
+        queued_links.clear()
+        queued_children.clear()
         frames_snap = collect_stack(frame, event, arg)
         globals_snap = collect_globals(frame)
+        while pending_links:
+            address, target = pending_links.popleft()
+            if address not in heap_map:
+                serialize_val(target, 2)
 
         fn_name = frame.f_code.co_name
         if fn_name == "<module>":
@@ -244,8 +354,14 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
         if event == "call":
             desc = f"{fn_name}() 함수 호출 (줄 {frame.f_lineno})"
         elif event == "return":
-            ret_disp = safe_repr(arg, 36)
-            desc = f"{fn_name}() 반환 → {ret_disp} (줄 {frame.f_lineno})"
+            frame_ids.pop(id(frame), None)
+            exit_kind = frames_snap[-1].get("exitKind")
+            if exit_kind:
+                reason = "예외 전파" if exit_kind == "exception" else "실행 일시 중단"
+                desc = f"{fn_name}() {reason} (줄 {frame.f_lineno})"
+            else:
+                ret_disp = safe_repr(arg, 36)
+                desc = f"{fn_name}() 반환 → {ret_disp} (줄 {frame.f_lineno})"
         elif event == "exception":
             exc_type = arg[0].__name__ if arg and arg[0] else "Exception"
             desc = f"예외 발생: {exc_type} (줄 {frame.f_lineno})"
@@ -261,16 +377,27 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
             "frames": frames_snap,
             "globals": globals_snap,
             "heap": list(heap_map.values()),
-            "stdout": stdout_buf.getvalue(),
+            # 워커로 넘기는 JSON에는 매 단계마다 누적 출력 전체를 복제하지 않는다.
+            "stdout": stdout_buf.js_length if compact else stdout_buf.getvalue(),
         })
         return trace_fn
 
+    exit_code = 0
     exec_globals = {"__name__": "__main__", "__file__": filename}
     try:
         compiled = compile(code_str, filename, "exec")
-        sys.settrace(trace_fn)
+        if max_steps is not None:
+            sys.settrace(trace_fn)
         exec(compiled, exec_globals, exec_globals)
-    except Exception:
+    except SystemExit as exc:
+        code = exc.code
+        exit_code = 0 if code is None else int(code) if isinstance(code, int) else 1
+        if code is not None and not isinstance(code, int):
+            stderr_buf.write(str(code) + "\\n")
+        if exit_code != 0:
+            error_message = stderr_buf.getvalue() or f"종료 코드 {exit_code}"
+    except BaseException:
+        exit_code = 1
         error_message = traceback.format_exc()
         stderr_buf.write(error_message)
     finally:
@@ -278,13 +405,16 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400):
         sys.stdin, sys.stdout, sys.stderr = old_stdin, old_stdout, old_stderr
 
     return json.dumps({
-        "ok": error_message is None,
+        "ok": exit_code == 0,
+        "exitCode": exit_code,
+        "truncatedOutput": stdout_buf.truncated or stderr_buf.truncated,
+        "stdoutTruncated": stdout_buf.truncated,
         "steps": steps,
         "truncated": truncated,
         "maxSteps": max_steps,
         "stdout": stdout_buf.getvalue(),
         "stderr": stderr_buf.getvalue(),
         "errorMessage": error_message,
-    }, ensure_ascii=False)
+    }, ensure_ascii=True, allow_nan=False)
 `;
 }

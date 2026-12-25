@@ -18,6 +18,7 @@ interface TopBarProps {
   language: Language;
   isRunning: boolean;
   isTracing: boolean;
+  isRunningTests: boolean;
   theme: 'dark' | 'light';
   sidebarOpen: boolean;
   rightPanelOpen: boolean;
@@ -38,6 +39,7 @@ export function TopBar({
   language,
   isRunning,
   isTracing,
+  isRunningTests,
   theme,
   sidebarOpen,
   rightPanelOpen,
@@ -53,7 +55,7 @@ export function TopBar({
   onToggleTheme,
   onOpenSettings,
 }: TopBarProps) {
-  const busy = isRunning || isTracing;
+  const busy = isRunning || isTracing || isRunningTests;
 
   const handleNativeFullscreen = () => {
     if (!canUseFullscreen()) return;
@@ -65,9 +67,9 @@ export function TopBar({
   };
 
   return (
-    <header className="ide-chrome safe-top flex items-center justify-between gap-2 px-2.5 pb-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] shrink-0">
+    <header className="app-toolbar ide-chrome safe-top flex items-center justify-between gap-2 px-2.5 pb-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] shrink-0">
       {/* 좌측: 사이드바 토글 + 로고 + 언어 선택 */}
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="toolbar-language flex items-center gap-2 min-w-0">
         <button
           type="button"
           onClick={onToggleSidebar}
@@ -122,7 +124,7 @@ export function TopBar({
       </div>
 
       {/* 중앙: 실행 / 중단 / 실행 추적 / 학습 모드 */}
-      <div className="flex items-center gap-1.5">
+      <div className="toolbar-actions flex items-center gap-1.5">
         {!busy ? (
           <button
             type="button"
@@ -138,7 +140,7 @@ export function TopBar({
             type="button"
             onClick={onStop}
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 active:scale-95 text-white font-semibold text-xs shadow-sm transition-all animate-pulse"
-            title="실행 강제 중단"
+            title={isRunningTests ? '채점 중단' : '실행 강제 중단'}
           >
             <Square className="w-3.5 h-3.5 fill-current" />
             <span>중단</span>
@@ -148,6 +150,7 @@ export function TopBar({
         <button
           type="button"
           onClick={onTrace}
+          aria-label="실행 추적"
           disabled={busy}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-xs border transition-all disabled:opacity-50 ${
             rightPanelOpen && rightPanelMode === 'trace'
@@ -163,6 +166,8 @@ export function TopBar({
         <button
           type="button"
           onClick={onOpenLearningMode}
+          aria-label="학습 모드"
+          aria-pressed={rightPanelOpen && rightPanelMode === 'learning'}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-xs border transition-all ${
             rightPanelOpen && rightPanelMode === 'learning'
               ? 'bg-indigo-500/20 border-indigo-400/60 text-indigo-400'
@@ -176,7 +181,7 @@ export function TopBar({
       </div>
 
       {/* 우측: 엔진 상태 + 우측패널 + 테마 + 전체화면 + 설정 */}
-      <div className="flex items-center gap-1">
+      <div className="toolbar-settings flex items-center gap-1">
         <button
           type="button"
           onClick={onOpenSettings}

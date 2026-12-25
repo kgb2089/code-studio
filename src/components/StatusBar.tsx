@@ -2,9 +2,11 @@ import { CheckCircle2, CloudOff, Cpu, Smartphone, Wifi } from 'lucide-react';
 import type { EngineStatus, Language } from '../types/ide';
 
 interface StatusBarProps {
+  children?: React.ReactNode;
   language: Language;
   isRunning: boolean;
   isTracing: boolean;
+  isRunningTests: boolean;
   isOnline: boolean;
   isStandalone: boolean;
   cursor: { line: number; col: number };
@@ -14,9 +16,11 @@ interface StatusBarProps {
 }
 
 export function StatusBar({
+  children,
   language,
   isRunning,
   isTracing,
+  isRunningTests,
   isOnline,
   isStandalone,
   cursor,
@@ -30,13 +34,13 @@ export function StatusBar({
   return (
     <footer className="ide-chrome safe-bottom flex items-center justify-between gap-2 px-2.5 pt-1 text-[11px] border-t border-[var(--border-subtle)] bg-[var(--bg-root)] text-[var(--text-secondary)] shrink-0">
       <div className="flex items-center gap-3 min-w-0">
-        <span className="font-semibold text-[var(--accent)]">
+        <span className="font-semibold hidden sm:inline text-[var(--accent)]">
           {language === 'python' ? 'Python 3 (Pyodide)' : 'C17 (Clang/LLVM)'}
         </span>
 
         <span className="flex items-center gap-1">
           <Cpu className="w-3 h-3" />
-          {isRunning
+          {isRunningTests ? '채점 중...' : isRunning
             ? '실행 중...'
             : isTracing
               ? '실행 추적 중...'
@@ -46,7 +50,7 @@ export function StatusBar({
         <button
           type="button"
           onClick={onOpenSettings}
-          className="hidden sm:flex items-center gap-1 hover:text-[var(--text-primary)]"
+          className="hidden lg:flex items-center gap-1 hover:text-[var(--text-primary)]"
           title="오프라인 엔진 캐시 관리"
         >
           <CheckCircle2
@@ -68,6 +72,7 @@ export function StatusBar({
         </button>
       </div>
 
+      {children}
       <div className="flex items-center gap-3 shrink-0">
         <span className="hidden md:inline font-mono text-[var(--text-muted)]">
           줄 {cursor.line}, 열 {cursor.col}

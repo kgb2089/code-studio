@@ -1,3 +1,6 @@
+import { defaultGraph, graphInput, traverse } from './graphComparison';
+import { bagSteps, defaultKnapsack, parseBag } from './knapsack';
+import { genRecursionSteps } from './recursion';
 import type { AlgoStep } from '../types/learning';
 
 function parseNums(raw: string, fallback: number[], maxLen = 14): number[] {
@@ -86,13 +89,13 @@ export function generateLearningSteps(topicId: string, rawInput: string): AlgoSt
     case 'ds-doubly-linked-list':
       return genLinkedListSteps(rawInput, true);
     case 'ds-stack':
-      return genStackSteps(rawInput);
+      return genLinearSteps(rawInput, 'stack');
     case 'ds-queue':
-      return genQueueSteps(rawInput);
+      return genLinearSteps(rawInput, 'queue');
     case 'ds-circular-queue':
       return genCircularQueueSteps(rawInput);
     case 'ds-deque':
-      return genDequeSteps(rawInput);
+      return genLinearSteps(rawInput, 'deque');
     case 'ds-hash-table':
       return genHashTableSteps(rawInput);
     case 'ds-heap':
@@ -122,13 +125,12 @@ export function generateLearningSteps(topicId: string, rawInput: string): AlgoSt
     case 'algo-recursion':
       return genRecursionSteps(rawInput);
     case 'algo-dfs':
-      return genDfsSteps(rawInput);
     case 'algo-bfs':
-      return genBfsSteps(rawInput);
+      return traverse(graphInput(rawInput) ?? graphInput(defaultGraph)!, topicId === 'algo-dfs' ? 'DFS' : 'BFS').steps;
     case 'algo-dijkstra':
       return genDijkstraSteps(rawInput);
     case 'algo-dp':
-      return genDpKnapsackSteps(rawInput);
+      return bagSteps(parseBag(rawInput) ?? parseBag(defaultKnapsack)!);
     case 'algo-greedy':
       return genGreedyCoinSteps(rawInput);
     case 'algo-backtracking':
@@ -228,40 +230,55 @@ function genStringSteps(raw: string): AlgoStep[] {
 
 function genLinkedListSteps(raw: string, doubly: boolean): AlgoStep[] {
   const [listPart, cmdPart] = raw.split('|');
-  const vals = parseNums(listPart || '', [10, 20, 30, 40], 8);
-  const insertMatch = cmdPart?.match(/insert\s+(-?\d+)/i);
+  const vals = listPart.trim() === '[]' ? [] : parseNums(listPart || '', [10, 20, 30, 40], 8);
   const steps: AlgoStep[] = [];
   const nodes: number[] = [];
-
-  for (let i = 0; i < vals.length; i++) {
-    nodes.push(vals[i]);
+  const record = (description: string, index?: number, pending?: number) => {
     steps.push({
-      stepNumber: steps.length,
-      description: `${doubly ? '이중 ' : ''}연결 리스트 노드 ${vals[i]} 생성 및 포인터 연결 (길이: ${nodes.length})`,
-      highlights: [nodes.length - 1],
-      state: { nodes: [...nodes], doubly },
+      stepNumber: steps.length, description,
+      highlights: index === undefined ? [] : [index],
+      state: { nodes: [...nodes], doubly, pending, curIdx: index },
     });
+  };
+
+  if (!vals.length) record('빈 리스트입니다. head는 노드를 가리키지 않습니다.');
+  for (const val of vals) {
+    nodes.push(val);
+    record(`값이 ${val}인 노드를 ${nodes.length === 1 ? '첫 노드로 지정' : '맨 뒤에 연결'}합니다. 길이는 ${nodes.length}입니다.`, nodes.length - 1);
   }
 
-  if (insertMatch) {
-    const newVal = Number(insertMatch[1]);
-    const insertIdx = Math.min(2, nodes.length);
-    for (let i = 0; i < insertIdx; i++) {
-      steps.push({
-        stepNumber: steps.length,
-        description: `삽입 위치(${insertIdx})를 찾기 위해 노드 ${i}(값 ${nodes[i]})를 따라 이동`,
-        highlights: [i],
-        state: { nodes: [...nodes], doubly, curIdx: i },
-      });
+  const commands = cmdPart?.split(',').map(s => s.trim()).filter(Boolean) ?? [];
+  for (const command of commands.slice(0, 16)) {
+    const match = command.match(/^(push_front|insert)\s+(-?\d+)$/i);
+    if (/^pop_front$/i.test(command)) {
+      if (!nodes.length) {
+        record('빈 리스트에서 뺄 노드가 없습니다.');
+        continue;
+      }
+      record(`첫 노드(${nodes[0]})를 따로 기억하고 next를 확인합니다.`, 0);
+      const removed = nodes.shift();
+      record(`첫 노드(${removed})를 빼고 ` + (nodes.length
+        ? `head를 ${nodes[0]} 노드로 옮깁니다.` + (doubly ? ' 새 첫 노드의 prev를 비웁니다.' : '')
+        : 'head를 비웁니다. 이제 빈 리스트입니다.'), nodes.length ? 0 : undefined);
+    } else if (match && Number.isSafeInteger(Number(match[2]))) {
+      const value = Number(match[2]);
+      if (match[1].toLowerCase() === 'push_front') {
+        record(`새 노드(${value})의 next에 기존 head를 저장합니다. 아직 head는 그대로입니다.`, undefined, value);
+        nodes.unshift(value);
+        record(`head를 새 노드(${value})로 옮깁니다.` + (doubly && nodes.length > 1 ? ' 기존 첫 노드의 prev도 연결합니다.' : ''), 0);
+      } else {
+        const pos = Math.min(2, nodes.length);
+        for (let i = 0; i < pos; i++) record(`삽입할 위치 앞의 노드를 찾습니다. 현재 위치 ${i}, 값 ${nodes[i]}`, i);
+        nodes.splice(pos, 0, value);
+        record(`위치 ${pos}에 새 노드(${value})를 넣고 ${doubly ? 'next와 prev' : 'next'}를 연결합니다.`, pos);
+        steps[steps.length - 1].foundIndex = pos;
+      }
+    } else {
+      record('명령을 확인하세요. 예시 입력은 push_front 5, pop_front, insert 25입니다.');
     }
-    nodes.splice(insertIdx, 0, newVal);
-    steps.push({
-      stepNumber: steps.length,
-      description: `위치 ${insertIdx}에 새 노드(${newVal}) 삽입 및 next 포인터 재연결 완료!`,
-      foundIndex: insertIdx,
-      state: { nodes: [...nodes], doubly },
-    });
-  } else if (doubly && nodes.length > 1) {
+  }
+  if (commands.length > 16) record('앞 16개 명령까지만 적용했습니다.');
+  if (!commands.length && doubly && nodes.length > 1) {
     for (let i = nodes.length - 1; i >= 0; i--) {
       steps.push({
         stepNumber: steps.length,
@@ -274,84 +291,73 @@ function genLinkedListSteps(raw: string, doubly: boolean): AlgoStep[] {
   return steps;
 }
 
-function genStackSteps(raw: string): AlgoStep[] {
-  const ops = raw.split(',').map((s) => s.trim()).filter(Boolean);
-  const stack: number[] = [];
-  const steps: AlgoStep[] = [
-    { stepNumber: 0, description: '빈 스택으로 시작합니다. (LIFO: 마지막 원소가 맨 위 top)', state: { items: [] } },
-  ];
-
-  for (const op of ops.slice(0, 14)) {
-    const pm = op.match(/^push\s+(-?\d+)$/i);
-    if (pm) {
-      const v = Number(pm[1]);
-      stack.push(v);
-      steps.push({
-        stepNumber: steps.length,
-        description: `push(${v}) — 스택 맨 위(top=${stack.length - 1})에 추가 (O(1))`,
-        highlights: [stack.length - 1],
-        state: { items: [...stack], lastOp: `push(${v})` },
-      });
-    } else if (/^pop$/i.test(op)) {
-      const popped = stack.pop();
-      steps.push({
-        stepNumber: steps.length,
-        description: popped !== undefined ? `pop() → ${popped} 꺼냄 (O(1))` : '스택이 비어 있어 pop할 수 없습니다.',
-        state: { items: [...stack], lastOp: popped !== undefined ? `pop() => ${popped}` : 'empty' },
-      });
-    }
+// 입력 순서 번호는 같은 값이 여러 번 들어와도 유지한다.
+function genLinearSteps(raw: string, kind: 'stack' | 'queue' | 'deque'): AlgoStep[] {
+  const stack = kind === 'stack', queue = kind === 'queue';
+  const title = stack ? '스택' : queue ? '큐' : '덱';
+  const items: number[] = [], ids: number[] = [], removed: number[] = [];
+  const steps: AlgoStep[] = [];
+  let serial = 0, front = 0;
+  function record(description: string, index?: number, lastOp?: string) {
+    steps.push({
+      stepNumber: steps.length, description,
+      highlights: index === undefined ? [] : [index],
+      state: {
+        items: [...items], ids: [...ids], removed: [...removed], count: items.length, lastOp,
+        ...(stack ? {top:items.length-1} : queue ? {front, rear:front+items.length} : {front:0, back:items.length-1}),
+      },
+    });
   }
-  return steps;
-}
-
-function genQueueSteps(raw: string): AlgoStep[] {
-  const ops = raw.split(',').map((s) => s.trim()).filter(Boolean);
-  const queue: number[] = [];
-  const steps: AlgoStep[] = [
-    { stepNumber: 0, description: '빈 큐로 시작합니다. (FIFO: 뒤 rear로 넣고 앞 front에서 꺼냄)', state: { items: [] } },
-  ];
-  for (const op of ops.slice(0, 14)) {
-    const em = op.match(/^(?:enq|enqueue|push)\s+(-?\d+)$/i);
-    if (em) {
-      const v = Number(em[1]);
-      queue.push(v);
-      steps.push({
-        stepNumber: steps.length,
-        description: `enqueue(${v}) — 뒤쪽(rear)에 추가 (O(1))`,
-        highlights: [queue.length - 1],
-        state: { items: [...queue] },
-      });
-    } else if (/^(?:deq|dequeue|pop)$/i.test(op)) {
-      const v = queue.shift();
-      steps.push({
-        stepNumber: steps.length,
-        description: v !== undefined ? `dequeue() → ${v} 제거 (앞쪽 front, O(1))` : '큐가 비어 있습니다.',
-        state: { items: [...queue] },
-      });
-    }
+  record(stack ? '빈 스택입니다. 맨 위에서 넣고 뺍니다.' :
+    queue ? '빈 큐입니다. 뒤에 넣고 앞에서 뺍니다.' : '빈 덱입니다. 앞과 뒤에서 넣고 뺄 수 있습니다.');
+  const ops = raw.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+  for (const op of ops.slice(0,14)) {
+    const push = op.match(stack ? /^push\s+(-?\d+)$/ : queue ? /^(?:enqueue|enq|push)\s+(-?\d+)$/ : /^push_(?:back|front)\s+(-?\d+)$/);
+    const pop = stack ? op === 'pop' : queue ? /^(deq|dequeue|pop)$/.test(op) : /^pop_(front|back)$/.test(op);
+    const peek = stack || queue ? op === 'peek' : /^peek_(front|back)$/.test(op);
+    const left = queue ? !push : op.includes('_front');
+    const side = stack ? '맨 위' : left ? '앞' : '뒤';
+    if (push && Number.isSafeInteger(Number(push[1]))) {
+      const value = Number(push[1]);
+      if (left) {items.unshift(value); ids.unshift(++serial);}
+      else {items.push(value); ids.push(++serial);}
+      record(`${side}에 ${value} 넣음 · 입력 #${serial}`, left ? 0 : items.length-1, op);
+    } else if (pop || peek) {
+      const index = left ? 0 : items.length-1;
+      if (!items.length) record(`빈 ${title} · ${op} 불가`, undefined, 'empty');
+      else if (peek) record(`${side}의 ${items[index]} 확인 · 입력 #${ids[index]} 유지`,index,op);
+      else {
+        const value = items.splice(index,1)[0], id = ids.splice(index,1)[0];
+        removed.push(value);
+        if (queue) front++;
+        record(`${side}에서 ${value} 꺼냄 · 입력 #${id}`, undefined, op);
+      }
+    } else record('명령 또는 정수 범위를 확인하세요. 상태를 유지합니다.');
   }
+  if (ops.length > 14) record('앞 14개 명령까지만 적용했습니다.');
   return steps;
 }
 
 function genCircularQueueSteps(raw: string): AlgoStep[] {
   const [capPart, opPart] = raw.includes('|') ? raw.split('|') : ['cap 6', raw];
   const cm = capPart.match(/cap\s+(\d+)/i);
-  const cap = Math.max(4, Math.min(8, cm ? Number(cm[1]) : 6));
-  const ops = (opPart || 'enq 10, enq 20, deq, enq 30').split(',').map((s) => s.trim()).filter(Boolean);
+  const requested = cm ? Number(cm[1]) : 6;
+  const cap = Math.max(1, Math.min(8, requested));
+  const ops = opPart.split(',').map((s) => s.trim()).filter(Boolean);
 
   const buf: Array<number | null> = Array(cap).fill(null);
   let front = 0, rear = 0, count = 0;
   const steps: AlgoStep[] = [
     {
       stepNumber: 0,
-      description: `크기 ${cap}의 원형 큐 초기화 (front=0, rear=0, count=0)`,
+      description: (requested === cap ? '' : '크기는 1~8로 제한됩니다. ') + `크기 ${cap}의 원형 큐 초기화 (front=0, rear=0, count=0)`,
       state: { buf: [...buf], front, rear, count, cap },
     },
   ];
 
   for (const op of ops.slice(0, 16)) {
     const em = op.match(/^(?:enq|enqueue)\s+(-?\d+)$/i);
-    if (em) {
+    if (em && Number.isSafeInteger(Number(em[1]))) {
       const v = Number(em[1]);
       if (count === cap) {
         steps.push({
@@ -391,57 +397,24 @@ function genCircularQueueSteps(raw: string): AlgoStep[] {
           state: { buf: [...buf], front, rear, count, cap },
         });
       }
-    }
-  }
-  return steps;
-}
-
-function genDequeSteps(raw: string): AlgoStep[] {
-  const ops = raw.split(',').map((s) => s.trim()).filter(Boolean);
-  const dq: number[] = [];
-  const steps: AlgoStep[] = [
-    { stepNumber: 0, description: '빈 덱(Deque) 시작 — 앞(front)과 뒤(back) 양쪽에서 O(1) 삽입/삭제 가능', state: { items: [] } },
-  ];
-
-  for (const op of ops.slice(0, 14)) {
-    const pf = op.match(/^push_front\s+(-?\d+)$/i);
-    const pb = op.match(/^push_back\s+(-?\d+)$/i);
-    if (pf) {
-      const v = Number(pf[1]);
-      dq.unshift(v);
+    } else {
+      const peek = /^peek$/i.test(op);
       steps.push({
         stepNumber: steps.length,
-        description: `push_front(${v}) — 앞쪽에 삽입`,
-        highlights: [0],
-        state: { items: [...dq] },
-      });
-    } else if (pb) {
-      const v = Number(pb[1]);
-      dq.push(v);
-      steps.push({
-        stepNumber: steps.length,
-        description: `push_back(${v}) — 뒤쪽에 삽입`,
-        highlights: [dq.length - 1],
-        state: { items: [...dq] },
-      });
-    } else if (/^pop_front$/i.test(op)) {
-      const v = dq.shift();
-      steps.push({
-        stepNumber: steps.length,
-        description: v !== undefined ? `pop_front() → ${v} 제거` : '덱이 비어 있습니다.',
-        state: { items: [...dq] },
-      });
-    } else if (/^pop_back$/i.test(op)) {
-      const v = dq.pop();
-      steps.push({
-        stepNumber: steps.length,
-        description: v !== undefined ? `pop_back() → ${v} 제거` : '덱이 비어 있습니다.',
-        state: { items: [...dq] },
+        description: !peek ? '명령 또는 정수 범위를 확인하세요.' : count
+          ? `맨 앞의 ${buf[front]} 확인 · 슬롯 ${front} 유지` : '빈 원형 큐 · peek 불가',
+        highlights: peek && count ? [front] : [],
+        state: {buf:[...buf], front, rear, count, cap},
       });
     }
   }
+  if (ops.length > 16) steps.push({
+    stepNumber:steps.length, description:'앞 16개 명령까지만 적용했습니다.',
+    state:{buf:[...buf],front,rear,count,cap},
+  });
   return steps;
 }
+
 
 function genHashTableSteps(raw: string): AlgoStep[] {
   const [sizePart, keysPart] = raw.includes('|') ? raw.split('|') : ['size 7', raw];
@@ -509,111 +482,101 @@ function genHeapSteps(raw: string): AlgoStep[] {
   return steps;
 }
 
+function treeInputError(description:string): AlgoStep[] {
+  return [{stepNumber:0, description, state:{treeArray:[], inputError:true}}];
+}
+
 function genBinaryTreeSteps(raw: string): AlgoStep[] {
-  const [nodesPart, modePart] = raw.split('|');
-  const vals = parseNums(nodesPart || '', [1, 2, 3, 4, 5, 6, 7], 15);
-  const mode = (modePart || 'inorder').trim().toLowerCase();
-  const visited: number[] = [];
-  const steps: AlgoStep[] = [
-    {
-      stepNumber: 0,
-      description: `이진 트리 (${mode} 순회) 시작`,
-      state: { treeArray: [...vals], visited: [] },
-    },
-  ];
-
-  function traverse(idx: number) {
-    if (idx >= vals.length) return;
-    const visit = () => {
-      visited.push(vals[idx]);
-      steps.push({
-        stepNumber: steps.length,
-        description: `노드 ${vals[idx]} 방문 (${mode}) — 누적 순서: [${visited.join(', ')}]`,
-        highlights: [idx],
-        state: { treeArray: [...vals], visited: [...visited], activeIndex: idx },
-      });
-    };
-    if (mode === 'preorder') {
-      visit();
-      traverse(2 * idx + 1);
-      traverse(2 * idx + 2);
-    } else if (mode === 'postorder') {
-      traverse(2 * idx + 1);
-      traverse(2 * idx + 2);
-      visit();
-    } else {
-      traverse(2 * idx + 1);
-      visit();
-      traverse(2 * idx + 2);
-    }
+  const [source, command = '', ...extra] = raw.split('|');
+  const mode = command.trim().toLowerCase() || 'inorder';
+  const modes = new Map([
+    ['preorder','전위 · 부모 → 왼쪽 → 오른쪽'], ['inorder','중위 · 왼쪽 → 부모 → 오른쪽'],
+    ['postorder','후위 · 왼쪽 → 오른쪽 → 부모'], ['levelorder','레벨 · 위에서 아래로, 각 층은 왼쪽부터'],
+  ]);
+  if (!modes.has(mode) || extra.length) return treeInputError('순회 방식은 preorder, inorder, postorder, levelorder 중 하나를 입력하세요.');
+  if (/(^|,)\s*(,|$)/.test(source) && source.trim()) return treeInputError('빈 칸에는 null을 입력하세요.');
+  const tokens = (source.trim() || '1 2 3 4 5 6 7').split(/[,\s]+/);
+  const vals: (number|null)[] = [];
+  if (tokens.length>31) return treeInputError('빈 칸을 포함해 31칸까지 입력하세요.');
+  for (const token of tokens) {
+    if (/^(null|none|#)$/i.test(token)) { vals.push(null); continue; }
+    if (!token || !Number.isFinite(Number(token))) return treeInputError('노드 값은 숫자, 빈 칸은 null로 입력하세요.');
+    const i = vals.length;
+    if (i && vals[Math.floor((i-1)/2)] === null) return treeInputError(`${i+1}번째 칸의 부모가 비어 있습니다. 배열 위치를 확인하세요.`);
+    vals.push(Number(token));
   }
-
-  traverse(0);
+  const visited: number[] = [], order: number[] = [];
+  const steps: AlgoStep[] = [];
+  const rule = modes.get(mode);
+  function record(description: string, activeIndex?:number) {
+    steps.push({stepNumber:steps.length,description,highlights:activeIndex===undefined?[]:[activeIndex],
+      state:{treeArray:[...vals],visited:[...visited],order:[...order],activeIndex,rule}});
+  }
+  record(vals[0]===null?'빈 트리 · 방문할 노드가 없습니다.':`${rule}`);
+  function visit(i:number) {
+    visited.push(vals[i]!);
+    order.push(i);
+    const parent = Math.floor((i-1)/2);
+    const position = i===0 ? '루트' : `#${parent+1}의 ${i%2?'왼쪽':'오른쪽'} 자식`;
+    record(`${order.length}번째 방문 · ${position} #${i+1} · 값 ${vals[i]}`,i);
+  }
+  function traverse(i:number) {
+    if (vals[i]==null) return;
+    if (mode==='preorder') visit(i);
+    traverse(2*i+1);
+    if (mode==='inorder') visit(i);
+    traverse(2*i+2);
+    if (mode==='postorder') visit(i);
+  }
+  if (mode==='levelorder') vals.forEach((v,i)=>{ if (v!==null) visit(i); });
+  else traverse(0);
   return steps;
 }
 
 function genBstSteps(raw: string): AlgoStep[] {
-  const [valsPart, cmdPart] = raw.split('|');
-  const vals = parseNums(valsPart || '', [50, 30, 70, 20, 40, 60, 80], 11);
-  const sm = cmdPart?.match(/search\s+(-?\d+)/i);
-  const searchTarget = sm ? Number(sm[1]) : vals[Math.min(4, vals.length - 1)];
-
-  // 힙 인덱스 방식 배열(크기 31, 깊이 최대 4)로 BST 레이아웃 표현
-  const tree: Array<number | null> = Array(31).fill(null);
-  const steps: AlgoStep[] = [
-    { stepNumber: 0, description: '빈 이진 탐색 트리(BST)에서 삽입을 시작합니다.', state: { treeArray: [...tree] } },
-  ];
-
-  for (const v of vals) {
-    let idx = 0;
-    while (idx < 31 && tree[idx] !== null) {
-      if (v === tree[idx]) break;
-      idx = v < tree[idx]! ? 2 * idx + 1 : 2 * idx + 2;
-    }
-    if (idx < 31 && tree[idx] === null) {
-      tree[idx] = v;
-      steps.push({
-        stepNumber: steps.length,
-        description: `값 ${v} 삽입 완료 (인덱스 ${idx})`,
-        highlights: [idx],
-        state: { treeArray: [...tree], activeIndex: idx },
-      });
-    }
+  const [source, command='', ...extra] = raw.split('|');
+  const input = source.trim() || '50 30 70 20 40 60 80';
+  const vals = /^(null|none|#)$/i.test(input) ? [] : input.split(/[,\s]+/).map(Number);
+  if (vals.length>11) return treeInputError('이진 탐색 트리는 11개까지 입력하세요.');
+  if (/(^|,)\s*(,|$)/.test(input) || vals.some(v=>!Number.isFinite(v))) return treeInputError('삽입할 숫자를 확인하세요.');
+  const match = /^search\s+(\S+)$/i.exec(command.trim());
+  if (extra.length || (command.trim() && (!match || !Number.isFinite(Number(match[1]))))) {
+    return treeInputError('탐색 명령은 search 다음에 숫자를 입력하세요.');
   }
-
-  // 탐색 단계 기록
-  let cur = 0;
-  let comparisons = 0;
-  while (cur < 31 && tree[cur] !== null) {
-    comparisons++;
-    const nodeVal = tree[cur]!;
-    if (searchTarget === nodeVal) {
-      steps.push({
-        stepNumber: steps.length,
-        description: `탐색 성공! 노드 ${nodeVal} == 목표 ${searchTarget} (${comparisons}번 비교)`,
-        foundIndex: cur,
-        comparisons,
-        state: { treeArray: [...tree], activeIndex: cur, foundIndex: cur },
-      });
+  const target = match ? Number(match[1]) : vals[Math.min(4,vals.length-1)];
+  // 최대 11개 입력이 한쪽으로 연결되어도 마지막 자식의 위치를 보존한다.
+  const tree: Array<number|null> = [];
+  const steps: AlgoStep[] = [];
+  const path: number[] = [];
+  function record(description:string, activeIndex?:number, foundIndex?:number) {
+    steps.push({stepNumber:steps.length,description,foundIndex,comparisons:path.length,
+      highlights:activeIndex===undefined?[]:[activeIndex], state:{treeArray:[...tree],activeIndex,foundIndex,
+        order:[...path],visited:path.map(i=>tree[i]),rule:path.length ? `${target} 탐색 경로` : '작으면 왼쪽 · 크면 오른쪽'}});
+  }
+  record('빈 이진 탐색 트리에서 시작합니다.');
+  for (const v of vals) {
+    let i = 0;
+    while (tree[i] != null && v !== tree[i]) i = 2*i + (v < tree[i]! ? 1 : 2);
+    if (tree[i]!=null) { record(`${v} 중복 · 기존 노드를 유지합니다.`,i); continue; }
+    while (tree.length<i) tree.push(null);
+    tree[i]=v;
+    const position = i===0?'루트':`${tree[Math.floor((i-1)/2)]}의 ${i%2?'왼쪽':'오른쪽'} 자식`;
+    record(`${position}에 ${v} 삽입`,i);
+  }
+  if (target===undefined) return steps;
+  let i = 0;
+  while (tree[i]!=null) {
+    path.push(i);
+    const value = tree[i]!;
+    if (value===target) {
+      record(`탐색 성공 · ${target} 발견 (${path.length}번 비교)`,i,i);
       return steps;
     }
-    const dir = searchTarget < nodeVal ? '왼쪽' : '오른쪽';
-    steps.push({
-      stepNumber: steps.length,
-      description: `${searchTarget} ${searchTarget < nodeVal ? '<' : '>'} ${nodeVal} → ${dir} 자식으로 이동`,
-      highlights: [cur],
-      comparisons,
-      state: { treeArray: [...tree], activeIndex: cur },
-    });
-    cur = searchTarget < nodeVal ? 2 * cur + 1 : 2 * cur + 2;
+    const left = target<value;
+    record(`${target} ${left?'<':'>'} ${value} → ${left?'왼쪽':'오른쪽'} 자식 확인`,i);
+    i = 2*i+(left?1:2);
   }
-
-  steps.push({
-    stepNumber: steps.length,
-    description: `목표 값 ${searchTarget}을(를) 찾지 못했습니다. (${comparisons}번 비교)`,
-    comparisons,
-    state: { treeArray: [...tree] },
-  });
+  record(`${i===0?'빈 트리':i%2?'왼쪽 자식 없음':'오른쪽 자식 없음'} · ${target} 탐색 실패 (${path.length}번 비교)`);
   return steps;
 }
 
@@ -832,11 +795,12 @@ function genSelectionSortSteps(raw: string): AlgoStep[] {
     let minIdx = i;
     for (let j = i + 1; j < n; j++) {
       comparisons++;
+      const previous = minIdx;
       if (a[j] < a[minIdx]) minIdx = j;
       steps.push({
         stepNumber: steps.length,
-        description: `구간 [${i}..${n - 1}] 최솟값 탐색: 현재 최소 a[${minIdx}]=${a[minIdx]}, 비교 a[${j}]=${a[j]}`,
-        highlights: [j],
+        description: `a[${j}]=${a[j]}와 a[${previous}]=${a[previous]} 비교 → 현재 최소 a[${minIdx}]`,
+        highlights: [j, previous],
         secondaryHighlights: [minIdx],
         sortedIndices: [...sorted],
         comparisons,
@@ -874,9 +838,9 @@ function genSelectionSortSteps(raw: string): AlgoStep[] {
 function genInsertionSortSteps(raw: string): AlgoStep[] {
   const a = parseNums(raw, [24, 15, 31, 9, 18, 42, 12], 12);
   const n = a.length;
-  let comparisons = 0, swaps = 0;
+  let comparisons = 0, moves = 0;
   const steps: AlgoStep[] = [
-    { stepNumber: 0, description: '삽입 정렬 시작 (a[0]은 정렬된 구간으로 간주)', comparisons: 0, swaps: 0, sortedIndices: [0], state: { values: [...a] } },
+    { stepNumber: 0, description: '삽입 정렬 시작 (a[0]은 정렬된 구간으로 간주)', comparisons: 0, moves: 0, sortedIndices: [0], state: { values: [...a] } },
   ];
 
   for (let i = 1; i < n; i++) {
@@ -888,20 +852,20 @@ function genInsertionSortSteps(raw: string): AlgoStep[] {
       secondaryHighlights: [i],
       sortedIndices: Array.from({ length: i }, (_, k) => k),
       comparisons,
-      swaps,
+      moves,
       state: { values: [...a] },
     });
     while (j >= 0) {
       comparisons++;
       if (a[j] > key) {
         a[j + 1] = a[j];
-        swaps++;
+        moves++;
         steps.push({
           stepNumber: steps.length,
           description: `a[${j}]=${a[j]} > key(${key}) → 오른쪽으로 이동`,
           highlights: [j, j + 1],
           comparisons,
-          swaps,
+          moves,
           state: { values: [...a] },
         });
         j--;
@@ -916,17 +880,17 @@ function genInsertionSortSteps(raw: string): AlgoStep[] {
       secondaryHighlights: [j + 1],
       sortedIndices: Array.from({ length: i + 1 }, (_, k) => k),
       comparisons,
-      swaps,
+      moves,
       state: { values: [...a] },
     });
   }
 
   steps.push({
     stepNumber: steps.length,
-    description: `삽입 정렬 완료! (비교 ${comparisons}회, 이동 ${swaps}회)`,
+    description: `삽입 정렬 완료! (비교 ${comparisons}회, 이동 ${moves}회)`,
     sortedIndices: a.map((_, i) => i),
     comparisons,
-    swaps,
+    moves,
     state: { values: [...a] },
   });
   return steps;
@@ -934,9 +898,9 @@ function genInsertionSortSteps(raw: string): AlgoStep[] {
 
 function genMergeSortSteps(raw: string): AlgoStep[] {
   const a = parseNums(raw, [38, 27, 43, 3, 9, 82, 10], 12);
-  let comparisons = 0, swaps = 0;
+  let comparisons = 0, moves = 0;
   const steps: AlgoStep[] = [
-    { stepNumber: 0, description: '병합 정렬 시작 (분할 정복)', comparisons: 0, swaps: 0, state: { values: [...a] } },
+    { stepNumber: 0, description: '병합 정렬 시작 (분할 정복)', comparisons: 0, moves: 0, state: { values: [...a] } },
   ];
 
   function sort(l: number, r: number) {
@@ -955,39 +919,39 @@ function genMergeSortSteps(raw: string): AlgoStep[] {
       } else {
         a[k] = right[j++];
       }
-      swaps++;
+      moves++;
       steps.push({
         stepNumber: steps.length,
         description: `구간 [${l}..${r}] 병합 중: 위치 ${k}에 ${a[k]} 배치`,
         highlights: [k],
         comparisons,
-        swaps,
+        moves,
         state: { values: [...a] },
       });
       k++;
     }
     while (i < left.length) {
       a[k] = left[i++];
-      swaps++;
+      moves++;
       steps.push({
         stepNumber: steps.length,
         description: `왼쪽 남은 원소 ${a[k]} 배치 (위치 ${k})`,
         highlights: [k],
         comparisons,
-        swaps,
+        moves,
         state: { values: [...a] },
       });
       k++;
     }
     while (j < right.length) {
       a[k] = right[j++];
-      swaps++;
+      moves++;
       steps.push({
         stepNumber: steps.length,
         description: `오른쪽 남은 원소 ${a[k]} 배치 (위치 ${k})`,
         highlights: [k],
         comparisons,
-        swaps,
+        moves,
         state: { values: [...a] },
       });
       k++;
@@ -997,10 +961,10 @@ function genMergeSortSteps(raw: string): AlgoStep[] {
   sort(0, a.length - 1);
   steps.push({
     stepNumber: steps.length,
-    description: `병합 정렬 완료! (비교 ${comparisons}회, 쓰기 ${swaps}회)`,
+    description: `병합 정렬 완료! (비교 ${comparisons}회, 이동 ${moves}회)`,
     sortedIndices: a.map((_, i) => i),
     comparisons,
-    swaps,
+    moves,
     state: { values: [...a] },
   });
   return steps;
@@ -1041,7 +1005,7 @@ function genQuickSortSteps(raw: string): AlgoStep[] {
         }
         steps.push({
           stepNumber: steps.length,
-          description: `a[${j}] <= 피벗(${pivot}) → 작은 값 구역(인덱스 ${i})으로 이동`,
+          description: i === j ? `a[${j}] ≤ 피벗(${pivot}) · 제자리 유지` : `피벗(${pivot}) 이하인 a[${j}]와 a[${i}] 교환`,
           highlights: [i, j],
           secondaryHighlights: [hi],
           sortedIndices: Array.from(fixed),
@@ -1051,9 +1015,11 @@ function genQuickSortSteps(raw: string): AlgoStep[] {
         });
       }
     }
-    [a[i + 1], a[hi]] = [a[hi], a[i + 1]];
-    swaps++;
     const p = i + 1;
+    if (p !== hi) {
+      [a[p], a[hi]] = [a[hi], a[p]];
+      swaps++;
+    }
     fixed.add(p);
     steps.push({
       stepNumber: steps.length,
@@ -1154,151 +1120,6 @@ function genHeapSortSteps(raw: string): AlgoStep[] {
   return steps;
 }
 
-function genRecursionSteps(raw: string): AlgoStep[] {
-  const n = Math.max(1, Math.min(7, Number(raw.trim()) || 5));
-  const stack: Array<{ label: string; status: 'calling' | 'base' | 'returning'; result?: number }> = [];
-  const steps: AlgoStep[] = [];
-
-  function fact(k: number): number {
-    stack.push({ label: `factorial(${k})`, status: k <= 1 ? 'base' : 'calling' });
-    steps.push({
-      stepNumber: steps.length,
-      description:
-        k <= 1
-          ? `종료 조건(Base Case) 도달: factorial(${k}) = 1`
-          : `factorial(${k}) 호출 → factorial(${k - 1})의 결과를 기다리며 스택에 쌓입니다.`,
-      state: { frames: stack.map((f) => ({ ...f })) },
-    });
-
-    if (k <= 1) {
-      stack[stack.length - 1].result = 1;
-      stack[stack.length - 1].status = 'returning';
-      steps.push({
-        stepNumber: steps.length,
-        description: `factorial(${k}) → 1 반환`,
-        state: { frames: stack.map((f) => ({ ...f })) },
-      });
-      stack.pop();
-      return 1;
-    }
-
-    const sub = fact(k - 1);
-    const res = k * sub;
-    stack[stack.length - 1].result = res;
-    stack[stack.length - 1].status = 'returning';
-    steps.push({
-      stepNumber: steps.length,
-      description: `스택 복귀: factorial(${k}) = ${k} × ${sub} = ${res} 반환`,
-      state: { frames: stack.map((f) => ({ ...f })) },
-    });
-    stack.pop();
-    return res;
-  }
-
-  const finalVal = fact(n);
-  steps.push({
-    stepNumber: steps.length,
-    description: `재귀 완료! ${n}! = ${finalVal}`,
-    state: { frames: [], finalResult: finalVal },
-  });
-  return steps;
-}
-
-function genDfsSteps(raw: string): AlgoStep[] {
-  const { nodes, edges, start } = parseGraphEdges(raw, false);
-  const adj: Record<number, number[]> = {};
-  nodes.forEach((n) => (adj[n] = []));
-  for (const e of edges) {
-    adj[e.u].push(e.v);
-    adj[e.v].push(e.u);
-  }
-  nodes.forEach((n) => adj[n].sort((a, b) => a - b));
-
-  const visited: number[] = [];
-  const stack: number[] = [];
-  const steps: AlgoStep[] = [
-    {
-      stepNumber: 0,
-      description: `DFS 시작: 시작 정점 ${start}`,
-      state: { nodes, edges, visited: [], current: start, frontierLabel: '호출 스택', frontier: [start] },
-    },
-  ];
-
-  function dfs(u: number) {
-    visited.push(u);
-    stack.push(u);
-    steps.push({
-      stepNumber: steps.length,
-      description: `정점 ${u} 방문 (방문 순서: ${visited.join(' → ')})`,
-      highlights: [u],
-      state: { nodes, edges, visited: [...visited], current: u, frontierLabel: '호출 스택', frontier: [...stack] },
-    });
-    for (const v of adj[u] || []) {
-      if (!visited.includes(v)) {
-        dfs(v);
-      }
-    }
-    stack.pop();
-    steps.push({
-      stepNumber: steps.length,
-      description: `정점 ${u}의 모든 이웃 탐색 완료 → 이전 정점으로 백트래킹`,
-      state: { nodes, edges, visited: [...visited], current: stack[stack.length - 1] ?? null, frontierLabel: '호출 스택', frontier: [...stack] },
-    });
-  }
-
-  dfs(start);
-  return steps;
-}
-
-function genBfsSteps(raw: string): AlgoStep[] {
-  const { nodes, edges, start } = parseGraphEdges(raw, false);
-  const adj: Record<number, number[]> = {};
-  nodes.forEach((n) => (adj[n] = []));
-  for (const e of edges) {
-    adj[e.u].push(e.v);
-    adj[e.v].push(e.u);
-  }
-  nodes.forEach((n) => adj[n].sort((a, b) => a - b));
-
-  const visited: number[] = [start];
-  const dist: Record<number, number> = { [start]: 0 };
-  const q: number[] = [start];
-  const order: number[] = [];
-  const steps: AlgoStep[] = [
-    {
-      stepNumber: 0,
-      description: `BFS 시작: 시작 정점 ${start}을(를) 큐에 삽입 (거리 0)`,
-      highlights: [start],
-      state: { nodes, edges, visited: [...visited], current: start, dist: { ...dist }, frontierLabel: '큐(Queue)', frontier: [...q] },
-    },
-  ];
-
-  while (q.length > 0) {
-    const u = q.shift()!;
-    order.push(u);
-    steps.push({
-      stepNumber: steps.length,
-      description: `큐에서 정점 ${u} 꺼냄 (거리 ${dist[u]}) — 인접 정점 확인`,
-      highlights: [u],
-      state: { nodes, edges, visited: [...order], current: u, dist: { ...dist }, frontierLabel: '큐(Queue)', frontier: [...q] },
-    });
-    for (const v of adj[u] || []) {
-      if (dist[v] === undefined) {
-        dist[v] = dist[u] + 1;
-        visited.push(v);
-        q.push(v);
-        steps.push({
-          stepNumber: steps.length,
-          description: `이웃 정점 ${v} 발견 (거리 ${dist[v]}) → 큐에 추가`,
-          highlights: [v],
-          state: { nodes, edges, visited: [...order], current: u, dist: { ...dist }, frontierLabel: '큐(Queue)', frontier: [...q] },
-        });
-      }
-    }
-  }
-  return steps;
-}
-
 function genDijkstraSteps(raw: string): AlgoStep[] {
   const { nodes, edges, start } = parseGraphEdges(raw, true);
   const adj: Record<number, Array<{ to: number; w: number }>> = {};
@@ -1349,49 +1170,6 @@ function genDijkstraSteps(raw: string): AlgoStep[] {
           state: { nodes, edges, weighted: true, visited: [...finalized], current: u, dist: { ...dist }, activeEdge: { u, v: to, w } },
         });
       }
-    }
-  }
-  return steps;
-}
-
-function genDpKnapsackSteps(raw: string): AlgoStep[] {
-  const [capPart, itemsPart] = raw.includes('|') ? raw.split('|') : ['cap 7', raw];
-  const cm = capPart.match(/(\d+)/);
-  const cap = Math.max(3, Math.min(10, cm ? Number(cm[1]) : 7));
-  const items: Array<{ w: number; v: number }> = [];
-  for (const tok of (itemsPart || '').split(',')) {
-    const m = tok.trim().match(/^(\d+)\s*:\s*(\d+)$/);
-    if (m) items.push({ w: Number(m[1]), v: Number(m[2]) });
-  }
-  if (items.length === 0) {
-    items.push({ w: 2, v: 3 }, { w: 3, v: 4 }, { w: 4, v: 5 }, { w: 5, v: 8 });
-  }
-  const limited = items.slice(0, 6);
-  const n = limited.length;
-  const dp: number[][] = Array.from({ length: n + 1 }, () => Array(cap + 1).fill(0));
-
-  const steps: AlgoStep[] = [
-    {
-      stepNumber: 0,
-      description: `0/1 배낭 DP 테이블 초기화 (물건 ${n}개, 최대 용량 ${cap})`,
-      state: { dp: dp.map((r) => [...r]), items: limited, cap, activeCell: null },
-    },
-  ];
-
-  for (let i = 1; i <= n; i++) {
-    const { w, v } = limited[i - 1];
-    for (let c = 0; c <= cap; c++) {
-      const skip = dp[i - 1][c];
-      const take = c >= w ? dp[i - 1][c - w] + v : -1;
-      dp[i][c] = Math.max(skip, take);
-      steps.push({
-        stepNumber: steps.length,
-        description:
-          c >= w
-            ? `물건 #${i}(무게 ${w}, 가치 ${v}), 용량 ${c}: max(안담음 ${skip}, 담음 ${take}) = ${dp[i][c]}`
-            : `물건 #${i}(무게 ${w}) > 용량 ${c} → 담을 수 없어 위 행 값(${skip}) 유지`,
-        state: { dp: dp.map((r) => [...r]), items: limited, cap, activeCell: [i, c] },
-      });
     }
   }
   return steps;

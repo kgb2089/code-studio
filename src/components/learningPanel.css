@@ -1,0 +1,147 @@
+/* 창이 넓어도 학습 패널은 240px일 수 있다. 기본 배치는 좁은 패널용이다. */
+.learning-panel {
+  container: learning / inline-size;
+  color: var(--text-primary);
+  color-scheme: dark;
+  --text-muted: #a5b4c8;
+  --learning-focus: #7dd3fc;
+  --learning-action: #4f46e5;
+}
+html.light .learning-panel {
+  color-scheme: light;
+  --text-muted: #475569;
+  --learning-focus: #075985;
+}
+.learning-panel :is(button, summary, select, input:not([type=radio]):not([type=checkbox])) {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.learning-panel :is(button, select) { max-width: 100%; }
+.learning-panel :is(button, summary, select, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--learning-focus);
+  outline-offset: -2px;
+}
+.learning-panel :is(h3, h4, [tabindex], input) { scroll-margin-block: 8px; }
+.learning-panel [type=text] { font-size: 16px; }
+.learning-panel .learning-header > button, .learning-input button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+}
+.learning-header .learning-book, .learning-header .learning-badge { display: none; }
+.learning-jump { width: 64px; background: var(--bg-elevated); }
+.learning-body {
+  padding: 6px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.learning-body pre { overflow-wrap: normal; }
+.learning-body pre.whitespace-pre-wrap { overflow-wrap: anywhere; }
+.learning-complexity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.learning-samples { grid-template-columns: minmax(0, 1fr); }
+.learning-panel .learning-memo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.learning-input { display: grid; gap: 6px; grid-template-columns: 1fr 44px; }
+.learning-input input { width: 100%; grid-column: 1 / -1; }
+.learning-input button:first-of-type, .learning-transport .learning-play {
+  color: white;
+  background: var(--learning-action);
+}
+.learning-input button:first-of-type:hover, .learning-transport .learning-play:hover { background: #4338ca; }
+.learning-canvas { padding: 8px; overscroll-behavior-x: contain; }
+.learning-player { padding: 8px 1px; }
+.learning-player > :not(.learning-transport) { margin-inline: 5px; }
+.learning-transport {
+  display: grid;
+  gap: 1px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 4px;
+}
+.learning-transport button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  border-radius: 8px;
+  background: var(--bg-elevated);
+  font-size: 12px;
+  font-weight: 600;
+}
+.learning-transport button:hover:not(:disabled, .learning-play) { background: var(--bg-hover); }
+.learning-transport button:disabled { opacity: .4; }
+.learning-play span { display: none; }
+.learning-panel .learning-player input[type=range] {
+  accent-color: var(--learning-focus);
+  margin: 0;
+  touch-action: pan-y;
+}
+html.light .learning-player input[type=range] { accent-color: var(--learning-action); }
+
+/* 헤더, 표, 입력과 재생의 줄바꿈은 각 구역에 필요한 폭에 맞춘다. */
+@container learning (min-width: 305px) {
+  .learning-transport { grid-template-columns: 1fr 1fr 2fr 1fr 1fr; gap: 4px; }
+  .learning-play span { display: inline; white-space: nowrap; }
+}
+@container learning (min-width: 340px) {
+  .learning-header .learning-book { display: block; margin-inline: 6px; }
+  .learning-body { padding: 12px; }
+  .learning-player { padding: 10px; }
+  .learning-canvas { padding: 12px; }
+  .learning-input { grid-template-columns: minmax(0, 1fr) auto 44px; }
+  .learning-input input { grid-column: auto; }
+  .learning-samples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .learning-panel .learning-memo { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+@container learning (min-width: 440px) {
+  .learning-header .learning-badge { display: inline; }
+  .learning-complexity { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container learning (min-width: 580px) {
+  .learning-player {
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) minmax(0, 1fr);
+    gap: 4px 12px;
+  }
+  .learning-player p { grid-column: 1 / -1; }
+}
+
+/* 밝은 배경의 강조 글자와 도식 레이블만 바꾼다. 색이 채워진 노드의 글자는 유지한다. */
+html.light .learning-panel :is(.text-amber-200,.text-amber-300,.text-amber-400) { color: #854d0e; }
+html.light .learning-panel :is(.text-sky-300,.text-sky-400,.text-sky-500) { color: #075985; }
+html.light .learning-panel .text-emerald-400 { color: #065f46; }
+html.light .learning-panel :is(.text-indigo-300,.text-indigo-400) { color: #3730a3; }
+html.light .learning-panel .text-purple-400 { color: #6b21a8; }
+html.light .learning-panel .text-rose-300 { color: #9f1239; }
+html.light .learning-panel :is(.fill-amber-400, .fill-amber-300:not(.text-lg)) { fill: #854d0e; }
+html.light .learning-panel :is(.fill-sky-400,.fill-sky-300) { fill: #075985; }
+html.light .learning-panel .fill-emerald-400 { fill: #065f46; }
+
+.learning-progress button:disabled { opacity: .5; }
+.learning-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: 100%;
+  padding: 6px 10px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.learning-check[aria-pressed=true] { color: var(--learning-focus); }
+.learning-check:hover { background: var(--bg-elevated); }
+.learning-tick {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+}
+.learning-check[aria-pressed=true] .learning-tick {
+  background: var(--learning-action);
+  color: white;
+  border-color: var(--learning-action);
+}

@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import { useEffect, useState } from 'react';
 
 export function isStandaloneMode(): boolean {
@@ -28,7 +29,7 @@ export function syncThemeColor(theme: 'dark' | 'light'): void {
 }
 
 export async function registerServiceWorker(): Promise<void> {
-  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+  if (import.meta.env.DEV || typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
   try {
     const swUrl = new URL('./sw.js', window.location.href).href;
     const reg = await navigator.serviceWorker.register(swUrl, { scope: './', updateViaCache: 'none' });
@@ -43,24 +44,33 @@ export async function registerServiceWorker(): Promise<void> {
   }
 }
 
-/**
- * 홈 화면 웹앱을 삭제하지 않고 화면(UI) 캐시만 비운 뒤 최신 버전으로 즉시 새로고침합니다.
- * 사용자 코드(IndexedDB/localStorage)와 오프라인 엔진 캐시(Python/C)는 그대로 보존됩니다.
- */
+// 설치 실패 시 사용 중인 앱과 캐시를 그대로 둔다.
+export async function updateAppShell(reg: ServiceWorkerRegistration): Promise<void> {
+  if (!reg.waiting && !reg.installing) await reg.update();
+  const next = reg.waiting || reg.installing;
+  if (!next) return;
+  await new Promise<void>((resolve, reject) => {
+    const finish = (ok: boolean) => {
+      window.clearTimeout(timer);
+      next.removeEventListener('statechange', check);
+      if (ok) resolve();
+      else reject(new Error('새 버전 설치를 확인하지 못했습니다.'));
+    };
+    const check = () => {
+      if (next.state === 'installed') next.postMessage({ type: 'SKIP_WAITING' });
+      if (next.state === 'activated') finish(true);
+      if (next.state === 'redundant') finish(false);
+    };
+    const timer = window.setTimeout(() => finish(false), 120000);
+    next.addEventListener('statechange', check);
+    check();
+  });
+}
+
 export async function forceRefreshAppShell(): Promise<void> {
-  if ('caches' in window) {
-    const keys = await caches.keys();
-    await Promise.all(
-      keys
-        .filter((k) => k.startsWith('code-studio-app-'))
-        .map((k) => caches.delete(k))
-    );
-  }
   if ('serviceWorker' in navigator) {
     const reg = await navigator.serviceWorker.getRegistration();
-    if (reg) {
-      await reg.update().catch(() => {});
-    }
+    if (reg) await updateAppShell(reg);
   }
   window.location.reload();
 }

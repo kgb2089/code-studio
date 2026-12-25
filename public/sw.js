@@ -1,162 +1,130 @@
-// Code Studio Service Worker (iPadOS Safari 오프라인 PWA 최적화)
-const APP_CACHE = 'code-studio-app-v1';
-const PYTHON_CACHE = 'code-studio-engine-python-v1';
-const C_CACHE = 'code-studio-engine-c-v1';
+// npm run build의 마지막 단계에서 이 파일 앞에 BUILD 목록을 넣는다.
+const scope = self.registration.scope;
+const suffix = ':' + new URL(scope).pathname;
+const absolute = path => new URL(path, scope).href;
+const app = 'code-studio-app-' + BUILD.revision + suffix;
+const engines = Object.values(BUILD.engines);
+const shell = new Map(BUILD.files.map(f => [absolute(f.path), f]));
+const resources = new Map();
+for (const engine of engines) {
+  for (const f of engine.files) resources.set(absolute(f.path), { file: f, key: engine.cacheName + suffix });
+}
+const marker = 'X-Code-Studio-SHA256';
 
-const ALLOWED_CACHES = new Set([APP_CACHE, PYTHON_CACHE, C_CACHE]);
+async function verify(file, response) {
+  if (response?.status !== 200) throw Error('파일을 받을 수 없습니다 · ' + file.path);
+  const bytes = await response.arrayBuffer();
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  const hex = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join('');
+  if (hex !== file.sha256) throw Error('파일 검증 실패 · ' + file.path);
+  // 리디렉션 이력과 압축 전송 헤더를 남기지 않는다.
+  const headers = new Headers({ [marker]: hex, 'Content-Length': String(bytes.byteLength) });
+  const mime = file.path.endsWith('.wasm') ? 'application/wasm'
+    : /\.m?js$/.test(file.path) ? 'application/javascript'
+    : file.path.endsWith('.html') ? 'text/html; charset=utf-8'
+    : file.path.endsWith('.css') ? 'text/css'
+    : response.headers.get('Content-Type') || 'application/octet-stream';
+  headers.set('Content-Type', mime);
+  return new Response(bytes, { headers });
+}
 
-const APP_SHELL_URLS = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icons/icon.svg',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/apple-touch-icon.png',
-  './engines/manifest.json',
-];
-
-/**
- * Safari 오프라인 버그 방지:
- * redirected=true 인 Response를 Cache API에 저장하면 오프라인 로드 시 TypeError가 발생할 수 있으므로
- * 깨끗한 Response로 복제하고 WASM MIME 타입을 보장합니다.
- */
-async function sanitizeResponse(requestUrl, response) {
-  const headers = new Headers(response.headers);
-  if (requestUrl.endsWith('.wasm')) {
-    headers.set('Content-Type', 'application/wasm');
-  } else if (requestUrl.endsWith('.mjs') || requestUrl.endsWith('.js')) {
-    headers.set('Content-Type', 'application/javascript; charset=utf-8');
-  }
-  if (!response.redirected && !requestUrl.endsWith('.wasm')) {
+async function obtain(key, file, required = false, previous) {
+  const url = absolute(file.path);
+  const cache = await caches.open(key).catch(() => null);
+  const hit = await cache?.match(url).catch(() => null);
+  if (hit?.headers.get(marker) === file.sha256) return hit;
+  const reused = previous && await verify(file, previous).catch(() => null);
+  const response = reused || await verify(file, await fetch(url, { cache: 'no-store' }));
+  if (!cache) {
+    if (required) throw Error('오프라인 캐시를 열 수 없습니다.');
     return response;
   }
-  const buf = await response.arrayBuffer();
-  return new Response(buf, {
-    status: response.status,
-    statusText: response.statusText,
-    headers,
-  });
+  try {
+    await cache.put(url, response.clone());
+  } catch (error) {
+    if (required) throw error;
+    // 저장 공간이 부족해도 검증한 온라인 응답은 사용할 수 있다.
+  }
+  return response;
 }
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(APP_CACHE).then(async (cache) => {
-      for (const url of APP_SHELL_URLS) {
-        try {
-          const resp = await fetch(url, { cache: 'no-cache' });
-          if (resp.ok) {
-            const clean = await sanitizeResponse(url, resp);
-            await cache.put(url, clean);
-          }
-        } catch {
-          // 개발 환경 등 일부 파일 누락 시 무시
-        }
+// 이전에 설치한 엔진만 이전한다. 같은 크기의 다른 파일도 반드시 다시 검증한다.
+async function migrate(lang, info, keys) {
+  const key = info.cacheName + suffix;
+  const prefix = 'code-studio-engine-' + lang + '-';
+  const sources = keys.filter(k => k === prefix + 'v1' ||
+    (k.startsWith(prefix) && k.endsWith(suffix) && k !== key));
+  for (const name of sources) {
+    const old = await caches.open(name);
+    const entries = (await old.keys()).filter(req => req.url.startsWith(absolute('engines/')));
+    if (!entries.length) continue;
+    const byName = new Map(entries.map(req => [new URL(req.url).pathname.split('/').pop(), req]));
+    // 이전 설치가 일부 파일만 받은 상태라면 대용량 엔진 전체를 임의로 내려받지 않는다.
+    const complete = info.files.every(file => byName.has(file.path.split('/').pop()));
+    for (const file of info.files) {
+      const req = byName.get(file.path.split('/').pop());
+      if (!complete && !req) continue;
+      const previous = req && await old.match(req);
+      if (complete) await obtain(key, file, true, previous);
+      else {
+        const valid = await verify(file, previous).catch(() => null);
+        if (valid) await (await caches.open(key)).put(absolute(file.path), valid);
       }
-    })
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key.startsWith('code-studio-') && !ALLOWED_CACHES.has(key))
-          .map((key) => caches.delete(key))
-      )
-    )
-  );
-  self.clients.claim();
-});
-
-function getTargetCache(pathname) {
-  if (pathname.includes('/engines/pyodide/')) return PYTHON_CACHE;
-  if (pathname.includes('/engines/clang/')) return C_CACHE;
-  return APP_CACHE;
+    }
+    return;
+  }
 }
 
-self.addEventListener('fetch', (event) => {
+async function install() {
+  const keys = await caches.keys();
+  for (const file of BUILD.files) await obtain(app, file, true);
+  for (const [lang, info] of Object.entries(BUILD.engines)) await migrate(lang, info, keys);
+  // 기존 v1 앱은 대기 워커에 전환 메시지를 보낼 수 없다.
+  if (keys.some(k => /^code-studio-(app|engine-(python|c))-v1$/.test(k)) &&
+      !keys.some(k => k.startsWith('code-studio-app-') && k.endsWith(suffix) && k !== app)) {
+    await self.skipWaiting();
+  }
+}
+
+async function activate() {
+  const allowed = new Set([app, ...engines.map(e => e.cacheName + suffix)]);
+  await self.clients.claim();
+  for (const key of await caches.keys()) {
+    if (allowed.has(key)) continue;
+    if (/^code-studio-(app|engine-(python|c))-[a-f0-9]{24}:/.test(key) &&
+        key.slice(key.indexOf(':')) === suffix) {
+      await caches.delete(key);
+    } else if (/^code-studio-(app|engine-(python|c))-v1$/.test(key)) {
+      // v1 캐시는 같은 출처의 다른 경로와 공유할 수 있다.
+      const legacy = await caches.open(key);
+      for (const req of await legacy.keys()) {
+        if (req.url.startsWith(scope)) await legacy.delete(req);
+      }
+      if (!(await legacy.keys()).length) await caches.delete(key);
+    }
+  }
+}
+
+self.addEventListener('install', event => event.waitUntil(install()));
+self.addEventListener('activate', event => event.waitUntil(activate()));
+self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET') return;
-
+  if (req.method !== 'GET' || !req.url.startsWith(scope)) return;
   const url = new URL(req.url);
-  // 동일 출처 요청만 처리 (외부 서버 전송 및 CDN 차단 원칙)
-  if (url.origin !== self.location.origin) return;
-
-  // 1. 실행 엔진 파일 (/engines/pyodide/*, /engines/clang/*) -> Cache First (오프라인 최우선)
-  if (url.pathname.includes('/engines/pyodide/') || url.pathname.includes('/engines/clang/')) {
-    const cacheName = getTargetCache(url.pathname);
-    event.respondWith(
-      caches.open(cacheName).then(async (cache) => {
-        const cached = await cache.match(req, { ignoreSearch: true });
-        if (cached) return cached;
-        const networkResp = await fetch(req);
-        if (networkResp && networkResp.ok) {
-          const clean = await sanitizeResponse(url.pathname, networkResp.clone());
-          await cache.put(req, clean);
-        }
-        return networkResp;
-      })
-    );
+  const manual = url.searchParams.has('install');
+  url.search = '';
+  const asset = resources.get(url.href);
+  if (asset) {
+    if (manual) return;
+    event.respondWith(obtain(asset.key, asset.file));
     return;
   }
-
-  // 2. HTML 내비게이션 요청 -> Network First (no-cache로 GitHub Pages 10분 HTTP 캐시 우회)
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req, { cache: 'no-cache' })
-        .then(async (networkResp) => {
-          if (networkResp && networkResp.ok) {
-            const cache = await caches.open(APP_CACHE);
-            const clean = await sanitizeResponse(url.pathname, networkResp.clone());
-            await cache.put('./index.html', clean);
-          }
-          return networkResp;
-        })
-        .catch(async () => {
-          const cache = await caches.open(APP_CACHE);
-          return (
-            (await cache.match('./index.html')) ||
-            (await cache.match('./')) ||
-            new Response('오프라인 상태입니다. 앱을 다시 열어주세요.', {
-              status: 503,
-              headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-            })
-          );
-        })
-    );
-    return;
-  }
-
-  // 3. 정적 번들 자산 (JS/CSS/아이콘/매니페스트) -> Cache First with Background Update
-  event.respondWith(
-    caches.open(APP_CACHE).then(async (cache) => {
-      const cached = await cache.match(req);
-      const networkPromise = fetch(req)
-        .then(async (networkResp) => {
-          if (networkResp && networkResp.ok) {
-            const clean = await sanitizeResponse(url.pathname, networkResp.clone());
-            await cache.put(req, clean);
-          }
-          return networkResp;
-        })
-        .catch(() => null);
-
-      if (cached) {
-        event.waitUntil(networkPromise);
-        return cached;
-      }
-      const fresh = await networkPromise;
-      if (fresh) return fresh;
-      return new Response('오프라인 캐시에 리소스가 없습니다.', { status: 503 });
-    })
-  );
+  const file = shell.get(req.mode === 'navigate' ? absolute('index.html') : url.href);
+  if (file) event.respondWith(obtain(app, file));
 });
-
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
+self.addEventListener('message', event => {
+  if (event.data?.type === 'CHECK_ENGINE') {
+    event.ports[0]?.postMessage(engines.some(e => e.cacheName + suffix === event.data.key));
   }
+  if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });

@@ -1,3 +1,6 @@
+import { defaultGraph } from './graphComparison';
+import { bagCode, defaultKnapsack, parseBag } from './knapsack';
+import { recursionCode, recursionHint } from './recursion';
 import type { LearningTopic } from '../types/learning';
 
 export const ALGORITHM_TOPICS: LearningTopic[] = [
@@ -131,7 +134,7 @@ int main(void) {
     complexity: { best: 'O(n) (조기 종료 시)', average: 'O(n²)', worst: 'O(n²)', space: 'O(1)' },
     defaultInput: '38, 19, 45, 12, 27, 8, 33',
     inputLabel: '정렬할 정수 배열',
-    inputHint: '쉼표로 구분된 숫자 (최대 15개 권장)',
+    inputHint: '쉼표 또는 공백으로 구분한 정수 1~12개',
     pythonCode: `def bubble_sort(arr):
     n = len(arr)
     for i in range(n - 1):
@@ -522,41 +525,17 @@ int main(void) {
     englishTitle: 'Recursion',
     summary: '함수가 자기 자신을 더 작은 부분 문제로 호출하여 문제를 해결하는 프로그래밍 기법',
     concept: [
-      '모든 재귀 함수는 반드시 종료 조건(Base Case)과 문제 크기를 줄이는 재귀 호출(Recursive Step)을 가져야 합니다.',
-      '각 호출은 시스템 호출 스택(Call Stack)에 프레임을 쌓고, 종료 조건에 도달하면 역순으로 반환(Unwinding)됩니다.',
-      '트리 순회, 분할 정복, DFS, 백트래킹의 핵심 기초입니다.',
+      '기저 조건 n ≤ 1에서 팩토리얼은 1, 피보나치는 n을 반환합니다. n = 0에서 두 결과를 비교해 보세요.',
+      '호출할 때마다 별도의 공간에 n과 지역 변수를 보관합니다. 호출 번호가 같아야 같은 공간입니다.',
+      'fib(4)에서 fib(2)는 몇 번 호출될까요? left를 저장한 상태에서 오른쪽 가지로 내려가는 순간을 찾아보세요.',
     ],
     visualKind: 'recursion',
-    complexity: { best: 'O(n) (팩토리얼)', average: 'O(n) / O(2^n) (단순 피보나치)', worst: 'O(2^n)', space: 'O(n) (호출 스택)' },
+    complexity: { average: 'O(n) 팩토리얼', worst: 'O(2ⁿ) 단순 피보나치 상한', space: 'O(n) 호출 스택' },
     defaultInput: '5',
-    inputLabel: '팩토리얼 n 값 (1~7)',
-    inputHint: '1에서 7 사이의 정수 입력',
-    pythonCode: `def factorial(n):
-    print(f"호출: factorial({n})")
-    if n <= 1:
-        print(f"종료 조건 도달: factorial({n}) = 1")
-        return 1
-    res = n * factorial(n - 1)
-    print(f"반환: factorial({n}) = {res}")
-    return res
-
-print("최종 결과:", factorial(5))
-`,
-    cCode: `#include <stdio.h>
-
-int factorial(int n) {
-    printf("호출: factorial(%d)\\n", n);
-    if (n <= 1) return 1;
-    int res = n * factorial(n - 1);
-    printf("반환: factorial(%d) = %d\\n", n, res);
-    return res;
-}
-
-int main(void) {
-    printf("최종 결과: %d\\n", factorial(5));
-    return 0;
-}
-`,
+    inputLabel: '팩토리얼 또는 피보나치 · 0~7',
+    inputHint: recursionHint,
+    pythonCode: recursionCode('5', 'python'),
+    cCode: recursionCode('5', 'c'),
     practice: {
       title: '재귀로 거듭제곱 a^b 계산하기',
       difficulty: '기초',
@@ -581,7 +560,7 @@ int main(void) {
     ],
     visualKind: 'graph',
     complexity: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)', space: 'O(V)' },
-    defaultInput: '0-1, 0-2, 1-3, 1-4, 2-5, 4-5 | start 0',
+    defaultInput: defaultGraph,
     inputLabel: '간선 목록 | 시작 정점',
     inputHint: '예: 0-1, 0-2, 1-3, 1-4, 2-5 | start 0',
     pythonCode: `graph = {0: [1, 2], 1: [0, 3, 4], 2: [0, 5], 3: [1], 4: [1, 5], 5: [2, 4]}
@@ -645,7 +624,7 @@ int main(void) {
     ],
     visualKind: 'graph',
     complexity: { best: 'O(V + E)', average: 'O(V + E)', worst: 'O(V + E)', space: 'O(V)' },
-    defaultInput: '0-1, 0-2, 1-3, 1-4, 2-5, 4-5 | start 0',
+    defaultInput: defaultGraph,
     inputLabel: '간선 목록 | 시작 정점',
     inputHint: '예: 0-1, 0-2, 1-3, 1-4, 2-5 | start 0',
     pythonCode: `from collections import deque
@@ -670,14 +649,13 @@ print("최단 거리:", dist)
 
 #define V 6
 int adj[V][V];
-int dist[V];
 
 int main(void) {
     int edges[][2] = {{0,1},{0,2},{1,3},{1,4},{2,5},{4,5}};
     for (int i = 0; i < 6; i++) adj[edges[i][0]][edges[i][1]] = adj[edges[i][1]][edges[i][0]] = 1;
-    for (int i = 0; i < V; i++) dist[i] = -1;
+    int dist[V] = {-1, -1, -1, -1, -1, -1};
 
-    int q[V], head = 0, tail = 0;
+    int q[V] = {0}, head = 0, tail = 0;
     dist[0] = 0;
     q[tail++] = 0;
 
@@ -737,11 +715,13 @@ INF = 10**9
 dist = {u: INF for u in graph}
 dist[0] = 0
 pq = [(0, 0)]
+order = []  # 최단 거리가 확정된 순서
 
 while pq:
     d, u = heapq.heappop(pq)
     if d > dist[u]:
         continue
+    order.append(u)
     for v, w in graph[u]:
         if d + w < dist[v]:
             dist[v] = d + w
@@ -755,16 +735,16 @@ print("0번 정점으로부터 최단 거리:", dist)
 #define INF 1000000
 
 int main(void) {
-    int w[V][V];
-    for (int i = 0; i < V; i++)
-        for (int j = 0; j < V; j++) w[i][j] = (i == j) ? 0 : INF;
-
-    w[0][1] = 4; w[0][2] = 1; w[2][1] = 2;
-    w[1][3] = 1; w[2][3] = 5; w[3][4] = 3;
-
-    int dist[V], used[V] = {0};
-    for (int i = 0; i < V; i++) dist[i] = INF;
-    dist[0] = 0;
+    // w[u][v]는 u에서 v로 가는 비용이며 INF는 간선이 없다는 뜻입니다.
+    int w[V][V] = {
+        {  0,   4,   1, INF, INF},
+        {INF,   0, INF,   1, INF},
+        {INF,   2,   0,   5, INF},
+        {INF, INF, INF,   0,   3},
+        {INF, INF, INF, INF,   0}
+    };
+    int dist[V] = {0, INF, INF, INF, INF};
+    int used[V] = {0};
 
     for (int step = 0; step < V; step++) {
         int u = -1;
@@ -807,49 +787,11 @@ int main(void) {
     ],
     visualKind: 'dp-table',
     complexity: { best: 'O(n·W)', average: 'O(n·W)', worst: 'O(n·W)', space: 'O(n·W)' },
-    defaultInput: 'cap 7 | 2:3, 3:4, 4:5, 5:8',
+    defaultInput: defaultKnapsack,
     inputLabel: '배낭 용량 | 물건 목록 (무게:가치)',
     inputHint: '예: cap 7 | 2:3, 3:4, 4:5, 5:8',
-    pythonCode: `# 0/1 배낭 문제 (Bottom-Up DP)
-cap = 7
-items = [(2, 3), (3, 4), (4, 5), (5, 8)]  # (무게, 가치)
-n = len(items)
-dp = [[0] * (cap + 1) for _ in range(n + 1)]
-
-for i in range(1, n + 1):
-    w, v = items[i - 1]
-    for c in range(cap + 1):
-        dp[i][c] = dp[i - 1][c]
-        if c >= w:
-            dp[i][c] = max(dp[i][c], dp[i - 1][c - w] + v)
-
-print("최대 가치:", dp[n][cap])
-for row in dp:
-    print(row)
-`,
-    cCode: `#include <stdio.h>
-
-int max2(int a, int b) { return a > b ? a : b; }
-
-int main(void) {
-    int cap = 7, n = 4;
-    int wt[] = {2, 3, 4, 5};
-    int val[] = {3, 4, 5, 8};
-    int dp[5][8] = {0};
-
-    for (int i = 1; i <= n; i++) {
-        for (int c = 0; c <= cap; c++) {
-            dp[i][c] = dp[i - 1][c];
-            if (c >= wt[i - 1]) {
-                dp[i][c] = max2(dp[i][c], dp[i - 1][c - wt[i - 1]] + val[i - 1]);
-            }
-        }
-    }
-
-    printf("최대 가치: %d\\n", dp[n][cap]);
-    return 0;
-}
-`,
+    pythonCode: bagCode(parseBag(defaultKnapsack)!, 'python'),
+    cCode: bagCode(parseBag(defaultKnapsack)!, 'c'),
     practice: {
       title: '계단 오르기 경우의 수',
       difficulty: '기초',

@@ -1,26 +1,56 @@
+import { ProblemBank } from './ProblemBank';
+import { ReviewNotebook } from './ReviewNotebook';
+import { localDay, logCompletion, type DailyLog } from '../learning/daily';
+import { ReviewContext, type SetDailyLog, type SetNotebook } from './useNotebook';
+import { emptyNotebook, maxNotes, type Notebook } from '../learning/review';
+import { LearningDashboard } from './LearningDashboard';
+import { CompletionButton, LearningProgressBar } from './LearningProgressBar';
+import { emptyProgress, maxProgressInput, progressLabel, recordProgress, resetProgress,
+  type Activity, type LearningProgress, type Position } from '../learning/progress';
+import type { Dispatch, SetStateAction } from 'react';
+import { LearningPlayback } from './LearningPlayback';
+import './learningPanel.css';
+import { GraphComparisonLab } from './GraphComparisonLab';
+import { graphInput, isTraversal, traverse, type Traversal } from '../learning/graphComparison';
+import { SortComparisonLab } from './SortComparisonLab';
+import { sortInput, type OutputRunner } from '../learning/sortComparison';
+import { KnapsackSpaceLab } from './KnapsackSpaceLab';
+import { KnapsackLab } from './KnapsackLab';
+import { bagCode, parseBag, type BagState } from '../learning/knapsack';
+import { FibComparisonLab } from './FibComparisonLab';
+import { RecursionPrediction } from './RecursionPrediction';
+import type { PracticeRunner } from '../learning/prediction';
+import { MemoryLab } from './MemoryLab';
+import { recursionInput, recursionCode, recursionHint, type DemoFrame } from '../learning/recursion';
+import { TreeDiagram } from './TreeDiagram';
 import {
   BookOpen,
-  ChevronLeft,
-  ChevronRight,
   Code2,
   Copy,
   HelpCircle,
   Lightbulb,
   Maximize2,
   Minimize2,
-  Pause,
-  Play,
   RotateCcw,
-  SkipBack,
-  SkipForward,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ALL_LEARNING_TOPICS, generateLearningSteps, getLearningTopicById } from '../learning';
 import type { Language } from '../types/ide';
 import type { AlgoStep, LearningTopic } from '../types/learning';
 
 interface LearningPanelProps {
+  runPractice: PracticeRunner;
+  runPracticeOutput?: OutputRunner;
+  busy: boolean;
   topicId: string;
+  dailyLog?: DailyLog;
+  setDailyLog?: SetDailyLog;
+  notebook?: Notebook;
+  setNotebook?: SetNotebook;
+  stopPractice?: () => void;
+  progress?: LearningProgress;
+  setProgress?: Dispatch<SetStateAction<LearningProgress>>;
+  existingNames?: string[];
   isFullscreen: boolean;
   onSelectTopic: (topicId: string) => void;
   onCopyToEditor: (
@@ -33,10 +63,30 @@ interface LearningPanelProps {
   onToggleFullscreen: () => void;
 }
 
+function LearningEnds({step}: {step: AlgoStep}) {
+  const {items, buf, count, front, rear, top, back, removed} = step.state;
+  if (typeof count !== 'number' || (!Array.isArray(buf) && !Array.isArray(items))) return null;
+  const ring = Array.isArray(buf);
+  const order = ring ? Array.from({length: count}, (_,i) => buf[(Number(front)+i)%buf.length]) : [];
+  return (
+    <div aria-label="사용 구간과 꺼낸 순서" className="px-3 pt-2 space-y-1 text-[11px] text-[var(--text-primary)]">
+      <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono font-semibold">
+        <span>{count === 0 ? '비어 있음' : ring && count === buf.length ? '가득 참' : `사용 중 ${count}개`}</span>
+        {typeof top === 'number' && <span>top = {top}</span>}
+        {typeof front === 'number' && <span>front = {front}</span>}
+        {typeof rear === 'number' && <span>rear = {rear} (다음 삽입)</span>}
+        {typeof back === 'number' && count > 0 && <span>back = {back}</span>}
+      </div>
+      {ring && count > 0 && <div>꺼낼 순서　{order.join(' → ')}</div>}
+      {Array.isArray(removed) && <div>꺼낸 순서　{removed.join(' → ') || '없음'}</div>}
+    </div>
+  );
+}
+
 /**
  * 16종 시각화 유형을 모두 지원하는 2D SVG 인터랙티브 캔버스
  */
-function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoStep }) {
+function LearningSvgCanvas({ topic, step, language }: { topic: LearningTopic; step: AlgoStep; language: Language }) {
   const st = step.state || {};
   const highlights = new Set(step.highlights || []);
   const secondary = new Set(step.secondaryHighlights || []);
@@ -47,7 +97,8 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
   if (topic.visualKind === 'bars') {
     const values = (st.values as number[]) || [];
     const maxVal = Math.max(1, ...values.map((v) => Math.abs(v)));
-    const barW = Math.max(24, Math.min(44, Math.floor(420 / Math.max(1, values.length)) - 6));
+    const barW = Math.max(24, Math.min(44, Math.floor(420 / Math.max(1, values.length)) - 6),
+      ...values.map(v=>String(v).length*7+4));
     const gap = 6;
     const width = Math.max(280, values.length * (barW + gap) + 28);
     const height = 190;
@@ -165,9 +216,12 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
   if (topic.visualKind === 'linked-list' || topic.visualKind === 'doubly-linked-list') {
     const nodes = (st.nodes as number[]) || [];
     const doubly = topic.visualKind === 'doubly-linked-list';
+    const empty = language === 'python' ? 'None' : 'NULL';
+    const pending = st.pending as number | undefined;
+    const left = pending === undefined ? 16 : 118;
     const boxW = 68;
     const gap = 34;
-    const width = Math.max(280, nodes.length * (boxW + gap) + 70);
+    const width = Math.max(280, nodes.length * (boxW + gap) + left + 70);
 
     return (
       <svg width={width} height={106} className="block mx-auto">
@@ -179,8 +233,18 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
             <path d="M7,0 L0,3.5 L7,7 Z" fill="#a78bfa" />
           </marker>
         </defs>
+        {pending !== undefined && (
+          <g className="fill-[var(--text-primary)] text-xs" textAnchor="middle">
+            <text x={50} y={18}>새 노드</text>
+            <rect x={16} y={28} width={boxW} height={42} rx={8} fill="#10b98122" stroke="#10b981" />
+            <text x={50} y={54}>{pending}</text>
+            {nodes.length ? <line x1={84} y1={49} x2={114} y2={49} stroke="#38bdf8" strokeWidth={2} markerEnd="url(#ll-arrow)" />
+              : <text x={50} y={88}>next → {empty}</text>}
+          </g>
+        )}
+        {!nodes.length && <text x={left + 6} y={54} className="fill-[var(--text-primary)] text-xs">head → {empty}</text>}
         {nodes.map((val, idx) => {
-          const x = 16 + idx * (boxW + gap);
+          const x = left + idx * (boxW + gap);
           const isHl = highlights.has(idx) || foundIdx === idx;
           return (
             <g key={idx}>
@@ -232,7 +296,7 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
                 </>
               ) : (
                 <text x={x + boxW + 24} y={53} textAnchor="middle" className="fill-[var(--text-muted)] text-[11px] font-mono">
-                  NULL
+                  {empty}
                 </text>
               )}
             </g>
@@ -259,13 +323,14 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
           const isTop = idx === items.length - 1;
           return (
             <g key={idx}>
+              <text x={36} y={y + 19} textAnchor="end" className="fill-[var(--text-secondary)] text-[11px] font-mono">#{(st.ids as number[])[idx]}</text>
               <rect
                 x={54}
                 y={y}
                 width={112}
                 height={30}
                 rx={6}
-                fill={isTop ? 'rgba(56,189,248,0.28)' : 'rgba(148,163,184,0.16)'}
+                fill={highlights.has(idx) ? 'rgba(251,191,36,0.3)' : isTop ? 'rgba(56,189,248,0.28)' : 'rgba(148,163,184,0.16)'}
                 stroke={isTop ? '#38bdf8' : '#64748b'}
                 strokeWidth={isTop ? 2 : 1}
               />
@@ -309,7 +374,7 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
                 )}
                 {isRear && (
                   <text x={x + boxW / 2} y={88} textAnchor="middle" className="fill-sky-400 text-[10px] font-mono font-bold">
-                    {topic.visualKind === 'deque' ? 'BACK' : 'REAR'}
+                    BACK
                   </text>
                 )}
                 <rect
@@ -322,7 +387,8 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
                   stroke={highlights.has(idx) ? '#fbbf24' : '#38bdf8'}
                   strokeWidth={1.5}
                 />
-                <text x={x + boxW / 2} y={52} textAnchor="middle" className="fill-[var(--text-primary)] text-xs font-mono font-bold">
+                <text x={x + boxW / 2} y={39} textAnchor="middle" className="fill-[var(--text-secondary)] text-[10px] font-mono">#{(st.ids as number[])[idx]}</text>
+                <text x={x + boxW / 2} y={58} textAnchor="middle" className="fill-[var(--text-primary)] text-xs font-mono font-bold">
                   {val}
                 </text>
               </g>
@@ -339,10 +405,10 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
     const front = Number(st.front ?? 0);
     const rear = Number(st.rear ?? 0);
     const cap = buf.length || 6;
-    const cx = 135, cy = 100, r = 68;
+    const cx = 135, cy = 116, r = 76;
 
     return (
-      <svg width={270} height={200} className="block mx-auto">
+      <svg width={270} height={224} className="block mx-auto">
         <circle cx={cx} cy={cy} r={r} fill="none" stroke="#334155" strokeWidth="2" strokeDasharray="5 4" />
         {buf.map((val, idx) => {
           const angle = (idx / cap) * Math.PI * 2 - Math.PI / 2;
@@ -356,7 +422,7 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
                 cx={nx}
                 cy={ny}
                 r={21}
-                fill={highlights.has(idx) ? 'rgba(251,191,36,0.28)' : val !== null ? 'rgba(56,189,248,0.22)' : 'rgba(30,41,59,0.9)'}
+                fill={highlights.has(idx) ? 'rgba(251,191,36,0.28)' : val !== null ? 'rgba(56,189,248,0.22)' : 'rgba(100,116,139,0.12)'}
                 stroke={isF && isR ? '#34d399' : isF ? '#34d399' : isR ? '#f43f5e' : '#475569'}
                 strokeWidth={isF || isR ? 2.5 : 1.5}
               />
@@ -427,9 +493,24 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
     );
   }
 
-  // 8. 힙 / 이진 트리 / BST
-  if (topic.visualKind === 'heap' || topic.visualKind === 'tree') {
-    const arr = ((topic.visualKind === 'heap' ? st.heap : st.treeArray) as Array<number | null>) || [];
+  if (topic.visualKind === 'tree') {
+    const arr = st.treeArray as (number|null)[];
+    const nodes = arr.flatMap((v,i)=>v==null ? [] : [{
+      id:i+1, value:String(v), left:arr[2*i+1]!=null?2*i+2:undefined, right:arr[2*i+2]!=null?2*i+3:undefined,
+    }]);
+    if (!nodes.length) return <div className="py-6 text-center text-sm">{st.inputError?'입력을 확인하세요':'빈 트리'}</div>;
+    const visited = st.visited as number[];
+    return <div className="text-[11px] space-y-1">
+      <strong>{String(st.rule)}</strong>
+      <div aria-label="트리 방문 순서">{visited.join(' → ') || '방문 전'}</div>
+      <TreeDiagram nodes={nodes} root={1} active={typeof st.activeIndex==='number'?st.activeIndex+1:undefined}
+        order={(st.order as number[]).map(i=>i+1)} found={foundIdx===undefined?undefined:foundIdx+1}/>
+      <div className="text-[var(--text-secondary)]">#은 배열 칸의 순번 · 원 안은 방문 순서</div>
+    </div>;
+  }
+  // 8. 힙
+  if (topic.visualKind === 'heap') {
+    const arr = (st.heap as Array<number | null>) || [];
     const width = 420;
     const height = 210;
     const getPos = (idx: number) => {
@@ -499,6 +580,7 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
     const weighted = Boolean(st.weighted);
     const activeEdge = st.activeEdge as { u: number; v: number } | undefined;
 
+    const path = st.path as number[] | undefined;
     const cx = 180, cy = 105, r = 74;
     const coords = new Map<number, { x: number; y: number }>();
     nodes.forEach((n, idx) => {
@@ -508,11 +590,14 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
 
     return (
       <div className="space-y-1.5">
-        <svg width={360} height={212} className="block mx-auto">
+        <svg width={360} height={212} viewBox="0 0 360 212" className="block mx-auto max-w-full">
           {edges.map((e, i) => {
             const a = coords.get(e.u);
             const b = coords.get(e.v);
             if (!a || !b) return null;
+            const inPath = path?.some((u, j) => j > 0 && (
+              (u === e.u && path[j - 1] === e.v) || (u === e.v && path[j - 1] === e.u)
+            ));
             const isAct = activeEdge && ((activeEdge.u === e.u && activeEdge.v === e.v) || (!weighted && activeEdge.u === e.v && activeEdge.v === e.u));
             return (
               <g key={i}>
@@ -521,9 +606,10 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
                   y1={a.y}
                   x2={b.x}
                   y2={b.y}
-                  stroke={isAct ? '#fbbf24' : '#475569'}
-                  strokeWidth={isAct ? 3 : 1.8}
+                  stroke={inPath ? '#14b8a6' : isAct ? '#fbbf24' : '#475569'}
+                  strokeWidth={inPath ? 5 : isAct ? 3 : 1.8}
                 />
+                {e.u === e.v && <circle cx={a.x} cy={a.y - 18} r={10} fill="none" stroke="#64748b" strokeWidth={2} />}
                 {weighted && (
                   <text
                     x={(a.x + b.x) / 2}
@@ -556,6 +642,8 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
                   x={p.x}
                   y={p.y + 4}
                   textAnchor="middle"
+                  textLength={String(n).length > 4 ? 32 : undefined}
+                  lengthAdjust="spacingAndGlyphs"
                   className={`${isCur || isVis ? 'fill-slate-950' : 'fill-slate-100'} text-xs font-mono font-bold`}
                 >
                   {n}
@@ -574,6 +662,11 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
             );
           })}
         </svg>
+        {Array.isArray(st.neighbors) && <div className="space-y-1 text-center text-xs text-[var(--text-primary)]">
+          <div>방문 순서 · {[...visited].join(' → ') || '방문 전'}</div>
+          {current != null && <div>{current}의 이웃 · {(st.neighbors as number[]).join(' → ') || '없음'}</div>}
+          {path && <div className="font-bold">목표 {String(st.target)} · {path.length ? path.join(' → ') : st.done ? '도달 불가' : '발견 전'}</div>}
+        </div>}
         {Array.isArray(st.frontier) && (
           <div className="text-center text-[11px] font-mono text-[var(--text-secondary)]">
             {String(st.frontierLabel || '대기열')}: [{(st.frontier as number[]).join(', ')}]
@@ -585,87 +678,29 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
 
   // 10. 재귀 호출 스택 시각화
   if (topic.visualKind === 'recursion') {
-    const frames = (st.frames as Array<{ label: string; status: string; result?: number }>) || [];
+    const frames = (st.frames ?? []) as DemoFrame[];
+    const returned = (st.returned ?? []) as number[];
     return (
-      <div className="flex flex-col-reverse items-center gap-1.5 py-2 min-h-[140px] justify-center">
-        {frames.length === 0 ? (
-          <div className="px-4 py-2 rounded-lg bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-mono text-sm font-bold">
-            최종 반환 결과: {String(st.finalResult ?? '')}
+      <section aria-label="재귀 학습 단계" className="space-y-2 text-xs text-[var(--text-primary)]">
+        <div className="flex justify-between text-[var(--text-secondary)]">
+          <span>학습 모형 · 호출 {String(st.calls ?? 0)}회</span>
+          <span>깊이 {frames.length} · 반환 {returned.length}회</span>
+        </div>
+        {frames.slice().reverse().map((f, i) => (
+          <div key={f.id} className={`rounded-lg border px-3 py-2 flex flex-wrap justify-between gap-1
+            ${i ? 'border-[var(--border-subtle)]' : f.status === 'base' ? 'border-amber-500 bg-amber-500/10'
+              : f.status === 'returning' ? 'border-emerald-500 bg-emerald-500/10' : 'border-sky-500 bg-sky-500/10'}`}>
+            <b className="font-mono">#{f.id} {f.label}</b>
+            {f.left !== undefined && <code>left={f.left}{f.right !== undefined && ` · right=${f.right}`}</code>}
+            <span>{i ? '대기' : f.status === 'base' ? '기저 조건 충족' :
+              f.status === 'returning' ? `반환 → ${f.result}` : '실행 중'}</span>
           </div>
-        ) : (
-          frames.map((f, idx) => (
-            <div
-              key={idx}
-              className={`w-60 px-3 py-1.5 rounded-lg border font-mono text-xs flex items-center justify-between ${
-                f.status === 'returning'
-                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                  : f.status === 'base'
-                    ? 'bg-amber-500/20 border-amber-400 text-amber-200'
-                    : 'bg-sky-500/15 border-sky-400/50 text-[var(--text-primary)]'
-              }`}
-            >
-              <span>{f.label}</span>
-              <span className="text-[11px]">
-                {f.result !== undefined ? `→ ${f.result}` : '대기 중'}
-              </span>
-            </div>
-          ))
-        )}
-      </div>
-    );
-  }
-
-  // 11. 동적 계획법 2D DP 테이블
-  if (topic.visualKind === 'dp-table') {
-    const dp = (st.dp as number[][]) || [];
-    const activeCell = st.activeCell as [number, number] | null;
-    const cap = Number(st.cap ?? 7);
-    return (
-      <div className="overflow-x-auto">
-        <table className="mx-auto border-collapse font-mono text-xs">
-          <thead>
-            <tr>
-              <th className="px-2 py-1 border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[10px]">
-                물건\용량
-              </th>
-              {Array.from({ length: cap + 1 }, (_, c) => (
-                <th
-                  key={c}
-                  className="px-2 py-1 border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[10px]"
-                >
-                  {c}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {dp.map((row, rIdx) => (
-              <tr key={rIdx}>
-                <td className="px-2 py-1 border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[10px] font-bold">
-                  {rIdx === 0 ? '0개' : `#${rIdx}`}
-                </td>
-                {row.map((val, cIdx) => {
-                  const isAct = activeCell && activeCell[0] === rIdx && activeCell[1] === cIdx;
-                  return (
-                    <td
-                      key={cIdx}
-                      className={`px-2.5 py-1 text-center border border-[var(--border-subtle)] ${
-                        isAct
-                          ? 'bg-amber-500/30 text-amber-200 font-bold'
-                          : val > 0
-                            ? 'bg-sky-500/10 text-[var(--text-primary)]'
-                            : 'text-[var(--text-muted)]'
-                      }`}
-                    >
-                      {val}
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+        ))}
+        {st.finalResult !== undefined && <div className="rounded-lg bg-emerald-500/10 p-3 text-center font-bold">
+          최종 반환 결과 {String(st.finalResult)}
+        </div>}
+        {returned.length > 0 && <p className="break-words">반환 순서　{returned.map(id => '#' + id).join(' → ')}</p>}
+      </section>
     );
   }
 
@@ -713,7 +748,9 @@ function LearningSvgCanvas({ topic, step }: { topic: LearningTopic; step: AlgoSt
 }
 
 export function LearningPanel({
-  topicId,
+  runPractice, runPracticeOutput, busy,
+  existingNames = [],
+  dailyLog, setDailyLog, topicId, progress = emptyProgress, setProgress, notebook = emptyNotebook, setNotebook, stopPractice,
   isFullscreen,
   onSelectTopic,
   onCopyToEditor,
@@ -721,30 +758,156 @@ export function LearningPanel({
 }: LearningPanelProps) {
   const topic = getLearningTopicById(topicId) || ALL_LEARNING_TOPICS[0];
 
-  const [inputText, setInputText] = useState(topic.defaultInput);
-  const [appliedInput, setAppliedInput] = useState(topic.defaultInput);
-  const [stepIdx, setStepIdx] = useState(0);
+  const saved = progress.topics[topic.id];
+  const initialInput = saved?.input ?? topic.defaultInput;
+  const [bankOpen, setBankOpen] = useState(false);
+  const openBank = () => { setPlaying(false); setBankOpen(true); };
+  const [notesOpen, setNotesOpen] = useState(false);
+  const openNotes = () => { setPlaying(false); setNotesOpen(true); };
+  const [dashboardOpen, setDashboardOpen] = useState(false);
+  const [destination, setDestination] = useState<{ id: string; section: Activity }>();
+  const fieldId = useId();
+  const sliderRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLDivElement>(null);
+  const practiceRef = useRef<HTMLHeadingElement>(null);
+  const overviewRef = useRef<HTMLHeadingElement>(null);
+  const [inputError, setInputError] = useState(false);
+  const [inputText, setInputText] = useState(initialInput);
+  const [appliedInput, setAppliedInput] = useState(initialInput);
+  const [stepIdx, setStepIdx] = useState(saved?.step ?? 0);
   const [playing, setPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(750);
-  const [codeLang, setCodeLang] = useState<Language>('python');
+  const [codeLang, setCodeLang] = useState<Language>(saved?.language ?? 'python');
   const [showHint, setShowHint] = useState(false);
 
-  // 주제가 바뀌면 입력값과 재생 상태 초기화
+  const keepSort=useRef<string | undefined>(undefined);
+  const [sortOriginal,setSortOriginal]=useState(saved?.original ?? initialInput);
+  const sortValues=useMemo(()=>topic.visualKind==='bars'
+    ? sortInput(appliedInput) ?? sortInput(topic.defaultInput) : undefined,[topic,appliedInput]);
+
+  const [loadedId, setLoadedId] = useState(topic.id);
+  const entered = useRef(!!setProgress && !!progress.lastTopicId && progress.lastTopicId !== topic.id);
+  const pendingStep = useRef(0);
+  const canvas = useRef<HTMLDivElement>(null);
+  const [descending, setDescending] = useState(saved?.descending ?? false);
+  const [goal, setGoal] = useState<number | undefined>(saved?.goal);
+  const graph = useMemo(() => isTraversal(topic.id)
+    ? graphInput(appliedInput) ?? graphInput(topic.defaultInput)! : undefined, [topic, appliedInput]);
+  const target = graph && goal !== undefined && graph.neighbors.has(goal) ? goal : graph?.nodes[graph.nodes.length - 1] ?? 0;
+  const rows = useMemo<[Traversal, Traversal] | undefined>(() => graph && graph.nodes.length <= 12
+    ? [traverse(graph, 'DFS', descending), traverse(graph, 'BFS', descending)] : undefined, [graph, descending]);
+  const selected = rows?.[topic.id === 'algo-dfs' ? 0 : 1];
+
+  // 비교표에서 넘어온 입력과 단계가 저장된 위치보다 우선한다.
   useEffect(() => {
-    setInputText(topic.defaultInput);
-    setAppliedInput(topic.defaultInput);
-    setStepIdx(0);
+    if (loadedId === topic.id) return;
+    // 대시보드에서 고른 주제는 비교 중인 그래프가 아닌 그 주제의 위치를 복구한다.
+    const shared = !destination && (keepSort.current === topic.id || (isTraversal(loadedId) && isTraversal(topic.id)));
+    if (shared) {
+      setInputText(appliedInput);
+    } else {
+      setInputText(initialInput);
+      setAppliedInput(initialInput);
+      setSortOriginal(saved?.original ?? initialInput);
+      setDescending(saved?.descending ?? false);
+      setGoal(saved?.goal);
+      if (saved) setCodeLang(saved.language);
+    }
+    setLoadedId(topic.id);
+    entered.current = true;
+    keepSort.current = undefined;
+    setStepIdx(shared ? pendingStep.current : saved?.step ?? 0);
+    pendingStep.current = 0;
     setPlaying(false);
     setShowHint(false);
-  }, [topic.id, topic.defaultInput]);
+    setInputError(false);
+  }, [topic.id, loadedId]);
 
+  const simulationInput = loadedId === topic.id ? appliedInput : initialInput;
   const steps = useMemo(
-    () => generateLearningSteps(topic.id, appliedInput),
-    [topic.id, appliedInput]
+    () => selected?.steps ?? generateLearningSteps(topic.id, simulationInput),
+    [topic.id, simulationInput, selected]
   );
 
   const safeIdx = Math.max(0, Math.min(steps.length - 1, stepIdx));
-  const currentStep = steps[safeIdx] || steps[0];
+  const longInput = appliedInput.length > maxProgressInput;
+  const position = useMemo<Position>(() => ({
+    input: longInput ? topic.defaultInput : appliedInput,
+    step: longInput ? 0 : safeIdx, language: codeLang,
+    ...(!longInput && graph ? { descending, goal } : {}),
+    ...(!longInput && sortValues && sortOriginal.length <= maxProgressInput ? { original: sortOriginal } : {}),
+  }), [longInput, topic, appliedInput, safeIdx, codeLang, graph, descending, goal, sortValues, sortOriginal]);
+
+  // 전환 직전 주제의 입력을 새 주제에 기록하지 않는다. 재생 중 전체 세션 쓰기는 줄인다.
+  const previous = useRef(position);
+  const clearing = useRef(false);
+  const buffered = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => {
+    const flush = () => { buffered.current?.(); buffered.current = undefined; };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', flush);
+      flush();
+    };
+  }, [topic.id]);
+
+  useEffect(() => {
+    if (!setProgress || loadedId !== topic.id) return;
+    if (clearing.current) {
+      clearing.current = false;
+      previous.current = position;
+      return;
+    }
+    if (!entered.current && previous.current === position && (!buffered.current || playing)) return;
+    previous.current = position;
+    entered.current = false;
+    const now = Date.now();
+    const commit = () => setProgress(old => recordProgress(old, topic.id, position, undefined, now));
+    if (playing && safeIdx % 10 !== 0) buffered.current = commit;
+    else {
+      buffered.current = undefined;
+      commit();
+    }
+  }, [position, loadedId, topic.id, playing, setProgress, safeIdx, progress]);
+
+  function toggleCompletion(activity: Activity) {
+    setPlaying(false);
+    buffered.current = undefined;
+    const now = Date.now();
+    const day = localDay(new Date(now));
+    setDailyLog?.(old => logCompletion(old, day, topic.id, activity, !saved?.completed[activity]));
+    setProgress?.(old => recordProgress(old, topic.id, position, activity, now));
+  }
+
+  function restoreDefaults() {
+    setInputError(false);
+    setInputText(topic.defaultInput);
+    setAppliedInput(topic.defaultInput);
+    setSortOriginal(topic.defaultInput);
+    setGoal(undefined);
+    setDescending(false);
+    setStepIdx(0);
+    setPlaying(false);
+  }
+
+  function clearRecords(all: boolean) {
+    clearing.current = true;
+    buffered.current = undefined;
+    restoreDefaults();
+    setShowHint(false);
+    setCodeLang('python');
+    setProgress?.(old => resetProgress(old, all ? undefined : topic.id));
+  }
+
+  const step = steps[safeIdx] || steps[0];
+  const found = selected?.steps.findIndex(s => s.state.found === target) ?? -1;
+  const currentStep = selected ? {...step, state: {
+    ...step.state, target, done: safeIdx === steps.length - 1,
+    path: found >= 0 && found <= safeIdx ? selected.pathTo(target) : [],
+  }} : step;
 
   useEffect(() => {
     if (!playing) return;
@@ -756,46 +919,126 @@ export function LearningPanel({
     return () => window.clearTimeout(timer);
   }, [playing, safeIdx, steps.length, speedMs]);
 
-  const applyCustomInput = () => {
+  const recursion = topic.visualKind === 'recursion';
+  const activeInput = recursion && recursionInput(appliedInput) ? appliedInput : topic.defaultInput;
+  const appliedRecursion = recursion ? recursionInput(activeInput) : null;
+  const bag = topic.visualKind === 'dp-table' ? currentStep.state as BagState : null;
+  const example = bag ? bagCode(bag, codeLang) : recursion ? recursionCode(activeInput, codeLang)
+    : codeLang === 'python' ? topic.pythonCode : topic.cCode;
+  const applyCustomInput = (value = inputText, reordered=false) => {
     setPlaying(false);
-    setAppliedInput(inputText);
+    if ((graph && !graphInput(value)) || (recursion && !recursionInput(value)) || (bag && !parseBag(value)) || (sortValues && !sortInput(value))) {
+      setInputError(true);
+      return;
+    }
+    setInputError(false);
+    if (graph && value !== appliedInput) setGoal(undefined);
+    if(sortValues && !reordered) setSortOriginal(value);
+    setInputText(value);
+    setAppliedInput(value);
     setStepIdx(0);
   };
 
+  function moveTo(index: number) {
+    setPlaying(false);
+    setStepIdx(Math.max(0, Math.min(steps.length - 1, index)));
+  }
+
+  function jumpTo(section: string) {
+    const destinations: Record<string, HTMLElement | null> = {
+      overview: overviewRef.current, input: inputRef.current, steps: canvas.current, playback: sliderRef.current,
+      code: codeRef.current, practice: practiceRef.current,
+    };
+    const element = destinations[section];
+    if (!element) return;
+    setPlaying(false);
+    element.focus({preventScroll: true});
+    element.scrollIntoView?.({block: section === 'input' || section === 'playback' ? 'center' : 'start'});
+  }
+
+  function openDashboard() {
+    setPlaying(false);
+    setDashboardOpen(true);
+  }
+
+  function goFromDashboard(id: string, section: Activity) {
+    setDashboardOpen(false);
+    setDestination({ id, section });
+    if (id !== topic.id) onSelectTopic(id);
+    else if (setProgress) {
+      const now = Date.now();
+      setProgress(old => recordProgress(old, id, position, undefined, now));
+    }
+  }
+
+  // 주제 전환과 입력 복구가 끝나고 대화상자가 닫힌 뒤 해당 실습에 초점을 둔다.
+  useEffect(() => {
+    if (!destination || destination.id !== topic.id || loadedId !== topic.id) return;
+    jumpTo(destination.section);
+    setDestination(undefined);
+  }, [destination, loadedId, topic.id]);
+
+  const draft = inputText !== appliedInput;
   return (
-    <div className="flex flex-col h-full min-h-0 bg-[var(--bg-panel)]">
+    <ReviewContext.Provider value={{ setNotebook, setDailyLog }}>
+    <div className="learning-panel flex flex-col h-full min-h-0 min-w-0 bg-[var(--bg-panel)]"
+      onKeyDown={event => {
+        if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) {
+          event.stopPropagation();
+        } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+          // 학습 입력이나 예측 답을 다루는 동안 편집기 실행 단축키로 전파하지 않는다.
+          event.preventDefault();
+        }
+      }}>
       {/* 상단 헤더 */}
-      <div className="ide-chrome flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <BookOpen className="w-4 h-4 text-indigo-400 shrink-0" />
+      <div className="learning-header ide-chrome flex items-center gap-1 p-1 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] shrink-0">
+        <div className="flex flex-1 items-center gap-1 min-w-0">
+          <BookOpen className="learning-book w-4 h-4 shrink-0" />
           <select
             aria-label="학습 주제 선택"
             value={topic.id}
             onChange={(e) => onSelectTopic(e.target.value)}
-            className="bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2 py-1 text-xs font-bold max-w-[190px] truncate"
+            className="bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)] rounded-md px-2 py-1 text-xs font-bold min-w-0 flex-1 truncate"
           >
             <optgroup label="자료구조 (13)">
               {ALL_LEARNING_TOPICS.filter((t) => t.category === 'data-structure').map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.title} ({t.englishTitle.split(' ')[0]})
+                  {t.title} ({t.englishTitle.split(' ')[0]}) {progressLabel(progress.topics[t.id])}
                 </option>
               ))}
             </optgroup>
             <optgroup label="알고리즘 (15)">
               {ALL_LEARNING_TOPICS.filter((t) => t.category === 'algorithm').map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.title} ({t.englishTitle.split(' ')[0]})
+                  {t.title} ({t.englishTitle.split(' ')[0]}) {progressLabel(progress.topics[t.id])}
                 </option>
               ))}
             </optgroup>
           </select>
-          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-400/30 shrink-0">
-            학습용 시뮬레이션
-          </span>
+          <span className="learning-badge text-[11px] font-semibold px-2">학습용 시뮬레이션</span>
         </div>
-
+        <select aria-label="학습 구역 이동" className="learning-jump rounded-lg px-1 text-xs font-semibold"
+          value="" onChange={e => {
+            const section = e.target.value;
+            if (section === 'bank') openBank();
+            else if (section === 'dashboard') openDashboard();
+            else if (section === 'notes') openNotes();
+            else jumpTo(section);
+          }}>
+          <option value="" disabled>이동</option>
+          <option value="bank">문제은행</option>
+          {setNotebook && <option value="notes">오답 노트</option>}
+          {setProgress && <option value="dashboard">대시보드</option>}
+          <option value="overview">개념</option>
+          <option value="input">입력</option>
+          <option value="steps">단계 그림</option>
+          <option value="playback">재생 제어</option>
+          <option value="code">예제 코드</option>
+          <option value="practice">연습 문제</option>
+        </select>
         <button
           type="button"
+          aria-label={isFullscreen ? '전체 화면 종료' : '학습 패널 전체 화면'}
           onClick={onToggleFullscreen}
           title={isFullscreen ? '전체 화면 종료' : '학습 패널 전체 화면'}
           className="p-1.5 rounded hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
@@ -804,12 +1047,23 @@ export function LearningPanel({
         </button>
       </div>
 
+      {bankOpen && <ProblemBank close={() => setBankOpen(false)} />}
+      {notesOpen && setNotebook && <ReviewNotebook book={notebook} change={setNotebook}
+        busy={busy} runPractice={runPractice} stopPractice={stopPractice} close={() => setNotesOpen(false)} />}
+      {dashboardOpen && <LearningDashboard dailyLog={dailyLog} setDailyLog={setDailyLog} progress={progress} currentId={topic.id} draft={draft}
+        close={() => setDashboardOpen(false)} go={goFromDashboard} />}
       {/* 본문 스크롤 영역 */}
-      <div className="scroll-pane flex-1 p-3 space-y-3.5">
+      <div className="learning-body scroll-pane flex-1 min-h-0 min-w-0 space-y-3">
+        {setProgress && <LearningProgressBar key={topic.id} title={topic.title} item={saved}
+          hasRecords={!!progress.lastTopicId} longInput={longInput} index={safeIdx} count={steps.length}
+          openNotes={setNotebook ? openNotes : undefined} unsolved={notebook.entries.filter(e => !e.solvedAt).length}
+          full={notebook.entries.length >= maxNotes}
+          jump={jumpTo} openBank={openBank} openDashboard={openDashboard} toggle={toggleCompletion} reset={clearRecords} />}
+        <MemoryLab runPractice={runPractice} busy={busy} names={existingNames} copy={onCopyToEditor} />
         {/* 1. 요약 및 개념 */}
         <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2">
           <div>
-            <h3 className="text-sm font-bold text-[var(--text-primary)] m-0">
+            <h3 ref={overviewRef} tabIndex={-1} className="text-sm font-bold text-[var(--text-primary)] m-0">
               {topic.title}{' '}
               <span className="text-xs font-normal text-[var(--text-muted)]">
                 {topic.englishTitle}
@@ -824,7 +1078,7 @@ export function LearningPanel({
           </ul>
 
           {/* 시간/공간 복잡도 */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1 text-[11px]">
+          <div className="learning-complexity grid gap-1.5 pt-1 text-[11px]">
             {topic.complexity.best && (
               <div className="p-1.5 rounded-md bg-[var(--bg-root)]/70 border border-[var(--border-subtle)]">
                 <div className="text-[10px] text-[var(--text-muted)]">최선 시간</div>
@@ -849,59 +1103,179 @@ export function LearningPanel({
         {/* 2. 사용자 입력 + 단계별 2D 애니메이션 */}
         <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-hidden">
           <div className="p-2.5 border-b border-[var(--border-subtle)] bg-[var(--bg-root)]/40 space-y-1.5">
-            <label className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+            <label htmlFor={fieldId} className="block text-xs font-semibold text-[var(--text-secondary)]">
               {topic.inputLabel}
             </label>
-            <div className="flex items-center gap-1.5">
-              <input
-                type="text"
+            {recursion && <div className="flex flex-wrap items-center gap-2 text-xs">
+              {['4', 'fib 4'].map((value, i) => <button type="button" key={value}
+                className="rounded-md border border-[var(--border-strong)] px-2 py-2 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                onClick={() => applyCustomInput(value)}>{i ? '두 갈래 · fib(4)' : '단일 · 4!'}</button>)}
+              <span>적용된 입력 <code>{activeInput}</code></span>
+            </div>}
+            {graph && <div className="text-xs text-[var(--text-secondary)] break-words">
+              <div>적용한 무방향 그래프 · {appliedInput}</div>
+              {inputError && <div role="alert" className="font-semibold text-[var(--text-primary)]">
+                0-1, 1-2 | start 0처럼 입력하세요. 정점 번호는 0~9,007,199,254,740,991 사이의 정수입니다. 이전 그래프를 유지합니다.
+              </div>}
+            </div>}
+            {sortValues && <div className="text-xs text-[var(--text-secondary)]">
+              정수 1~12개 · 쉼표 또는 공백으로 구분
+              {inputError && <div role="alert" className="font-semibold text-[var(--text-primary)]">
+                −2,147,483,648부터 2,147,483,647까지의 정수를 1~12개 입력하세요. 이전 배열을 유지합니다.
+              </div>}
+            </div>}
+            {bag && <div className="space-y-1 text-xs text-[var(--text-secondary)]">
+              <div className="break-words">적용된 입력 · cap {bag.cap} | {bag.items.map(x=>x.w+':'+x.v).join(', ')}</div>
+              <div>용량 0~10 · 물건 1~6개 · 무게와 가치는 0 이상의 정수</div>
+              {inputError && <div role="alert" className="font-semibold text-[var(--text-primary)]">
+                예시처럼 입력하세요. 물건 하나의 무게와 전체 가치의 합은 각각 2,147,483,647 이하여야 합니다. 이전 입력을 유지합니다.
+              </div>}
+            </div>}
+            {recursion && inputError && <p role="alert" className="text-xs">{recursionHint} 이전 예제를 유지합니다.</p>}
+            <div className="learning-input">
+              <input ref={inputRef} id={fieldId} type="text" autoComplete="off" autoCapitalize="none"
+                spellCheck={false} enterKeyHint="done" aria-invalid={inputError}
+                aria-describedby={fieldId+'-hint'}
+                aria-label={topic.inputLabel}
                 value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && applyCustomInput()}
+                onChange={e => {
+                  setPlaying(false);
+                  setInputText(e.target.value);
+                  setInputError(false);
+                }}
+                onKeyDown={e => {
+                  if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) {
+                    e.stopPropagation();
+                    return;
+                  }
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) applyCustomInput();
+                  } else if (e.key === 'Escape' && !busy && (draft || inputError)) {
+                    e.preventDefault();
+                    setInputText(appliedInput);
+                    setInputError(false);
+                  }
+                }}
                 placeholder={topic.inputHint}
-                className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-mono bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
+                className="min-w-0 flex-1 px-2.5 py-1.5 rounded-lg text-xs font-mono bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
               />
               <button
                 type="button"
-                onClick={applyCustomInput}
+                onClick={() => applyCustomInput()}
                 className="px-3 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-xs shrink-0"
               >
                 적용
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setInputText(topic.defaultInput);
-                  setAppliedInput(topic.defaultInput);
-                  setStepIdx(0);
-                  setPlaying(false);
-                }}
-                title="기본 입력으로 복원"
+                onClick={restoreDefaults}
+                title="기본 입력으로 복원" aria-label="기본 입력으로 복원"
                 className="p-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-secondary)]"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
             </div>
+            <div id={fieldId+'-hint'} className="text-xs text-[var(--text-secondary)]" aria-live="polite">
+              {inputError ? '입력을 수정한 뒤 다시 적용하세요.' : draft
+                ? (busy ? '아직 적용하지 않았습니다. Enter로 적용하세요.' : '아직 적용하지 않았습니다. Enter로 적용하거나 Esc로 되돌리세요.')
+                : sortValues || bag || graph ? 'Enter로 적용할 수 있습니다.' : topic.inputHint}
+            </div>
           </div>
 
+          {graph && (rows && selected ?
+            <details key="graph-comparison" className="border-b border-teal-500/40 bg-teal-500/5 text-xs text-[var(--text-primary)]"
+              onToggle={e => { if (e.currentTarget.open) setPlaying(false); }}>
+              <summary className="cursor-pointer p-3 font-bold">DFS·BFS 그래프 탐색 비교</summary>
+              <GraphComparisonLab graph={graph} rows={rows} target={target} descending={descending} selected={selected}
+                change={(value, reverse) => {
+                  setGoal(value);
+                  setDescending(reverse);
+                  setPlaying(false);
+                  setStepIdx(0);
+                }}
+                select={(id, index) => {
+                  setPlaying(false);
+                  if (id === topic.id) setStepIdx(index);
+                  else {
+                    pendingStep.current = index;
+                    onSelectTopic(id);
+                  }
+                  canvas.current?.scrollIntoView?.({block: 'nearest'});
+                }}
+                lang={codeLang} setLang={setCodeLang} busy={busy} run={runPracticeOutput} copy={onCopyToEditor} />
+            </details> : <p className="p-3 text-xs">DFS·BFS 비교는 시작점을 포함해 정점 12개까지 지원합니다. 아래에서 개별 단계를 볼 수 있습니다.</p>)}
+          {sortValues && <details key="sort-comparison"
+            className="border-b border-sky-500/40 bg-sky-500/5 text-xs text-[var(--text-primary)]"
+            onToggle={e=>{if(e.currentTarget.open) setPlaying(false);}}>
+            <summary className="cursor-pointer p-3 font-bold">여섯 정렬 연산 비교</summary>
+            <SortComparisonLab values={sortValues} original={sortInput(sortOriginal)??sortValues}
+              reorder={a=>applyCustomInput(a.join(', '),true)} topicId={topic.id}
+              select={id=>{
+                setPlaying(false);
+                setStepIdx(0);
+                if(id!==topic.id) {
+                  keepSort.current=id;
+                  onSelectTopic(id);
+                }
+              }}
+              lang={codeLang} setLang={setCodeLang} busy={busy} run={runPracticeOutput} copy={onCopyToEditor} />
+          </details>}
+          {bag && <details
+            className="border-b border-teal-500/40 bg-teal-500/5 text-xs text-[var(--text-primary)]"
+            onToggle={e=>{if(e.currentTarget.open) setPlaying(false);}}>
+            <summary className="cursor-pointer p-3 font-bold">배낭 선택 예측과 저장 공간 최적화</summary>
+            <KnapsackSpaceLab key={codeLang+appliedInput} bag={bag} lang={codeLang} setLang={setCodeLang}
+              runPractice={runPractice} busy={busy} copy={onCopyToEditor} />
+          </details>}
+          {appliedRecursion && <details
+            className="border-b border-sky-500/40 bg-sky-500/5 text-xs text-[var(--text-primary)]"
+            onToggle={e => { if (e.currentTarget.open) setPlaying(false); }}>
+            <summary className="cursor-pointer p-3 font-bold">재귀 호출 예측 연습 · {appliedRecursion.fib ? `fib(${appliedRecursion.n})` : `${appliedRecursion.n}!`}</summary>
+            <div className="space-y-2.5 px-3 pb-3">
+              <div className="flex gap-2">
+                {(['python','c'] as const).map(lang => <button key={lang} type="button"
+                  className="min-h-11 rounded-lg border border-[var(--border-strong)] px-3 font-semibold aria-pressed:border-sky-500 aria-pressed:bg-sky-500/15"
+                  aria-pressed={codeLang === lang} onClick={() => setCodeLang(lang)}>
+                  {lang === 'python' ? 'Python' : 'C17'} 예측
+                </button>)}
+              </div>
+              <RecursionPrediction key={codeLang + (appliedRecursion.fib ? 'fib' : 'fact') + appliedRecursion.n}
+                fib={appliedRecursion.fib} n={appliedRecursion.n}
+                lang={codeLang} code={example} busy={busy} runPractice={runPractice} />
+            </div>
+          </details>}
+          {appliedRecursion && appliedRecursion.fib && (['memo', 'table', 'space', 'predict'] as const).map(mode =>
+            <FibComparisonLab key={mode} mode={mode}
+              n={appliedRecursion.n} lang={codeLang} setLang={setCodeLang} pause={() => setPlaying(false)}
+              runPractice={runPractice} busy={busy} />)}
+          {['stack','queue','deque','circular-queue'].includes(topic.visualKind) &&
+            <LearningEnds step={currentStep} />}
           {/* 2D SVG 캔버스 */}
-          <div className="p-3 overflow-x-auto bg-[var(--bg-root)]/30">
-            <LearningSvgCanvas topic={topic} step={currentStep} />
+          <div ref={canvas} tabIndex={0} role="region" aria-label="학습 단계 그림"
+            className="learning-canvas overflow-x-auto bg-[var(--bg-root)]/30">
+            {bag ? <KnapsackLab key={codeLang+appliedInput} state={bag} index={safeIdx}
+              jump={i=>{ setPlaying(false); setStepIdx(i); }} lang={codeLang} setLang={setCodeLang}
+              code={example} busy={busy} runPractice={runPractice} />
+              : <LearningSvgCanvas topic={topic} step={currentStep} language={codeLang} />}
           </div>
 
           {/* 현재 단계 설명 & 비교/교환 횟수 */}
           <div className="px-3 py-2 border-t border-[var(--border-subtle)] bg-indigo-500/10 space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span className="font-semibold text-indigo-300">
+              <span className="font-semibold text-indigo-300" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
                 단계 {safeIdx + 1} / {steps.length}
               </span>
-              <div className="flex items-center gap-2 font-mono">
+              <div className="flex flex-wrap items-center gap-2 font-mono">
                 {typeof currentStep.comparisons === 'number' && (
                   <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
-                    비교: {currentStep.comparisons}
+                    {sortValues ? `비교 ${currentStep.comparisons}회` : `비교: ${currentStep.comparisons}`}
                   </span>
                 )}
-                {typeof currentStep.swaps === 'number' && (
+                {sortValues ? <>
+                  <span className="font-semibold">교환 {currentStep.swaps??0}회</span>
+                  <span className="font-semibold">이동 {currentStep.moves??0}회</span>
+                </> : typeof currentStep.swaps === 'number' && (
                   <span className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300">
                     교환/이동: {currentStep.swaps}
                   </span>
@@ -911,98 +1285,23 @@ export function LearningPanel({
             <p className="text-xs text-[var(--text-primary)] m-0">{currentStep.description}</p>
           </div>
 
-          {/* 재생 컨트롤 */}
-          <div className="ide-chrome px-3 py-2 border-t border-[var(--border-subtle)] space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPlaying(false);
-                    setStepIdx(0);
-                  }}
-                  className="p-1.5 rounded bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]"
-                >
-                  <SkipBack className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPlaying(false);
-                    setStepIdx((i) => Math.max(0, i - 1));
-                  }}
-                  disabled={safeIdx === 0}
-                  className="p-1.5 rounded bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (safeIdx >= steps.length - 1) setStepIdx(0);
-                    setPlaying((p) => !p);
-                  }}
-                  className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-indigo-500 hover:bg-indigo-400 text-white font-semibold text-xs"
-                >
-                  {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                  <span>{playing ? '일시정지' : '재생'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPlaying(false);
-                    setStepIdx((i) => Math.min(steps.length - 1, i + 1));
-                  }}
-                  disabled={safeIdx >= steps.length - 1}
-                  className="p-1.5 rounded bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPlaying(false);
-                    setStepIdx(steps.length - 1);
-                  }}
-                  className="p-1.5 rounded bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)]"
-                >
-                  <SkipForward className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <select
-                aria-label="애니메이션 속도"
-                value={speedMs}
-                onChange={(e) => setSpeedMs(Number(e.target.value))}
-                className="px-2 py-1 rounded bg-[var(--bg-elevated)] text-xs text-[var(--text-primary)]"
-              >
-                <option value={1400}>0.5x</option>
-                <option value={750}>1.0x</option>
-                <option value={350}>2.0x</option>
-                <option value={150}>4.0x</option>
-              </select>
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={Math.max(0, steps.length - 1)}
-              value={safeIdx}
-              onChange={(e) => {
-                setPlaying(false);
-                setStepIdx(Number(e.target.value));
-              }}
-              className="w-full accent-indigo-400 h-1.5 cursor-pointer"
-            />
-          </div>
+          <LearningPlayback sliderRef={sliderRef} index={safeIdx} count={steps.length} playing={playing} speed={speedMs}
+            setSpeed={setSpeedMs} move={moveTo}
+            toggle={() => {
+              if (safeIdx === steps.length - 1) setStepIdx(0);
+              setPlaying(p => !p);
+            }} />
+          {setProgress && <CompletionButton activity="steps" item={saved} toggle={toggleCompletion} />}
         </div>
 
         {/* 3. Python & C17 예제 코드 + 편집기로 복사 */}
         <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-hidden">
-          <div className="ide-chrome flex items-center justify-between px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-root)]/40 gap-2">
+          <div ref={codeRef} tabIndex={-1} role="group" aria-label="예제 코드"
+            className="ide-chrome flex flex-wrap items-center justify-between px-2 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-root)]/40 gap-2">
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setCodeLang('python')}
+                aria-pressed={codeLang === 'python'} onClick={() => setCodeLang('python')}
                 className={`px-2.5 py-1 rounded text-xs font-semibold ${
                   codeLang === 'python'
                     ? 'bg-sky-500 text-slate-950'
@@ -1013,7 +1312,7 @@ export function LearningPanel({
               </button>
               <button
                 type="button"
-                onClick={() => setCodeLang('c')}
+                aria-pressed={codeLang === 'c'} onClick={() => setCodeLang('c')}
                 className={`px-2.5 py-1 rounded text-xs font-semibold ${
                   codeLang === 'c'
                     ? 'bg-emerald-500 text-slate-950'
@@ -1026,10 +1325,10 @@ export function LearningPanel({
             <button
               type="button"
               onClick={() => {
-                const code = codeLang === 'python' ? topic.pythonCode : topic.cCode;
                 const ext = codeLang === 'python' ? '.py' : '.c';
-                const safeName = `${topic.id.replace(/^(ds|algo)-/, '')}${ext}`;
-                onCopyToEditor(code, codeLang, safeName);
+                const baseName = appliedRecursion?.fib ? 'recursion-fib' : topic.id.replace(/^(ds|algo)-/, '');
+                const safeName = baseName + ext;
+                onCopyToEditor(example, codeLang, safeName);
               }}
               className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-300 font-semibold text-xs"
             >
@@ -1037,12 +1336,15 @@ export function LearningPanel({
               <span>편집기로 복사하여 실행</span>
             </button>
           </div>
+          {graph && <div className="px-3 pt-2 text-xs text-[var(--text-secondary)]">기본 그래프의 작은 번호 우선 예제입니다. 정점이 12개 이하면 위의 비교에서 현재 그래프의 코드를 복사할 수 있습니다.</div>}
+          {sortValues && <div className="px-3 pt-2 text-xs text-[var(--text-secondary)]">기본 입력 예제입니다. 현재 배열 코드는 위의 여섯 정렬 연산 비교에서 복사할 수 있습니다.</div>}
           <pre className="selectable-text p-3 m-0 text-[11px] font-mono overflow-x-auto text-[var(--text-primary)] leading-relaxed">
-            {codeLang === 'python' ? topic.pythonCode : topic.cCode}
+            {example}
           </pre>
           <div className="px-3 py-1.5 border-t border-[var(--border-subtle)] bg-[var(--bg-root)]/30 text-[10px] text-[var(--text-muted)]">
             ℹ 편집기로 복사해 코드를 수정한 뒤 상단 [실행] 또는 [실행 추적]을 누르면, 고정 애니메이션이 아니라 수정된 코드의 실제 실행 결과가 표시됩니다.
           </div>
+          {setProgress && <CompletionButton activity="code" item={saved} toggle={toggleCompletion} />}
         </div>
 
         {/* 4. 연습 문제 */}
@@ -1050,16 +1352,16 @@ export function LearningPanel({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <HelpCircle className="w-4 h-4 text-amber-400" />
-              <span className="text-xs font-bold text-[var(--text-primary)]">
+              <h4 ref={practiceRef} tabIndex={-1} className="m-0 text-xs font-bold text-[var(--text-primary)]">
                 연습 문제: {topic.practice.title}
-              </span>
+              </h4>
             </div>
             <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-semibold">
               {topic.practice.difficulty}
             </span>
           </div>
           <p className="text-xs text-[var(--text-secondary)] m-0">{topic.practice.prompt}</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-[11px]">
+          <div className="learning-samples grid gap-1.5 font-mono text-[11px]">
             <div className="p-2 rounded bg-[var(--bg-root)]/60 border border-[var(--border-subtle)]">
               <div className="text-[10px] text-[var(--text-muted)] font-sans mb-0.5">예시 입력</div>
               <pre className="m-0 whitespace-pre-wrap">{topic.practice.sampleInput}</pre>
@@ -1079,7 +1381,7 @@ export function LearningPanel({
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <button
               type="button"
-              onClick={() => setShowHint((v) => !v)}
+              aria-expanded={showHint} onClick={() => setShowHint((v) => !v)}
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-medium"
             >
               <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
@@ -1104,8 +1406,10 @@ export function LearningPanel({
               <span>{codeLang === 'python' ? 'Python' : 'C17'} 연습 시작하기</span>
             </button>
           </div>
+          {setProgress && <CompletionButton activity="practice" item={saved} toggle={toggleCompletion} />}
         </div>
       </div>
     </div>
+    </ReviewContext.Provider>
   );
 }
