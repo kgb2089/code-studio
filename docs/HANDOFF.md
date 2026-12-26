@@ -1,14 +1,14 @@
 # Code Studio 인수인계
 
-2026-12-25 한국 시간 기준 · 소스 v1.0.0 · 2차 개발 43단계 완료 · 배포 전 검증본
+2026-12-25 한국 시간 기준 · 소스 v1.0.0 · 2차 개발 58단계 완료 · 43단계까지 배포 완료 · 44~58단계는 배포 전
 
-> **이 ZIP이 43단계 기준본이다.** 직전 전달본 CodeStudio-Stage42.zip을 기준으로 작업했다. 공개 커밋과 차이가 있으므로 GitHub의 파일로 덮어쓰지 않는다. 실제 iPad 검증은 보류 중이다.
+> **이 ZIP이 58단계 기준본이다.** 직전 전달본 CodeStudio-Stage57.zip을 기준으로 작업했다. 공개 main은 43단계 커밋 [f33bb12](https://github.com/kgb2089/code-studio/commit/f33bb12bc18cab72aa780eccade6cdb41a8556a5)이다. 44~58단계 변경은 공개 저장소에 없으므로 GitHub의 파일로 덮어쓰지 않는다. 실제 iPad 검증은 보류 중이다.
 
 [전체 문서 24개](../README.md) · [공통 작업 지침](../AGENTS.md) · [Claude Code 지침](../CLAUDE.md) · [할 일](../TODO.md) · [검증 기록](developer/TESTING.md)
 
 ## 1. 새 대화에서 바로 사용할 요청문
 
-> Code Studio 1차 개발 1~37단계와 2차 개발 38~43단계를 완료했어. CodeStudio-Stage43.zip과 GitHub main을 비교해 최신 변경을 보존하고, README.md, AGENTS.md, CLAUDE.md, docs/HANDOFF.md, docs/DEVELOPMENT_LOG.md, TODO.md, ROADMAP.md를 먼저 읽어 줘. 2차 개발은 38~62단계 계획이야. 44단계 Python·C17 풀이 지원을 진행해 줘. 편집 중인 파일과 학습 데이터, 진도, 대시보드, 오답 노트, 복습 추천, 목표와 일별 기록, 문제은행, 백업 v1·v2 호환성을 유지해 줘. 기존 60개 파일 2,317건을 유지하고 새 테스트를 추가해 전체 자동 테스트와 빌드를 검증해 줘. 개발 기록과 인수인계, 로드맵을 갱신하고 전체 소스 ZIP을 제공해 줘. 43단계의 실제 배포 이력은 Actions에서 확인하고 실기기 검증과 구분해 줘.
+> Code Studio 1차 개발 1~37단계와 2차 개발 38~58단계를 완료했어. 43단계까지는 커밋 f33bb12로 GitHub 반영과 배포를 마쳤고 44~58단계는 배포 전이야. CodeStudio-Stage58.zip을 최신 개발본으로 사용하고 README.md, AGENTS.md, CLAUDE.md, docs/HANDOFF.md, docs/DEVELOPMENT_LOG.md, TODO.md, ROADMAP.md를 먼저 읽어 줘. 2차 개발은 38~62단계, 3차 개발은 63~69단계 계획이야. 59단계 여러 C 소스 파일 컴파일과 연결 개발을 진행해 줘. 편집 중인 파일과 풀이 파일, 표준 입력과 내 테스트 케이스, 학습 데이터, 진도, 대시보드, 오답 노트, 복습 추천, 목표와 일별 기록, 문제은행 24문제와 숨겨진 테스트, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 심화 실습, 실행 중 입력, 백업 v1·v2 호환성을 유지해 줘. 기존 86개 파일 3,718건을 유지하고 새 테스트를 추가해 전체 자동 테스트와 빌드를 검증해 줘. 개발 기록과 인수인계, 로드맵을 갱신하고 전체 소스 ZIP을 제공해 줘. GitHub 추가 배포는 별도로 요청할 때 진행해 줘.
 
 새 대화에는 이 문서와 최신 소스 ZIP을 함께 첨부한다. 아래 공개 저장소에는 미배포 변경이 없을 수 있다. ZIP의 경우 압축을 풀어 package.json이 있는 폴더에서 작업한다. GitHub 다운로드 ZIP에는 보통 Git 이력이 없으므로 변경 이력이 필요하면 저장소를 복제한다.
 
@@ -30,7 +30,7 @@
 | 코드 입력과 결과 | src/components/EditorPane.tsx, TopBar.tsx, BottomPanel.tsx | 편집, 실행, 표준 입력, 출력, 오류, 테스트 케이스를 담당한다. 표준 입력은 실행 전에 준비한다. |
 | 실행 제어 | src/engines/useExecution.ts, runtimeController.ts | 언어별 워커를 만들고 작업을 중단하거나 제한 시간을 처리한다. useExecution의 execute가 실행·추적·채점 중복 요청을 막는다. |
 | 오류 위치 | src/engines/projectFiles.ts, src/components/EditorPane.tsx | 실행 프로젝트의 상대 경로와 파일 ID로 위치를 연결한다. |
-| 채점 | src/grading/useGrading.ts, grading.ts | 입력별 실행, 중단 확인, 비교와 집계, 사례 변경 후 결과 지우기를 담당한다. |
+| 채점 | src/grading/useGrading.ts, useSampleGrading.ts, grading.ts | 입력별 실행, 중단 확인, 비교와 집계, 사례 변경 후 결과 지우기를 담당한다. |
 | Python | src/workers/python.worker.ts, src/engines/pythonTracer.ts | Pyodide로 실행한다. sys.settrace로 줄과 호출, 변수 상태를 기록한다. |
 | C17 | src/workers/c.worker.ts, src/engines/cInstrumenter.ts | YoWASP Clang으로 컴파일 후 WASI에서 실행한다. 추적 시 소스에 기록 코드를 넣고 로그를 읽는다. wasm32 환경의 포인터는 4바이트다. |
 | 시각화 | src/components/TraceVisualizer.tsx, src/types/trace.ts | 기록을 바탕으로 변수, 배열, 호출 스택, 포인터 등을 그린다. 복잡한 매크로·함수 포인터·다차원 가변 배열 등은 추적에 한계가 있다. |
@@ -39,7 +39,7 @@
 | 백업 | src/storage/backup.ts, backupState.ts, src/components/RestoreDialog.tsx | 단일 프로젝트 가져오기와 작업 공간 전체 교체가 다르다. 전체 ZIP의 핵심 파일은 code-studio-workspace.json이다. |
 | 오프라인과 업데이트 | src/utils/pwa.ts, public/sw.js, src/engines/engineManager.ts | 앱 화면과 언어별 엔진 캐시를 분리한다. 최신 버전 새로고침은 새 워커가 있으면 활성화를 기다린 뒤 다시 연다. |
 
-기존 설계 문서는 [시스템 설계](developer/ARCHITECTURE.md)와 [설계 결정](developer/DECISIONS.md)으로 옮겼다. README의 저장 설명은 이중 저장 구현에 맞춰 갱신했다. 여러 .c 파일의 자동 링크, 외부 Python 패키지 관리, 실행 중 대화형 입력은 향후 검토 대상이다.
+기존 설계 문서는 [시스템 설계](developer/ARCHITECTURE.md)와 [설계 결정](developer/DECISIONS.md)으로 옮겼다. README의 저장 설명은 이중 저장 구현에 맞춰 갱신했다. 여러 .c 파일의 자동 링크, 외부 Python 패키지 관리는 향후 검토 대상이다.
 
 ## 3. 실제 개발 이력
 
@@ -58,26 +58,26 @@
 
 ## 4. 검증 기준과 한계
 
-43단계 검증 환경은 Linux, Node.js 24.24.0, npm 11.21.3이며 배포 환경은 Node.js 22다. 새 환경에서는 잠금 파일을 유지하고 다음 순서로 재검증한다.
+58단계 검증 환경은 Linux, Node.js 22.24.0, npm 10.9.9다. 배포 환경도 Node.js 22다. 새 환경에서는 잠금 파일을 유지하고 다음 순서로 재검증한다.
 
 ```sh
 npm ci
 npm run build
-NODE_OPTIONS=--no-experimental-webstorage npm test -- --maxWorkers=3 --minWorkers=1 --hookTimeout=60000
+npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000
 node scripts/check-offline.mjs
 npm run preview
 ```
 
-Node.js 24와 26에서는 내장 저장소와 jsdom 충돌을 피하기 위해 위 옵션을 사용했다. 빌드가 엔진 복사와 오프라인 목록 생성을 포함한다. `npm run preview`는 브라우저 확인용이다. [자동 테스트와 재현 절차](developer/TESTING.md)에서 각 단계의 기록을 확인할 수 있다.
+Node.js 24와 26에서는 내장 저장소와 jsdom 충돌을 피하기 위해 테스트 명령 앞에 `NODE_OPTIONS=--no-experimental-webstorage`를 붙인다. 빌드가 엔진 복사와 오프라인 목록 생성을 포함한다. `npm run preview`는 브라우저 확인용이다. [자동 테스트와 재현 절차](developer/TESTING.md)에서 각 단계의 기록을 확인할 수 있다.
 
-| 구분 | 43단계 완료 시점의 근거와 남은 범위 |
+| 구분 | 58단계 완료 시점의 근거와 남은 범위 |
 |---|---|
-| 자동 검증 | 60개 파일 2,317건 통과. TypeScript와 Vite 빌드, 모의 오프라인 응답 31개와 두 언어의 실행·추적 확인 |
+| 자동 검증 | 86개 파일 3,718건 통과. TypeScript와 Vite 빌드, 모의 오프라인 응답 31개와 두 언어의 실행·추적 확인 |
 | 사용한 환경 | Linux 개발 환경, jsdom과 모의 IndexedDB, CodeMirror와 실제 Pyodide·Clang/WASM. 워커 메시지와 다운로드를 모의함 |
 | 미해결·한계 | 다중 창의 같은 파일 편집, 복잡한 C 구문 추적, 기기별 경로·저장 용량 한계. [알려진 문제](developer/KNOWN_ISSUES.md) 참고 |
-| 추가 검증 | 로컬 Chromium의 1024px와 320px 창에서 문제은행 검색·전환, 업데이트 후 데이터 유지와 오프라인 새로고침 확인. 확대, 실기기 입력과 실제 ZIP 다운로드는 추가 확인 필요 |
-| 보류 | iPad Safari·홈 화면 앱의 장시간 사용, 비행기 모드, 업데이트와 저장 유지 검증. GitHub 반영과 배포는 43단계부터 요청됨 |
-| 다음 개발 | 44단계 Python·C17 풀이 지원. 같은 문제를 두 언어로 풀고 입출력 규칙을 확인한다. |
+| 추가 검증 | 로컬 Chromium의 1024px, 390px, 320px 창에서 풀이 시작, 예시와 숨겨진 테스트 채점, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 43단계 빌드에서 업데이트한 뒤 데이터 유지와 오프라인 채점 확인. 확대, 실기기 입력과 실제 ZIP 다운로드는 추가 확인 필요 |
+| 보류 | iPad Safari·홈 화면 앱의 장시간 사용, 비행기 모드, 업데이트와 저장 유지 검증. 44~58단계의 GitHub 반영과 배포는 별도 요청 시 진행 |
+| 다음 개발 | 59단계 여러 C 소스 파일 컴파일과 연결. 헤더와 소스의 경로를 구분하고 링크 오류를 해당 파일로 연결한다. |
 
 ## 5. 3단계 완료 · S1과 S2
 
@@ -107,7 +107,7 @@ Node.js 24와 26에서는 내장 저장소와 jsdom 충돌을 피하기 위해 �
 - 엔진 준비와 실행 제한을 나눴다. 선택한 언어의 캐시가 준비됐으면 한 개만 미리 초기화한다. 전체 전송량이나 기기별 초기화 속도가 개선됐다고 단정하지 않는다.
 - [오프라인 설계](developer/PWA.md)에 따라 이전 엔진을 검증해 옮기고 앱 필수 파일을 함께 설치한다. 실기기 검사는 보류했다.
 
-## 6. 6~43단계 완료와 다음 후보
+## 6. 6~58단계 완료와 다음 후보
 
 | 항목 | 변경 전 | 현재 확인 기준 |
 |---|---|---|
@@ -241,7 +241,7 @@ Python에서 `print([7][1])`, C17에서 `int main(void){ return missing; }`을 �
 
 [경로와 ZIP](../tests/deep-paths.test.ts) 31건, [복원 화면](../tests/backup-ui-v2.test.ts) 8건, [이동과 저장](../tests/save-ui.test.ts) 5건, [통합 흐름](../tests/workflow.test.ts) 4건을 추가했다. [문서 확인](../scripts/check-docs.mjs)은 문서 목록과 링크, 버전, 테스트 집계를 검사한다.
 
-**1차 개발 완료** · 37단계에서 1차를 마쳤다. 38~62단계를 [2차 개발](../ROADMAP.md)로 구분한다.
+**1차 개발 완료** · 37단계에서 1차를 마쳤다. 38~62단계를 [2차 개발](../ROADMAP.md)로, 사용자가 정한 63~69단계를 3차 개발로 구분한다.
 
 ### 38단계 · E71~E72 · 2차 개발 시작
 
@@ -276,8 +276,128 @@ Python에서 `print([7][1])`, C17에서 `int main(void){ return missing; }`을 �
 
 - [문제 자료](../src/learning/problemBank.ts)의 고정 ID 24개를 유지한다. 입문·기초·중급에서 각 8개 개념을 다룬다. 문제마다 입력 제약, 출력과 예시 두 쌍이 있다.
 - **학습 모드 → 문제은행**에서 **기초 → 스택**을 선택하면 CS-203 한 건이 보인다. [화면](../src/components/ProblemBank.tsx)은 검색 조건을 유지한 채 상세에서 목록으로 돌아온다. 학습 중 열면 재생을 멈추고 미적용 입력을 유지한다. 열람 기록을 저장하지 않는다.
-- [검증 기록](developer/TESTING.md)의 기존 공개 소스에서 업데이트하는 검사는 로컬 Chromium에서 실행했다. GitHub 반영은 기존 main을 확인한 후 진행한다. Pages의 실제 적용 여부는 해당 커밋의 배포 기록과 공개 앱에서 문제은행 24개를 확인한다.
-- [다음 작업](../TODO.md)은 44단계 Python·C17 풀이 지원이다. 편집 중인 파일, 표준 입력과 기존 테스트 케이스를 보존한다. 숨겨진 사례는 45단계 범위다.
+- [검증 기록](developer/TESTING.md)의 기존 공개 소스에서 업데이트하는 검사는 로컬 Chromium에서 실행했다. 이후 [f33bb12](https://github.com/kgb2089/code-studio/commit/f33bb12bc18cab72aa780eccade6cdb41a8556a5) 커밋으로 GitHub 반영과 Pages 배포를 마쳤다.
+### 44단계 · E83~E84 · Python·C17 문제 풀이
+
+- **문제은행 → 문제 → 직접 풀기**에서 언어를 고르고 **풀기**를 누른다. [풀이 자료](../src/learning/problemSolve.ts)는 문제별 입력 모양에서 두 언어의 시작 코드와 입출력 규칙을 만든다. 정답 코드는 넣지 않는다. 검산용 답안은 [테스트](../tests/fixtures/solutions.ts)에만 있다.
+- 문제와 풀이의 연결은 파일 이름뿐이다. `CS-101.py`와 `CS-101_다른풀이.py`를 같은 문제의 풀이로 본다. 별도 저장 항목이 없으므로 재시작, 이전 백업과 단일 ZIP에서도 이어진다. 이름을 바꾸면 연결이 끊긴다.
+- [작업 공간](../src/storage/useWorkspace.ts)의 openSolution은 같은 이름의 풀이를 모든 프로젝트에서 찾아 그대로 연다. 없을 때만 개인 프로젝트의 최상위에 만든다. 기존 saveLearningFile은 같은 이름을 덮어쓰므로 풀이에 쓰지 않는다.
+- [예시 채점](../src/grading/useSampleGrading.ts)은 [기존 채점 함수](../src/grading/grading.ts)와 중단 방식을 쓴다. 판정은 화면에만 두며 testCases, 표준 입력, 진도, 목표와 오답 노트를 바꾸지 않는다.
+
+### 45단계 · E85~E86 · 숨겨진 테스트 케이스
+
+- [숨겨진 자료](../src/learning/hiddenCases.ts)는 문제마다 조건 이름, 입력과 기대 출력을 갖는다. 놓치기 쉬운 조건을 먼저, 가장 큰 입력을 마지막에 둔다. 큰 입력은 채점할 때만 만든다. 문제를 추가하거나 고치면 [두 언어 답안](../tests/fixtures/solutions.ts)과 [예시만 맞춘 오답](../tests/fixtures/wrongSolutions.ts)도 함께 고친다.
+- [채점](../src/grading/useSampleGrading.ts)의 gradeAll은 예시와 숨겨진 테스트를 한 번에 실행한다. 숨겨진 결과에서는 실제 출력을 지우고 판정만 둔다. 같은 코드로 예시만 다시 채점하면 숨겨진 판정을 남긴다.
+- [공통 채점 함수](../src/grading/grading.ts)에 선택 인자 stop을 더했다. 숨겨진 테스트까지 채점할 때만 시간 초과 뒤에 멈춘다. 예시 채점과 내 테스트 채점은 이전처럼 계속한다.
+- 자료는 앱 파일 안에 있어 개발자 도구로 읽을 수 있다. 시험이 아니라 학습용이므로 암호화하지 않고 화면에 표시하지 않는 것까지만 한다.
+
+### 46단계 · E87~E88 · 단계별 힌트와 해설
+
+- [힌트 자료](../src/learning/problemHints.ts)는 문제마다 힌트 세 개, 풀이 방법, 첫 예시를 따라간 과정, 계산량, 언어별 주의점과 조건별 도움말(traps)을 갖는다. traps의 숫자는 [숨겨진 자료](../src/learning/hiddenCases.ts)에서 그 문제의 몇 번째 조건인지를 뜻한다. 숨겨진 조건의 순서를 바꾸거나 추가하면 함께 고친다. 번호가 빠지거나 겹치면 [검사](../tests/problem-hints.test.ts)가 실패하지만 뜻이 맞는지는 사람이 확인해야 한다.
+- [힌트 화면](../src/components/ProblemHints.tsx)은 문제 상세와 하단에서 함께 쓴다. 단계는 [앱](../src/App.tsx)의 hintLevels에 문제별로 두며 앱을 다시 열면 0이다. 세션과 백업에 넣지 않는다.
+- [채점 훅](../src/grading/useSampleGrading.ts)의 missed는 코드를 고친 뒤에도 남는다. 판정은 감추고 도움말만 유지한다. 다시 채점하면 바뀐다.
+- 해설에 정답 코드는 없다. [검산용 답안](../tests/fixtures/solutions.ts)은 테스트에만 있으며 47단계에서 앱에 넣을 답안으로 쓰려면 읽기 쉽게 다시 써야 한다.
+
+### 47단계 · E89~E90 · 예시 풀이와 내 코드 비교
+
+- [예시 풀이](../src/learning/modelAnswers.ts)는 시작 코드의 풀이 자리에 들어갈 부분만 갖는다. 시작 코드를 바꾸면 변수 이름이 맞는지 [검산](../tests/model-answers.test.ts)으로 확인한다. 46단계까지의 [검산용 답안](../tests/fixtures/solutions.ts)은 독립된 대조 자료로 남긴다. 두 자료를 합치지 않는다.
+- [입력 자료](../src/learning/problemInputs.ts)의 readInput은 지문의 형식과 범위를 확인하고 smallInput은 번호마다 같은 작은 입력을 만든다. 문제를 추가하면 두 함수에도 넣는다.
+- [비교](../src/grading/useAnswerCompare.ts)는 내 코드, 예시 풀이 순으로 실행한다. 예시 풀이는 프로젝트의 다른 파일 없이 혼자 실행한다. 처음 달라지는 곳은 [채점과 같은 기준](../src/grading/compare.ts)으로 정한다. 답이 여러 개인 문제를 추가하면 이 방법을 그대로 쓸 수 없다.
+- 힌트 단계 4에서 비교 화면이, 5에서 예시 풀이 코드가 열린다. `CS-101_예시풀이.py`도 문제에 연결된 풀이 파일이라 추적과 채점이 된다.
+- 내 테스트 케이스는 **내 테스트 케이스에 추가**를 누를 때만 늘어난다. 같은 입력이 있으면 더하지 않는다.
+- 문제은행 43~47단계를 마쳤다.
+
+### 48단계 · E91~E92 · 중단점
+
+- 프로그램을 실제로 붙잡아 두지 않는다. 끝까지 실행하면서 중단점 줄의 상태만 기록한다. [이유](developer/DECISIONS.md)를 바꾸려면 배포 서버의 헤더부터 달라져야 한다.
+- [traceCode](../src/engines/runtimeController.ts)에 breakpoints를 넘기면 결과의 steps는 멈춘 때의 상태만 담고 결과에 breakpoints가 생긴다. 넘기지 않으면 43단계부터의 추적과 같다. steps가 이어진 단계라고 가정하는 코드는 breakpoints가 있는지 먼저 확인한다.
+- 멈추는 뜻은 두 언어 모두 **그 줄을 실행하기 직전**이다. C17의 for·while은 본문에 들어갈 때마다, 함수의 첫 줄은 정의가 아니라 호출될 때다. [문장 구분](../src/engines/breakpoints.ts)을 고치면 [모든 줄 검사](../tests/breakpoints.test.ts) 104건으로 원래 출력이 바뀌지 않는지 확인한다.
+- C17은 다른 함수를 부르기 직전에만 바깥 함수의 값을 남긴다. 매크로나 함수 포인터가 있으면 모든 줄에서 남기므로 느려진다.
+- 호출은 맨 바깥과 최근 40개까지만 담고 전체 깊이는 depth에 적는다.
+- 중단점은 [App](../src/App.tsx)이 파일 ID별로 기억하고 [편집기](../src/components/editorStops.ts)가 입력에 맞춰 옮긴다. 저장하지 않는다. 탭을 바꿀 때 앞 파일의 중단점이 새 파일로 옮겨지지 않도록 직접 입력하거나 켜고 끈 경우에만 알린다.
+
+### 49단계 · E93~E94 · 변수 집중 관찰
+
+- 워커와 기록 형식은 바꾸지 않았다. [variableWatch](../src/components/variableWatch.ts)가 이미 받은 steps에서 변화를 다시 찾는다. 기록의 changed는 쓰지 않는다. C17에서 함수를 부르는 동안 바깥 함수의 지난 변화가 계속 남아 있기 때문이다.
+- 고른 변수는 `함수|이름`으로 기억한다. 전역은 함수 자리가 비어 있다. 이름이 같은 함수가 둘이면 정의 순서대로 `put#2`처럼 번호를 붙인다.
+- 비교는 호출(frame.id)마다 따로 한다. C17은 주소와 firstSeenStep까지 같아야 같은 변수다. 안쪽 블록의 같은 이름이나 반복마다 새로 만든 변수를 구분한다.
+- 바꾼 줄은 언어마다 구하는 방법이 다르다. Python은 바뀐 값이 보이는 단계의 바로 앞 줄, C17은 그 단계의 줄이다. C17에서 `if (a) b = 1;`의 뒷문장에는 단계가 없어 [원본 코드에서 후보](developer/ENGINE.md)를 찾는다. 확인하지 못하면 near로 표시한다. 추측한 줄을 확정한 것처럼 적지 않는다.
+- 화면은 [WatchPanel](../src/components/WatchPanel.tsx), 고른 목록은 [App](../src/App.tsx)의 파일별 메모리에 있다. 저장하지 않는다.
+
+### 50단계 · E95~E96 · 조건부 중단점
+
+- 중단점은 줄 번호가 아니라 `{ line, condition? }`인 [BreakStop](../src/engines/breakCondition.ts)이다. 실행 요청은 breakpoints(줄 번호)와 conditions(줄별 조건 원문)로 나눠 보내므로 조건이 없으면 48단계와 같다.
+- [조건 해석](../src/engines/breakCondition.ts)은 화면과 워커가 함께 쓴다. 허용한 토큰만 다시 조립하므로 사용자가 적은 글을 코드로 그대로 실행하지 않는다. 문법을 늘릴 때도 함수 호출, 대입, `__`로 시작하는 이름은 받지 않는다.
+- Python은 조건에 나온 변수만 꺼내 빈 내장 이름 공간에서 계산한다. C17은 조건을 `__CS_COND_줄번호` 매크로로 만들어 컴파일한다. 이름이나 자료형이 틀려 컴파일이 실패하면 [어느 줄인지 찾아](../src/engines/breakpoints.ts) 그 조건만 빼고 다시 컴파일한다.
+- C17의 횟수는 실행이 끝난 뒤 내보낸 함수로 WASM 메모리에서 읽는다. 실행 오류로 끝나도 읽을 수 있다.
+- 결과의 checks에서 passed가 0이고 problem이 있으면 조건을 아예 적용하지 못한 것이다. failed는 지나는 동안 계산하지 못한 횟수다.
+- 48단계의 문제를 함께 고쳤다. Python 함수의 첫 줄에서 멈추면 그 호출의 줄 추적이 꺼져 안쪽 중단점을 지나쳤다.
+
+### 51단계 · E97~E98 · 실행 기록 검색과 비교
+
+- [조건 해석](../src/engines/breakCondition.ts)은 이제 식의 구조(ConditionNode)를 만든다. 추적기에 보낼 코드는 toCode가, 기록에서의 계산은 [recordSearch](../src/components/recordSearch.ts)가 맡는다. 문법을 늘리면 두 곳을 함께 고친다.
+- 두 계산의 결과는 같아야 한다. [검사](../tests/record-search.test.ts)는 예제마다 조건부 중단점의 실제 결과와 기록에서 찾은 결과를 대조한다.
+- 기록에 없는 값은 Unknown으로 멈추고 확인하지 못한 단계로 센다. 앞부분만 기록한 리스트, 클래스 속성, C17 구조체의 일부 필드가 여기에 든다. C17에서 넘겨받은 포인터가 부른 쪽의 지역 배열을 가리키면 읽지 않는다. 부른 쪽의 기록은 함수에서 돌아올 때까지 갱신되지 않기 때문이다.
+- 두 시점은 같은 호출(frame.id)끼리 비교하고, 남은 호출 중 가장 안쪽이 같은 함수면 서로 다른 호출이라고 알린 뒤 비교한다. 달라진 곳을 찾는 방법은 49단계의 watchDifference다.
+- 찾은 조건은 [App](../src/App.tsx)이 파일별로 기억하고 비교 기준은 추적 결과 하나에만 묶는다. 결과가 바뀌면 기준은 비운다.
+
+### 52단계 · E99~E100 · 코드 변경 전후 실행 비교
+
+- 비교 실행은 trace 작업 하나에서 수정 전, 수정 후 코드를 차례로 추적한다. 표준 입력과 다른 프로젝트 파일은 지금 것을 함께 쓰고 진입 파일의 내용만 바꾼다. 화면에는 수정 후의 기록이 남는다.
+- 수정 전 코드는 [App](../src/App.tsx)이 파일별로 기억한 마지막 두 번의 서로 다른 실행 코드에서 고른다. 고친 코드를 먼저 실행했어도 그 앞의 코드와 비교하기 위해서다. 고정한 코드가 있으면 그것을 쓴다. 파일 확장자가 바뀌면 따로 센다.
+- [runDiff](../src/components/runDiff.ts)는 줄을 먼저 짝지은 뒤, 줄·호출 깊이·이벤트가 같은 단계를 순서대로 잇는다. 새로 넣거나 지운 줄은 실행이 갈라진 것으로 세지 않는다.
+- 두 실행의 주소는 비교하지 않는다. C17에서 두 실행 모두 값을 넣지 않은 지역 변수와 malloc 칸도 뺀다. 쓰레기 값이 실행마다 다르기 때문이다.
+- [검사](../tests/run-diff.test.ts)는 예제 104개에 주석, 빈 줄과 쓰지 않는 변수를 넣어도 차이를 알리지 않는지 확인한다. 짝짓는 방법을 고치면 이 검사를 먼저 본다.
+- 출력 정리 기준은 [normalize](../src/grading/normalize.ts)로 떼었다. 채점 묶음을 비교 화면에서 부르면 빌드 묶음이 순환한다.
+- 48~52단계 고급 디버깅을 마쳤다.
+
+### 53단계 · E101~E102 · 해시 테이블과 충돌 처리
+
+- 주제를 늘리지 않고 관련 주제에 심화 실습을 붙인다. 기존 검사가 주제 28개와 자료구조 13개·알고리즘 15개를 확인하고 진도와 백업도 이 목록을 쓴다. 연결은 [labs/index](../src/learning/labs/index.ts)에서 한다.
+- 실습 하나는 [DeepLab](../src/learning/labs/types.ts) 객체다. parse, build, code와 compare를 채우면 [DeepLabPanel](../src/components/DeepLabPanel.tsx)이 입력, 재생, 예측과 대조를, [LabFigure](../src/components/LabFigure.tsx)가 그림을 맡는다.
+- build의 output은 실제 프로그램이 출력할 줄이다. 코드를 고치면 [labRunner](../tests/fixtures/labRunner.ts)의 checkCode로 두 언어의 출력과 경고 없음을 확인한다.
+- ask는 다음 단계에서 일어날 일을 묻는다. 마지막 단계에는 넣지 않는다.
+- 실습은 열었을 때만 그린다. 위쪽 단계 제어와 버튼 이름이 겹치지 않도록 **실습**을 붙인다. 입력과 단계는 저장하지 않는다.
+
+### 54단계 · E103 · 힙과 우선순위 큐
+
+- [heap](../src/learning/labs/heap.ts)은 네 방법을 한 함수로 처리한다. 꺼내는 순서를 정하는 before만 다르다. 우선순위 큐는 도착 순서를 함께 비교한다.
+- LabFigure의 트리 노드는 칸 번호를 id로 쓴다. 회전하는 트리는 값처럼 바뀌지 않는 id가 필요하다.
+- 트리 노드의 너비는 가장 긴 값에 맞춘다. sub에는 노드 아래에 적을 짧은 글을 넣는다.
+
+### 55단계 · E104 · AVL 트리
+
+- [avl](../src/learning/labs/avl.ts)은 화면에서 부모 경로를 배열로 들고 되돌아가고, 보여 주는 코드는 재귀로 쓴다. 두 방법의 회전 순서와 본 노드 수가 같은지는 출력 대조로 확인한다.
+- 균형은 왼쪽 높이 - 오른쪽 높이다. 비어 있는 쪽은 0, 노드 하나는 1이다.
+- 자식이 둘인 노드를 지울 때는 오른쪽에서 가장 작은 키를 옮긴다. 왼쪽에서 가장 큰 키를 쓰면 출력이 달라진다.
+- 노드 id는 만든 순서다. 키를 옮겨도 바뀌지 않는다.
+
+### 56단계 · E105 · 최소 신장 트리와 유니온 파인드
+
+- [mst](../src/learning/labs/mst.ts)는 그래프와 그리디 알고리즘 주제에서 함께 쓴다. allLabs는 같은 실습을 한 번만 센다.
+- 가중치가 같은 간선은 적은 순서대로 본다. Python의 sorted는 순서를 지키고 C17은 삽입 정렬로 맞춘다. qsort로 바꾸면 고르는 간선이 달라질 수 있다.
+- 정점 수는 적힌 가장 큰 번호 + 1이다. 적지 않은 번호는 혼자인 묶음으로 남는다.
+- **크루스칼 · 줄이지 않는 묶음**은 비교를 위한 방법이다. 고르는 간선은 크루스칼과 같다.
+
+### 57단계 · E106~E108 · 고급 동적 계획법과 최적화
+
+- 동적 계획법 주제에는 [matrix](../src/learning/labs/matrix.ts), [lis](../src/learning/labs/lis.ts), [lcs](../src/learning/labs/lcs.ts) 순서로 붙인다. **이동 → 심화 실습**은 첫 번째를 열고 나머지는 제목을 눌러 연다.
+- 저장하지 않는 재귀는 행렬 6개에서 단계가 245개다. 행렬이 하나 늘 때마다 약 3배가 되므로 입력 한도를 올리지 않는다.
+- 표를 줄인 풀이는 화면에도 남아 있는 줄만 그린다. 지운 줄을 보여 주면 글자를 되찾을 수 있는 것처럼 보인다.
+- 53~57단계 자료구조와 알고리즘 심화를 마쳤다. 모든 실습은 [labs](../src/learning/labs/index.ts)에 연결되어 있다.
+- 58단계는 GitHub Pages의 조건부터 확인한다. 실행 중에 입력을 기다리려면 공유 메모리나 다른 방법이 필요하고, 공유 메모리는 페이지의 응답 헤더에 따라 쓸 수 없을 수 있다.
+
+### 58단계 · E109~E111 · 실행 중 대화형 입력
+
+- 워커는 [InputChannel](../src/engines/inputChannel.ts)의 동기 XMLHttpRequest로 멈춘다. [sw.js](../public/sw.js)가 `__cs_input/` 요청을 잡아 두고 화면이 보낸 답을 돌려준다. COOP·COEP 헤더와 SharedArrayBuffer는 쓰지 않는다.
+- 동기 요청은 **워커 안에서만** 서비스 워커를 거친다. 화면 스레드에서 보내면 Chromium과 WebKit 모두 서버로 바로 가서 404가 된다.
+- 서비스 워커가 없는 개발 서버(`npm run dev`)와 첫 방문에서는 묻지 않고 지금까지처럼 실행한다. 확인하려면 빌드한 앱을 연다.
+- 사용자에게 물을지는 [useExecution](../src/engines/useExecution.ts)의 asks가 정한다. 채점, 예시 풀이 비교와 학습 실습에는 onInput을 넘기지 않는다.
+- 답은 워커가 받았다고 알릴 때까지 1초마다 다시 보낸다. 서비스 워커가 그사이 종료되면 메모리에 맡긴 답이 사라지기 때문이다.
+- C17은 물어볼 때만 fflush를 내보내도록 링크한다. musl은 입력을 읽기 전에 출력 버퍼를 비우지 않아 안내 문장이 보이지 않는다.
+- 입력, 묻는 방법과 진행 중인 출력은 저장하지 않는다. 묻는 방법은 앱을 다시 열면 적어 둔 값 쓰기로 돌아간다.
+- 확인은 Linux의 WebKitGTK 2.52.6과 Chrome에서 했다. 실제 iPad에서 가장 먼저 확인할 기능이다.
+- [다음 작업](../TODO.md)은 59단계 여러 C 소스 파일 컴파일과 연결다.
 
 ## 7. 기존 앱을 유지하면서 업데이트하는 법
 
@@ -295,4 +415,4 @@ Python에서 `print([7][1])`, C17에서 `int main(void){ return missing; }`을 �
 - 실기기에서 확인한 범위와 남은 위험
 - 커밋·배포 여부와 다음 작업 한 가지
 
-**현재 기록** — 43단계 전체 소스 ZIP이며 앱 버전은 v1.0.0이다. [개발 기록](DEVELOPMENT_LOG.md)은 배포 전 검증 결과다. GitHub 반영과 Pages 배포는 [Actions](https://github.com/kgb2089/code-studio/actions)에서 해당 커밋을 기준으로 확인한다.
+**현재 기록** — 58단계 전체 소스 ZIP이며 앱 버전은 v1.0.0이다. 공개 앱은 43단계 커밋 [f33bb12](https://github.com/kgb2089/code-studio/commit/f33bb12bc18cab72aa780eccade6cdb41a8556a5)이다. 44~58단계는 배포하지 않았다. 다음 작업은 59단계 여러 C 소스 파일 컴파일과 연결다.

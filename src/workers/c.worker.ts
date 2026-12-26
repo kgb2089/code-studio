@@ -1,7 +1,9 @@
 /// <reference lib="webworker" />
-import { ConsoleStdout, File, OpenFile, PreopenDirectory, WASI } from '@bjorn3/browser_wasi_shim';
-import { instrumentCCode, parseCTraceJsonl } from '../engines/cInstrumenter';
+import { ConsoleStdout, Fd, File, OpenFile, PreopenDirectory, WASI, wasi as wasiDefs } from '@bjorn3/browser_wasi_shim';
+import { breakDepthNote, breakLimitNote, breakTrapNote, findBadConditions, mergeChecks, readConditions } from '../engines/breakpoints';
+import { instrumentCCode, parseCStops, parseCTraceJsonl } from '../engines/cInstrumenter';
 import { parseClangDiagnostics } from '../engines/diagnostics';
+import { openInput, type InputChannel } from '../engines/inputChannel';
 import type { ExecutionResult } from '../types/ide';
 import type { TraceResult } from '../types/trace';
 
@@ -13,6 +15,10 @@ interface CWorkerRequest {
   filename?: string;
   files?: Record<string, string>;
   stdin?: string;
+  /** 표준 입력이 비어 있어 모자란 입력을 화면에 물어본다. */
+  interactive?: boolean;
+  breakpoints?: number[];
+  conditions?: Record<number, string>;
   maxOutputBytes?: number;
   maxSteps?: number;
 }
@@ -110,11 +116,42 @@ async function compileC(
   }
 }
 
+/** 입력이 모자랄 때마다 화면에 물어보는 표준 입력. ask가 빈 문자열을 돌려주면 입력이 끝난 것이다. */
+class AskStdin extends Fd {
+  private bytes = new Uint8Array(0);
+  private ended = false;
+
+  constructor(private readonly ask: () => string) {
+    super();
+  }
+
+  fd_fdstat_get() {
+    const fdstat = new wasiDefs.Fdstat(wasiDefs.FILETYPE_CHARACTER_DEVICE, 0);
+    fdstat.fs_rights_base = BigInt(wasiDefs.RIGHTS_FD_READ);
+    return { ret: 0, fdstat };
+  }
+
+  fd_read(size: number) {
+    if (size && !this.bytes.length && !this.ended) {
+      this.bytes = new TextEncoder().encode(this.ask());
+      this.ended = !this.bytes.length;
+    }
+    const data = this.bytes.slice(0, size);
+    this.bytes = this.bytes.slice(size);
+    return { ret: 0, data };
+  }
+}
+
+/** 줄바꿈 없이 출력한 안내 문장도 입력을 기다리기 전에 보이도록 출력 버퍼를 비울 함수를 내보낸다. */
+const askFlags = ['-Wl,--undefined=fflush', '-Wl,--export-if-defined=fflush'];
+
 async function executeWasiBinary(
   wasmBytes: Uint8Array,
   stdinText: string,
   extraTxtFiles: Record<string, string>,
-  maxOutputBytes: number
+  maxOutputBytes: number,
+  input?: InputChannel,
+  inspect?: (exports: WebAssembly.Exports) => void
 ): Promise<{
   ok: boolean;
   exitCode: number | null;
@@ -159,10 +196,14 @@ async function executeWasiBinary(
   const preopen = new PreopenDirectory('.', dirEntries);
   const stdinBytes = encoder.encode(stdinText);
 
+  let exports: WebAssembly.Exports | undefined;
   const wasi = new WASI(
     ['main.wasm'],
     [],
-    [new OpenFile(new File(stdinBytes)), out.fd, errOut.fd, preopen]
+    [input ? new AskStdin(() => {
+      (exports?.fflush as ((file: number) => number) | undefined)?.(0);
+      return input.next(stdout, stderr);
+    }) : new OpenFile(new File(stdinBytes)), out.fd, errOut.fd, preopen]
   );
 
   const t0 = performance.now();
@@ -177,6 +218,7 @@ async function executeWasiBinary(
       // 계측 헤더가 출력 버퍼를 비운 직후의 JS 문자열 길이만 기록한다.
       code_studio: { stdout_length: () => stdout.length },
     });
+    exports = instance.exports;
     const code = wasi.start(instance as any);
     exitCode = typeof code === 'number' ? code : 0;
     ok = exitCode === 0;
@@ -187,9 +229,11 @@ async function executeWasiBinary(
     stderr += (stderr ? '\n' : '') + `런타임 오류 (WebAssembly Trap): ${runtimeError}`;
   }
 
+  // 도중에 오류로 끝나도 메모리는 남아 있다.
+  if (exports) inspect?.(exports);
   out.finish();
   errOut.finish();
-  const executionTimeMs = Math.round(performance.now() - t0);
+  const executionTimeMs = Math.round(performance.now() - t0 - (input?.waitedMs ?? 0));
 
   let traceJsonl: string | undefined;
   const traceEntry = preopen.dir.contents.get('__cs_trace.jsonl');
@@ -251,11 +295,15 @@ self.onmessage = async (event: MessageEvent<CWorkerRequest>) => {
     };
 
     // 추적 헤더가 빠진 include를 대신하거나 원본 진단의 위치를 바꾸지 않도록 먼저 검증한다.
-    const original = await compileC(clangMod, entryFilename, buildVirtualFsTree(rawFiles));
+    const input = openInput(msg);
+    const original = await compileC(clangMod, entryFilename, buildVirtualFsTree(rawFiles), input ? askFlags : []);
     const diagnostics = parseClangDiagnostics(original.compileOutput);
     const maxSteps = msg.maxSteps || 400;
     let compiled = original;
     let inst: ReturnType<typeof instrumentCCode> | undefined;
+    let instrumentTimeMs = 0;
+    const { tests, problems } = readConditions(msg.type === 'trace' ? msg.conditions : undefined, 'c');
+    let counts: number[] = [];
     if (msg.type === 'trace' && original.ok) {
       // 따옴표로 포함하는 헤더는 진입 파일과 같은 가상 폴더에 둔다.
       // 사용자가 같은 이름의 헤더를 작성한 경우 그 파일을 가리지 않는다.
@@ -265,18 +313,28 @@ self.onmessage = async (event: MessageEvent<CWorkerRequest>) => {
       while (Object.prototype.hasOwnProperty.call(rawFiles, directory + headerName)) {
         headerName = `__cs_trace_${++suffix}.h`;
       }
-      inst = instrumentCCode(rawFiles[entryFilename], maxSteps, headerName);
+      // 조건의 이름이나 자료형이 틀리면 그 중단점만 빼고 다시 컴파일한다.
+      while (true) {
+        inst = instrumentCCode(rawFiles[entryFilename], maxSteps, headerName,
+          msg.breakpoints?.map(line => problems.has(line) ? -line : line), tests);
 
-      const traceFiles: Record<string, string> = {
-        ...(msg.files || {}),
-        [entryFilename]: inst.instrumentedCode,
-        [directory + headerName]: inst.traceHeader,
-      };
-      const vfs = buildVirtualFsTree(traceFiles);
-      // 계측 시 미사용 경고로 방해되지 않도록 -Wno-unused-function 추가
-      compiled = await compileC(clangMod, entryFilename, vfs, ['-Wno-unused-function', '-D__CS_CAPTURE_STDOUT']);
+        const traceFiles: Record<string, string> = {
+          ...(msg.files || {}),
+          [entryFilename]: inst.instrumentedCode,
+          [directory + headerName]: inst.traceHeader,
+        };
+        const vfs = buildVirtualFsTree(traceFiles);
+        // 계측 시 미사용 경고로 방해되지 않도록 -Wno-unused-function 추가
+        compiled = await compileC(clangMod, entryFilename, vfs, ['-Wno-unused-function', '-D__CS_CAPTURE_STDOUT',
+          // 기록용 지역 변수 때문에 원래 되던 깊이의 재귀가 실패하지 않게 한다.
+          '-Wl,-z,stack-size=262144', ...(input ? askFlags : [])]);
+        instrumentTimeMs += compiled.compileTimeMs;
+        const bad = compiled.ok || !tests.size ? undefined : findBadConditions(compiled.compileOutput);
+        if (!bad?.size) break;
+        for (const [line, problem] of bad) { tests.delete(line); problems.set(line, problem); }
+      }
     }
-    const compileTimeMs = original.compileTimeMs + (inst ? compiled.compileTimeMs : 0);
+    const compileTimeMs = original.compileTimeMs + instrumentTimeMs;
     const common = {
       language: 'c' as const, preparationTimeMs, compileTimeMs, diagnostics,
       compileOutput: compiled.ok ? original.compileOutput : compiled.compileOutput,
@@ -302,7 +360,11 @@ self.onmessage = async (event: MessageEvent<CWorkerRequest>) => {
 
     const txtFiles = Object.fromEntries(Object.entries(rawFiles).filter(([name]) => name.endsWith('.txt')));
     const execRes = await executeWasiBinary(compiled.wasmBytes, msg.stdin || '', txtFiles,
-      msg.maxOutputBytes || MAX_OUTPUT_DEFAULT);
+      msg.maxOutputBytes || MAX_OUTPUT_DEFAULT, input, exports => {
+        if (!inst || !tests.size) return;
+        const at = (exports.__cs_checks as () => number)() >>> 0;
+        counts = [...new Uint32Array((exports.memory as WebAssembly.Memory).buffer, at, tests.size * 2)];
+      });
     const result: ExecutionResult = {
       ...common, ok: execRes.ok, compiled: true, stdout: execRes.stdout, stderr: execRes.stderr,
       exitCode: execRes.exitCode, executionTimeMs: execRes.executionTimeMs,
@@ -314,19 +376,27 @@ self.onmessage = async (event: MessageEvent<CWorkerRequest>) => {
       return;
     }
 
-    const parsed = parseCTraceJsonl(execRes.traceJsonl || '', execRes.stdout);
+    const stopping = !!msg.breakpoints?.length;
+    const parsed = stopping ? parseCStops(execRes.traceJsonl || '', execRes.stdout)
+      : { ...parseCTraceJsonl(execRes.traceJsonl || '', execRes.stdout), missed: false };
     const warnings = [...inst.warnings];
+    if (!execRes.ok && execRes.runtimeError && tests.size) warnings.push(breakTrapNote);
+    if (parsed.missed) warnings.push(breakDepthNote);
     if (execRes.truncated) warnings.push('출력 크기 제한을 초과하여 뒷부분이 잘렸습니다.');
-    if (parsed.truncated) {
+    if (parsed.truncated && stopping) warnings.push(breakLimitNote(parsed.steps.length));
+    else if (parsed.truncated) {
       warnings.push(`최대 추적 단계(${maxSteps}단계)에 도달하여 이후 단계는 생략되었습니다.`);
     }
 
     const traceResult: TraceResult = {
-      ...result, ok: execRes.ok && parsed.steps.length > 0, isRealExecution: true,
+      ...result, ok: execRes.ok && (stopping || parsed.steps.length > 0), isRealExecution: true,
       steps: parsed.steps, truncated: parsed.truncated, maxSteps, warnings,
+      ...(stopping ? { breakpoints: { lines: msg.breakpoints!, breakable: inst.breakableLines, stopped: parsed.truncated,
+        ...(msg.conditions ? { conditions: msg.conditions, checks: mergeChecks([...tests.keys()].map((line, i) =>
+          [line, counts[i * 2] ?? 0, counts[i * 2 + 1] ?? 0, counts[i * 2 + 1] ? 'zero' : undefined]), problems) } : {}) } } : {}),
       unsupportedNotes: inst.unsupportedNotes,
       errorMessage: !execRes.ok ? execRes.stderr || `프로그램이 종료 코드 ${execRes.exitCode}로 끝났습니다.`
-        : parsed.steps.length ? undefined : '실행은 끝났지만 추적 가능한 단계를 찾지 못했습니다.',
+        : stopping || parsed.steps.length ? undefined : '실행은 끝났지만 추적 가능한 단계를 찾지 못했습니다.',
     };
     self.postMessage({ type: 'trace-result', id: msg.id, result: traceResult });
   } catch (err) {

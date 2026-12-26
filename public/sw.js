@@ -105,11 +105,54 @@ async function activate() {
   }
 }
 
+// 실행 중인 프로그램의 입력. 워커의 동기 요청을 화면이 보낸 답이 올 때까지 잡아 둔다. 캐시에는 남기지 않는다.
+const inputPath = absolute('__cs_input/');
+const inputs = new Map();
+const inputHeaders = { 'X-Code-Studio-Input': '1', 'Cache-Control': 'no-store' };
+
+function takeInput(key) {
+  if (key === 'ready') return new Response('', { headers: inputHeaders });
+  const give = answer => new Response(JSON.stringify(answer), { headers: inputHeaders });
+  const early = inputs.get(key);
+  if (early && typeof early !== 'function') {
+    inputs.delete(key);
+    return give(early);
+  }
+  return new Promise(resolve => {
+    const finish = response => {
+      clearTimeout(timer);
+      if (inputs.get(key) === answered) inputs.delete(key);
+      resolve(response);
+    };
+    const answered = answer => finish(give(answer));
+    // 오래 걸리는 요청 때문에 서비스 워커가 종료되지 않도록 끊고, 실행 워커가 다시 묻게 한다.
+    const timer = setTimeout(() => finish(new Response(null, { status: 204, headers: inputHeaders })), 20000);
+    inputs.set(key, answered);
+  });
+}
+
+function giveInput(key, text) {
+  const waiting = inputs.get(key);
+  if (typeof waiting === 'function') waiting({ text });
+  else {
+    // 답이 먼저 도착했거나 서비스 워커가 다시 시작한 경우다. 찾아가지 않은 답은 오래된 것부터 버린다.
+    inputs.set(key, { text });
+    for (const old of inputs.keys()) {
+      if (inputs.size <= 20) break;
+      if (typeof inputs.get(old) !== 'function') inputs.delete(old);
+    }
+  }
+}
+
 self.addEventListener('install', event => event.waitUntil(install()));
 self.addEventListener('activate', event => event.waitUntil(activate()));
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || !req.url.startsWith(scope)) return;
+  if (req.url.startsWith(inputPath)) {
+    event.respondWith(takeInput(req.url.slice(inputPath.length)));
+    return;
+  }
   const url = new URL(req.url);
   const manual = url.searchParams.has('install');
   url.search = '';
@@ -126,5 +169,6 @@ self.addEventListener('message', event => {
   if (event.data?.type === 'CHECK_ENGINE') {
     event.ports[0]?.postMessage(engines.some(e => e.cacheName + suffix === event.data.key));
   }
+  if (event.data?.type === 'INPUT') giveInput(event.data.key, event.data.text);
   if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });

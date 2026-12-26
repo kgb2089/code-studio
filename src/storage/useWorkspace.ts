@@ -1,5 +1,6 @@
 import { readDaily } from '../learning/daily';
 import { readNotebook } from '../learning/review';
+import { findNamed } from '../learning/problemSolve';
 import { readProgress } from '../learning/progress';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { AppSettings, FileNode, Language, LayoutState, Project, TestCase } from '../types/ide';
@@ -667,6 +668,35 @@ export function useWorkspace(showToast: (message: string | null) => void) {
     [projects, files, discardPending, monitor, remember]
   );
 
+  // 풀이 파일은 덮어쓰지 않는다. 이미 있으면 그대로 열고 없을 때만 시작 코드로 만든다.
+  const openSolution = useCallback(async (name: string, lang: Language, code: string): Promise<'opened' | 'created' | undefined> => {
+    if (restoreLock.current || !hydrated) return;
+    const existing = findNamed(filesRef.current, activeProjectId, name);
+    if (existing) return selectFile(existing.id) ? 'opened' : undefined;
+    const project = projects.find(p => !p.isExample) || projects[0];
+    if (!project) return;
+    if (nameTaken(filesRef.current, project.id, null, name)) {
+      showToast(`주의 · ${name}과 이름이 같은 폴더가 있습니다. 폴더 이름을 바꾼 뒤 다시 시도하세요.`);
+      return;
+    }
+    const now = Date.now();
+    const node: FileNode = {
+      id: `file_${now}_${Math.random().toString(36).slice(2, 9)}`, projectId: project.id, parentId: null,
+      name, type: 'file', content: code, createdAt: now, updatedAt: now,
+    };
+    // 다시 그리기 전에 같은 문제를 또 열어도 방금 만든 파일을 찾는다.
+    filesRef.current = [...filesRef.current, node];
+    setFiles(prev => [...prev, node]);
+    setActiveProjectId(project.id);
+    setActiveFileId(node.id);
+    setOpenFileIds(prev => [...prev, node.id]);
+    setRecentFileIds(prev => [node.id, ...prev].slice(0, 10));
+    setLanguage(lang);
+    const epoch = workspaceEpoch.current;
+    await monitor.track([fileKey(node.id)], saveFileNode(node));
+    return restoreLock.current || epoch !== workspaceEpoch.current ? undefined : 'created';
+  }, [activeProjectId, projects, hydrated, monitor, selectFile, showToast]);
+
   const settingsChanged = useRef(false);
   const handleUpdateSettings = useCallback((patch: Partial<AppSettings>) => {
     settingsChanged.current = true;
@@ -683,7 +713,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
     recoverCopy, saveStatus, hydrated, restoring, restoreLock, editorKey: workspaceEpoch.current, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject,
-    exportBackup, prepareImport, saveLearningFile, handleSave, handleUpdateSettings, handleCloseTab,
+    exportBackup, prepareImport, saveLearningFile, openSolution, handleSave, handleUpdateSettings, handleCloseTab,
     handleSelectLanguage, handleCreateNode, handleRenameNode, handleMoveNode, handleDeleteNode,
     handleRenameProject, handleDeleteProject, handleImportFiles,
     layout: {

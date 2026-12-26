@@ -1,5 +1,7 @@
 /// <reference lib="webworker" />
+import { breakLimitNote, mergeChecks, readConditions } from '../engines/breakpoints';
 import { parsePythonDiagnostics } from '../engines/diagnostics';
+import { openInput } from '../engines/inputChannel';
 import { buildPythonTraceScript } from '../engines/pythonTracer';
 import type { ExecutionResult } from '../types/ide';
 import { dictId, listId, sameItem } from '../engines/pythonValues';
@@ -13,6 +15,10 @@ interface RunRequest {
   filename?: string;
   files?: Record<string, string>;
   stdin?: string;
+  /** 표준 입력이 비어 있어 모자란 입력을 화면에 물어본다. */
+  interactive?: boolean;
+  breakpoints?: number[];
+  conditions?: Record<number, string>;
   maxOutputBytes?: number;
   maxSteps?: number;
 }
@@ -150,17 +156,23 @@ self.onmessage = async (event: MessageEvent<RunRequest>) => {
     const files = { ...msg.files, [filename]: msg.code ?? msg.files?.[filename] ?? '' };
     writeWorkspaceFiles(py, files);
 
+    const input = openInput(msg);
     const start = performance.now();
     if (!driverLoaded) {
       await py.runPythonAsync(buildPythonTraceScript());
       driverLoaded = true;
     }
 
+    const { tests, problems } = readConditions(msg.type === 'trace' ? msg.conditions : undefined, 'python');
     // 같은 드라이버를 사용하되 일반 실행에는 sys.settrace를 설치하지 않는다.
     py.globals.set('__cs_code', files[filename]);
     py.globals.set('__cs_stdin', msg.stdin ?? '');
+    py.globals.set('__cs_ask', input ? (stdout: string, stderr: string) => input.next(stdout, stderr) : false);
     py.globals.set('__cs_filename', filename);
     py.globals.set('__cs_max_steps', msg.type === 'trace' ? msg.maxSteps || 400 : null);
+    py.globals.set('__cs_breakpoints', msg.type === 'trace' ? JSON.stringify(msg.breakpoints?.map(line => problems.has(line) ? -line : line) ?? []) : '[]');
+    // 조건을 해석하지 못한 줄은 조건 없이 멈추지 않도록 중단점에서 뺀다. 남은 줄이 없어도 중단점 실행으로 다룬다.
+    py.globals.set('__cs_conditions', JSON.stringify(Object.fromEntries([...tests].map(([line, { code, names }]) => [line, [code, names]]))));
     py.globals.set('__cs_max_out', msg.maxOutputBytes || MAX_OUTPUT_DEFAULT);
 
     const rawJson = await py.runPythonAsync(`
@@ -168,7 +180,8 @@ importlib.invalidate_caches()
 os.chdir("/home/pyodide/workspace")
 if "/home/pyodide/workspace" not in sys.path:
     sys.path.append("/home/pyodide/workspace")
-__cs_run_with_trace(__cs_code, __cs_filename, __cs_stdin, __cs_max_steps or None, int(__cs_max_out), compact=True)
+__cs_run_with_trace(__cs_code, __cs_filename, __cs_stdin, __cs_max_steps or None, int(__cs_max_out), compact=True,
+    breakpoints=json.loads(__cs_breakpoints), conditions=json.loads(__cs_conditions), ask=__cs_ask)
 `);
     const parsed = JSON.parse(rawJson);
     const result: ExecutionResult = {
@@ -176,7 +189,7 @@ __cs_run_with_trace(__cs_code, __cs_filename, __cs_stdin, __cs_max_steps or None
       ok: parsed.ok, stdout: parsed.stdout, stderr: parsed.stderr,
       diagnostics: parsed.ok ? [] : parsePythonDiagnostics(parsed.stderr, filename),
       exitCode: parsed.exitCode,
-      executionTimeMs: Math.round(performance.now() - start),
+      executionTimeMs: Math.round(performance.now() - start - (input?.waitedMs ?? 0)),
       truncatedOutput: parsed.truncatedOutput, stdoutTruncated: parsed.stdoutTruncated,
       terminatedReason: parsed.ok ? undefined : 'runtime_error',
     };
@@ -187,11 +200,14 @@ __cs_run_with_trace(__cs_code, __cs_filename, __cs_stdin, __cs_max_steps or None
 
     for (const step of parsed.steps) step.stdout = parsed.stdout.slice(0, step.stdout);
     const warnings: string[] = [];
-    if (parsed.truncated) warnings.push(`최대 추적 단계(${parsed.maxSteps}단계)에 도달하여 이후 단계는 생략되었습니다.`);
+    if (parsed.truncated && msg.breakpoints?.length) warnings.push(breakLimitNote(parsed.maxSteps));
+    else if (parsed.truncated) warnings.push(`최대 추적 단계(${parsed.maxSteps}단계)에 도달하여 이후 단계는 생략되었습니다.`);
     if (parsed.truncatedOutput) warnings.push('출력 크기 제한을 초과하여 뒷부분이 잘렸습니다.');
     const traceResult: TraceResult = {
       ...result, isRealExecution: true,
       steps: annotateStepDiffs(parsed.steps), truncated: parsed.truncated,
+      ...(msg.breakpoints?.length ? { breakpoints: { lines: msg.breakpoints, breakable: parsed.breakable, stopped: parsed.truncated,
+        ...(msg.conditions ? { conditions: msg.conditions, checks: mergeChecks(parsed.checks, problems) } : {}) } } : {}),
       maxSteps: parsed.maxSteps, warnings, errorMessage: parsed.errorMessage || undefined,
     };
     self.postMessage({ type: 'trace-result', id: msg.id, result: traceResult });

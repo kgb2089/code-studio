@@ -193,3 +193,67 @@ flowchart TD
 ## 43단계 · 문제은행
 
 [문제 자료와 검색](../../src/learning/problemBank.ts)은 고정 ID와 학습 주제 ID를 구분한다. 검색은 NFKC 정규화 후 대소문자와 하이픈 차이를 허용하고 검색어별로 일치한 필드가 있는지 검사한다. [문제은행](../../src/components/ProblemBank.tsx)은 새로 열 때 조건을 초기화하며 상세를 열 때 목록을 숨겨 초점과 위치를 보존한다. 학습 묶음에 포함되며 데이터베이스와 백업 코드를 호출하지 않는다.
+
+## 44단계 · 풀이와 예시 채점
+
+[풀이 자료](../../src/learning/problemSolve.ts)는 문제 ID별 입력 모양만 갖고 두 언어의 코드와 규칙을 계산한다. [앱](../../src/App.tsx)은 언어, 찾기, 열기를 묶은 solver를 [문제은행](../../src/components/ProblemBank.tsx)에 전달한다. 학습 패널과 하단 **문제 보기**가 같은 대화상자를 쓴다. 문제 보기가 열린 동안에는 실행 단축키를 막는다.
+
+[useSampleGrading](../../src/grading/useSampleGrading.ts)은 활성 파일의 이름에서 문제를 찾고 채점한 파일 ID, 이름, 본문을 판정과 함께 둔다. 하나라도 다르면 판정을 보여 주지 않는다. [실행 제어](../../src/engines/useExecution.ts)의 gradeWith는 채점 함수만 바꿔 기존 tests 작업으로 실행하므로 중복 실행 차단, 중단과 시간 제한이 같다. [하단 패널](../../src/components/BottomPanel.tsx)은 solution이 있을 때만 예시 영역을 그린다.
+
+## 45단계 · 숨겨진 테스트
+
+[hiddenTests](../../src/learning/hiddenCases.ts)는 번호와 조건 이름을 바로 돌려주고 make를 호출할 때 입력과 기대 출력을 만든다. 화면을 그릴 때는 10만 개짜리 입력을 만들지 않는다. [useSampleGrading](../../src/grading/useSampleGrading.ts)은 예시와 숨겨진 사례를 같은 판정 목록에 두고 번호로 구분한다. 진행 개수는 실행 중에만 있다. [예시 화면](../../src/components/SolutionSamples.tsx)과 채점 훅은 학습 묶음에 포함한다. 진단 묶음에 넣으면 학습 묶음과 서로 참조한다.
+
+## 46단계 · 힌트
+
+[guideOf](../../src/learning/problemHints.ts)는 문제 ID로 자료를 찾고 trapsFor는 실패한 사례 번호를 조건 이름과 도움말로 바꾼다. [ProblemHints](../../src/components/ProblemHints.tsx)는 단계 숫자 하나로 표시 범위를 정한다. 0은 닫힘, 1~3은 연 힌트 수, 4는 해설이다. [앱](../../src/App.tsx)이 문제별 단계를 갖고 문제은행의 solver와 하단 화면에 같은 HintState를 전달한다. 자료와 화면은 학습 묶음에 포함한다.
+
+## 47단계 · 비교 실행
+
+[Grade](../../src/grading/grading.ts)의 실행 함수는 두 번째 인자로 코드를 받을 수 있다. 넘기면 [실행 제어](../../src/engines/useExecution.ts)가 같은 파일 이름으로 그 코드 하나만 실행한다. 비교도 tests 작업이므로 중복 실행 차단, 중단과 시간 제한을 함께 쓴다. [useAnswerCompare](../../src/grading/useAnswerCompare.ts)는 입력칸, 마지막 결과와 찾기의 다음 시작 번호를 갖는다. openSolution은 문제 ID 대신 파일 이름을 받아 내 풀이와 예시 풀이에 함께 쓴다. 하단 패널을 학습 묶음으로 옮겨 기본 스크립트를 줄였다.
+
+## 48단계 · 중단점
+
+[App](../../src/App.tsx)이 파일 ID별 줄 번호를 메모리에 두고 [편집기](../../src/components/EditorPane.tsx)와 [추적 화면](../../src/components/TraceVisualizer.tsx)에 함께 넘긴다. [editorStops](../../src/components/editorStops.ts)는 줄이 시작하는 위치를 기억해 입력에 맞춰 옮기고, 직접 입력하거나 켜고 끈 경우에만 App에 알린다. [실행 제어](../../src/engines/useExecution.ts)의 handleBreakRun은 trace 작업이므로 중복 실행 차단, 중단과 시간 제한을 그대로 쓴다. 전체 복원 뒤에는 중단점을 비운다.
+
+## 49단계 · 변수 집중 관찰
+
+[TraceVisualizer](../../src/components/TraceVisualizer.tsx)가 결과마다 createWatchIndex로 변수 목록과 호출 순서를 만들고, 고른 변수가 바뀌면 watchChanges로 변화를 찾는다. 바뀐 단계만 재생할 때는 visibleSteps를 변화가 있는 단계로 바꾸므로 재생, 슬라이더와 키보드 이동을 따로 만들지 않았다. 고른 목록은 [App](../../src/App.tsx)이 파일 ID별로 기억하고 전체 복원 뒤에 비운다. 두 파일은 memory 묶음에 넣었다.
+
+## 50단계 · 조건부 중단점
+
+[breakCondition](../../src/engines/breakCondition.ts)은 화면에서 바로 오류를 알리고 워커에서 식을 만드는 데 함께 쓴다. App은 파일별로 BreakStop 목록을 갖고, [편집기](../../src/components/editorStops.ts)는 조건을 줄 위치와 함께 옮긴다. 편집기에서 조건을 열면 App이 오른쪽 화면을 추적으로 바꾸고 [BreakpointBar](../../src/components/BreakpointBar.tsx)에 줄을 알린다. 입력칸을 연 뒤에는 알림을 비워 화면을 다시 만들어도 열리지 않게 한다. 두 파일은 memory 묶음에 넣어 기본 스크립트를 500 kB 아래로 유지했다.
+
+## 51단계 · 실행 기록 검색과 비교
+
+[recordSearch](../../src/components/recordSearch.ts)는 화면과 분리된 계산만 한다. searchRecord는 단계마다 보이는 변수로 식을 계산하고 compareMoments는 두 단계를 받아 차이를 돌려준다. [RecordPanel](../../src/components/RecordPanel.tsx)은 찾은 줄과 조건을 App의 파일별 메모리에서 받는다. 추적하는 동안 화면이 새로 만들어져도 조건이 남아야 하기 때문이다. 비교 기준은 TraceVisualizer가 추적 결과와 함께 기억해 다른 결과에 쓰이지 않게 한다. 새 파일은 memory 묶음에 넣었다.
+
+## 52단계 · 수정 전후 비교
+
+[실행 제어](../../src/engines/useExecution.ts)의 execute는 시작한 파일을 onExecute로 알리고, handleVersusRun이면 trace 작업 안에서 수정 전 코드를 먼저 추적한다. 중복 실행 차단, 중단과 시간 제한은 일반 추적과 같다. 두 결과와 코드는 VersusRun으로 묶고 추적 결과가 바뀌거나 비워지면 쓰지 않는다. [runDiff](../../src/components/runDiff.ts)는 계산만 한다. [VersusPanel](../../src/components/VersusPanel.tsx)은 추적 결과가 없을 때와 비교 결과를 볼 때는 화면 위에, 그 밖에는 다른 도구 아래에 둔다. 출력 비교는 47단계의 firstDifference를 그대로 쓴다.
+
+## 53단계 · 심화 실습의 틀
+
+[DeepLab](../../src/learning/labs/types.ts)은 화면과 분리된 자료다. build는 단계마다 글과 LabView를 만들고, LabView에는 배열, 길이가 다른 목록, 트리, 그래프, 표와 요약 값 중 필요한 것만 담는다. [DeepLabPanel](../../src/components/DeepLabPanel.tsx)은 실습의 내용을 모른 채 재생, 예측, 비교와 대조를 처리한다. 실행은 정렬 비교와 같은 runPracticeOutput을 써서 추적 단계를 만들지 않는다. learning 묶음에 넣었다.
+
+## 54단계 · 힙 실습
+
+[heap](../../src/learning/labs/heap.ts)은 배열 하나에서 트리 노드와 배열 칸을 함께 만든다. 두 그림의 표시가 어긋날 수 없다. 심화 실습의 트리는 중위 순서로 가로 위치를 정하고 가장 긴 값에 노드의 너비를 맞춘다.
+
+## 55단계 · AVL 실습
+
+[avl](../../src/learning/labs/avl.ts)은 한 함수로 AVL 트리와 일반 트리를 만든다. 되돌아가며 균형을 맞추는 부분만 다르다. 키 대신 만든 순서를 노드 id로 써서 키를 옮기는 지우기도 그림에서 구분한다.
+
+## 56단계 · 최소 신장 트리 실습
+
+[mst](../../src/learning/labs/mst.ts)는 그림의 묶음을 부모 배열에서 바로 계산한다. 실습 하나를 두 주제에 연결하며 화면과 자료는 하나다. 심화 실습의 그래프는 정점을 원 위에 놓고 대표를 원의 바깥쪽에 적는다.
+
+## 57단계 · 동적 계획법 실습
+
+[matrix](../../src/learning/labs/matrix.ts)는 구간의 값을 얻는 방법만 바꿔 표와 두 재귀를 함께 처리한다. [lcs](../../src/learning/labs/lcs.ts)는 계산은 한 번 하고 풀이마다 남아 있는 줄만 그림에 넣는다. [lis](../../src/learning/labs/lis.ts)의 끝 값은 숫자가 아니라 번호로 저장해 답의 수열을 되찾는다. learning 묶음은 458 kB이며 기본 스크립트는 491 kB로 유지했다.
+
+## 58단계 · 실행 중 입력
+
+실행 워커 → 서비스 워커 → 화면의 세 곳이 한 입력을 주고받는다. 워커는 출력과 키를 화면에 알리고 `__cs_input/키`에 동기 요청을 보내 멈춘다. 화면은 답을 서비스 워커에 보내고, 서비스 워커가 잡아 둔 요청에 답한다. 워커는 받았다고 알리고 이어서 실행한다. 서비스 워커는 요청 하나를 20초까지만 잡고 204로 끊으며 워커가 같은 키로 다시 묻는다.
+
+[RuntimeController](../../src/engines/runtimeController.ts)는 기다리는 동안 시간 제한 타이머를 멈추고 답을 받은 뒤 새로 시작한다. 화면 상태 live는 저장하지 않으며 실행이 끝나면 실행 결과로 바뀐다.

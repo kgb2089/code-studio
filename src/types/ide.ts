@@ -36,6 +36,14 @@ export interface Diagnostic {
   raw?: string;
 }
 
+/** 실행 중에 보낸 입력. 결과 화면에서 출력 사이에 끼워 보여 준다. */
+export interface InputEntry {
+  /** 이 입력을 기다릴 때까지 나온 표준 출력의 길이 */
+  at: number;
+  /** 보낸 그대로의 글자. null이면 입력을 끝낸 것이다. */
+  text: string | null;
+}
+
 export interface ExecutionResult {
   language: Language;
   ok: boolean;
@@ -53,6 +61,9 @@ export interface ExecutionResult {
   truncatedOutput?: boolean;
   /** 채점에 쓰는 표준 출력 자체가 잘렸는지 구분한다. */
   stdoutTruncated?: boolean;
+  inputs?: InputEntry[];
+  /** 입력을 읽는 코드에 표준 입력 탭의 값을 썼다. 실행 중에 물어볼 수도 있었을 때만 남긴다. */
+  usedStdin?: boolean;
 }
 
 export type EngineState = 'idle' | 'checking' | 'downloading' | 'initializing' | 'ready' | 'error';

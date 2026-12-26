@@ -37,7 +37,44 @@ class _CSOutput(io.StringIO):
         return len(s)
 
 
-def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output_bytes=524288, compact=False):
+# 입력이 모자랄 때마다 화면에 물어보는 표준 입력. ask가 빈 문자열을 돌려주면 입력이 끝난 것이다.
+class _CSInput(io.TextIOBase):
+    def __init__(self, ask):
+        super().__init__()
+        self.ask = ask
+        self.text = ""
+        self.ended = False
+
+    def readable(self):
+        return True
+
+    def _more(self):
+        if self.ended:
+            return False
+        text = self.ask()
+        self.ended = not text
+        self.text += text
+        return not self.ended
+
+    def _take(self, size):
+        text, self.text = self.text[:size], self.text[size:]
+        return text
+
+    def readline(self, size=-1):
+        size = -1 if size is None else size
+        while "\\n" not in self.text and (size < 0 or len(self.text) < size) and self._more():
+            pass
+        end = self.text.find("\\n") + 1 or len(self.text)
+        return self._take(end if size < 0 else min(end, size))
+
+    def read(self, size=-1):
+        size = -1 if size is None else size
+        while (size < 0 or len(self.text) < size) and self._more():
+            pass
+        return self._take(len(self.text) if size < 0 else size)
+
+
+def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output_bytes=524288, compact=False, breakpoints=None, conditions=None, ask=None):
     steps = []
     truncated = False
     error_message = None
@@ -45,7 +82,7 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output
     stdout_buf = _CSOutput(max_output_bytes)
     stderr_buf = _CSOutput(max_output_bytes)
     old_stdin, old_stdout, old_stderr = sys.stdin, sys.stdout, sys.stderr
-    sys.stdin = io.StringIO(stdin_str)
+    sys.stdin = _CSInput(lambda: ask(stdout_buf.getvalue(), stderr_buf.getvalue())) if ask else io.StringIO(stdin_str)
     sys.stdout = stdout_buf
     sys.stderr = stderr_buf
 
@@ -271,47 +308,57 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output
 
     # 종료한 프레임의 메모리 주소가 형제 호출에서 재사용될 수 있다.
     frame_ids = {}
+    # 중단점 실행에서는 한 번에 여러 호출을 처음 만나므로 단계 번호 대신 일련번호를 쓴다.
+    stops = frozenset(breakpoints) if breakpoints else None
+    frame_serial = itertools.count()
 
-    def collect_stack(frame, event, arg):
+    def collect_stack(frame, event, arg, limit=None):
         frames_list = []
+        chain = []
         cur = frame
         while cur is not None:
             if cur.f_code.co_filename == filename:
-                fn_name = cur.f_code.co_name
-                if fn_name == "<module>":
-                    fn_name = "<전역>"
-                locals_list = []
-                for k, v in cur.f_locals.items():
-                    if is_user_var(k, v):
-                        locals_list.append({
-                            "name": k,
-                            "value": serialize_val(v, 0)
-                        })
-                code = cur.f_code
-                f_obj = {
-                    "id": frame_ids.setdefault(id(cur), f"f_{len(steps)}_{fn_name}"),
-                    "definitionLine": code.co_firstlineno,
-                    "functionName": fn_name,
-                    "line": cur.f_lineno,
-                    "locals": locals_list,
-                }
-                if cur is frame and event == "return":
-                    # sys.settrace의 return에는 예외 전파와 제너레이터 중단도 포함된다.
-                    instruction = opcode.opname[code.co_code[cur.f_lasti]] if cur.f_lasti >= 0 else ""
-                    if instruction == "YIELD_VALUE":
-                        f_obj["exitKind"] = "yield"
-                    elif arg is None and instruction not in ("RETURN_VALUE", "RETURN_CONST"):
-                        f_obj["exitKind"] = "exception"
-                    else:
-                        f_obj["returnValue"] = serialize_val(arg, 0)
-                        f_obj["isReturning"] = True
-                if cur is frame and event == "call":
-                    f_obj["isNew"] = True
-                    count = code.co_argcount + code.co_kwonlyargcount
-                    count += bool(code.co_flags & 4) + bool(code.co_flags & 8)
-                    f_obj["parameterNames"] = list(code.co_varnames[:count])
-                frames_list.append(f_obj)
+                chain.append(cur)
             cur = cur.f_back
+        # 깊은 재귀에서 멈출 때마다 모든 호출을 옮기지 않고 최근 호출과 맨 바깥만 남긴다.
+        if limit is not None and len(chain) > limit + 1:
+            chain = chain[:limit] + chain[-1:]
+        for cur in chain:
+            fn_name = cur.f_code.co_name
+            if fn_name == "<module>":
+                fn_name = "<전역>"
+            locals_list = []
+            for k, v in cur.f_locals.items():
+                if is_user_var(k, v):
+                    locals_list.append({
+                        "name": k,
+                        "value": serialize_val(v, 0)
+                    })
+            code = cur.f_code
+            f_obj = {
+                "id": frame_ids.setdefault(id(cur), f"f_{len(steps)}_{fn_name}" if stops is None
+                    else f"b_{next(frame_serial)}_{fn_name}"),
+                "definitionLine": code.co_firstlineno,
+                "functionName": fn_name,
+                "line": cur.f_lineno,
+                "locals": locals_list,
+            }
+            if cur is frame and event == "return":
+                # sys.settrace의 return에는 예외 전파와 제너레이터 중단도 포함된다.
+                instruction = opcode.opname[code.co_code[cur.f_lasti]] if cur.f_lasti >= 0 else ""
+                if instruction == "YIELD_VALUE":
+                    f_obj["exitKind"] = "yield"
+                elif arg is None and instruction not in ("RETURN_VALUE", "RETURN_CONST"):
+                    f_obj["exitKind"] = "exception"
+                else:
+                    f_obj["returnValue"] = serialize_val(arg, 0)
+                    f_obj["isReturning"] = True
+            if cur is frame and event == "call":
+                f_obj["isNew"] = True
+                count = code.co_argcount + code.co_kwonlyargcount
+                count += bool(code.co_flags & 4) + bool(code.co_flags & 8)
+                f_obj["parameterNames"] = list(code.co_varnames[:count])
+            frames_list.append(f_obj)
         frames_list.reverse()
         return frames_list
 
@@ -382,13 +429,131 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output
         })
         return trace_fn
 
+    class StopRun(BaseException):
+        pass
+
+    breakable = set()
+    definitions = set()
+    watched = {}
+
+    def scan_code(code):
+        lines = {line for _, _, line in code.co_lines() if line}
+        breakable.update(lines)
+        # 함수를 정의하는 줄에서는 정의할 때가 아니라 호출될 때 멈춘다. 클래스 본문은 제외한다.
+        if code.co_flags & 1 and not code.co_name.startswith("<"):
+            definitions.add(code.co_firstlineno)
+        watched[code] = not lines.isdisjoint(stops)
+        for const in code.co_consts:
+            if isinstance(const, types.CodeType):
+                scan_code(const)
+
+    def watch_exit(frame, event, arg):
+        # 끝난 호출의 주소를 새 호출이 다시 쓰면 같은 호출로 오해한다.
+        if event == "return":
+            frame_ids.pop(id(frame), None)
+        return watch_exit
+
+    def record_stop(frame):
+        nonlocal truncated
+        if len(steps) >= max_steps:
+            truncated = True
+            raise StopRun()
+        depth = 0
+        cur = frame
+        while cur is not None:
+            depth += cur.f_code.co_filename == filename
+            # 지금 멈춘 호출은 이어서 줄마다 확인해야 한다.
+            if cur is not frame and cur.f_code.co_filename == filename and cur.f_trace is None:
+                cur.f_trace_lines = False
+                cur.f_trace = watch_exit
+            cur = cur.f_back
+        heap_map.clear()
+        queued_links.clear()
+        queued_children.clear()
+        frames_snap = collect_stack(frame, "line", None, 40)
+        globals_snap = collect_globals(frame)
+        while pending_links:
+            address, target = pending_links.popleft()
+            if address not in heap_map:
+                serialize_val(target, 2)
+        steps.append({
+            "index": len(steps),
+            "line": frame.f_lineno,
+            "event": "line",
+            "functionName": frames_snap[-1]["functionName"],
+            "description": f"줄 {frame.f_lineno}에서 멈춤",
+            "depth": depth,
+            "frames": frames_snap,
+            "globals": globals_snap,
+            "heap": list(heap_map.values()),
+            "stdout": stdout_buf.js_length if compact else stdout_buf.getvalue(),
+        })
+
+    def is_in(item, group):
+        # 제너레이터처럼 읽으면 줄어드는 값에는 쓰지 않는다.
+        if not isinstance(group, (list, tuple, set, frozenset, dict, str, range, deque)):
+            raise TypeError()
+        return item in group
+
+    tests = {}
+    checks = {}
+    for line, (source, names) in (conditions or {}).items():
+        tests[int(line)] = (compile(source, "<condition>", "eval"), names)
+        checks[int(line)] = [0, 0, None]
+
+    # 조건이 읽는 변수만 꺼내 계산한다. 계산하지 못하면 멈추지 않고 횟수와 까닭을 남긴다.
+    def matches(frame, line):
+        test = tests.get(line)
+        if test is None:
+            return True
+        check = checks[line]
+        check[0] += 1
+        scope = {"__builtins__": {}, "__cs_len": len, "__cs_in": is_in}
+        local = frame.f_locals
+        for name in test[1]:
+            if name in local:
+                scope[name] = local[name]
+            elif name in frame.f_globals:
+                scope[name] = frame.f_globals[name]
+        try:
+            return bool(eval(test[0], scope))
+        except Exception as exc:
+            check[1] += 1
+            # 앞쪽만 보고 결과가 정해지면 뒤쪽의 아직 없는 변수는 문제 삼지 않는다.
+            kind = ("name:" + (exc.name or "") if isinstance(exc, NameError) else "index" if isinstance(exc, IndexError) else "key" if isinstance(exc, (KeyError, AttributeError))
+                else "zero" if isinstance(exc, ZeroDivisionError) else "type" if isinstance(exc, TypeError) else "other")
+            check[2] = check[2] or kind
+            return False
+
+    # 중단점이 없는 함수는 줄 단위로 추적하지 않아 긴 반복도 빠르게 지나간다.
+    def break_fn(frame, event, arg):
+        code = frame.f_code
+        if code.co_filename != filename:
+            return None
+        line = frame.f_lineno
+        if event == "call":
+            if not watched.get(code, True):
+                return None
+            if line in stops and line in definitions and line == code.co_firstlineno and matches(frame, line):
+                record_stop(frame)
+        elif event == "return":
+            frame_ids.pop(id(frame), None)
+        elif event == "line" and line in stops and line not in definitions and matches(frame, line):
+            record_stop(frame)
+        return break_fn
+
     exit_code = 0
     exec_globals = {"__name__": "__main__", "__file__": filename}
     try:
         compiled = compile(code_str, filename, "exec")
-        if max_steps is not None:
+        if stops is not None:
+            scan_code(compiled)
+            sys.settrace(break_fn)
+        elif max_steps is not None:
             sys.settrace(trace_fn)
         exec(compiled, exec_globals, exec_globals)
+    except StopRun:
+        pass
     except SystemExit as exc:
         code = exc.code
         exit_code = 0 if code is None else int(code) if isinstance(code, int) else 1
@@ -411,6 +576,8 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output
         "stdoutTruncated": stdout_buf.truncated,
         "steps": steps,
         "truncated": truncated,
+        "breakable": sorted(breakable),
+        "checks": [[line, *check] for line, check in sorted(checks.items())],
         "maxSteps": max_steps,
         "stdout": stdout_buf.getvalue(),
         "stderr": stderr_buf.getvalue(),

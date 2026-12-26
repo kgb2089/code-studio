@@ -24,3 +24,22 @@
 @media (max-width: 560px) {
   .bank-grid { grid-template-columns: minmax(0,1fr); }
 }
+.bank-row > .bank-written { color: var(--learning-focus); font-size: 12px; font-weight: 600; }
+.bank-solve { margin-top: 12px; border: 1px solid var(--border-strong); }
+.bank-solve > * + * { margin-top: 10px; }
+.bank-languages { display: flex; gap: 4px; }
+.bank-languages button { flex: 1; font-weight: 600; background: var(--bg-elevated); color: var(--text-secondary); }
+.study-board .bank-languages [aria-pressed=true] { color: white; background: var(--learning-action); }
+.bank-rules { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.bank-rules ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; line-height: 1.6; }
+.bank-solve summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; cursor: pointer; }
+.bank-solve summary::before { content: '▸'; margin-right: 7px; color: var(--learning-focus); }
+.bank-solve details[open] summary::before { content: '▾'; }
+.bank-solve pre {
+  margin: 0; padding: 10px; overflow-x: auto; overflow-wrap: normal; user-select: text; -webkit-user-select: text;
+  background: var(--bg-root); border-radius: 8px; font-size: 13px; line-height: 1.5;
+}
+@media (max-width: 560px) {
+  .bank-rules { grid-template-columns: minmax(0,1fr); }
+}
+.study-board .problem-hints { margin-top: 12px; border: 1px solid var(--border-strong); font-size: 13px; }

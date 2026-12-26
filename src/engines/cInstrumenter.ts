@@ -1,3 +1,4 @@
+import { breakRuntime, conditionHeader, findCallSites, joinStops, scanStatements } from './breakpoints';
 import type { HeapBlock, TraceFrame, TraceStep, TraceValue, TraceVariable } from '../types/trace';
 
 /**
@@ -23,6 +24,8 @@ export interface CInstrumentationResult {
   warnings: string[];
   unsupportedNotes: string[];
   trackedVarCount: number;
+  /** 중단점을 둘 수 있는 줄 */
+  breakableLines: number[];
 }
 
 interface TrackedVar {
@@ -179,8 +182,8 @@ export function detectUnsupportedCFeatures(cleanCode: string): string[] {
 /**
  * C 추적 런타임 헤더(__cs_trace.h) 생성
  */
-export function generateCTraceHeader(maxSteps = 400): string {
-  return `
+export function generateCTraceHeader(maxSteps = 400, stopping = false): string {
+  const header = `
 #ifndef __CS_TRACE_H__
 #define __CS_TRACE_H__
 
@@ -582,6 +585,70 @@ static void __cs_finalize_trace(void) {
 
 #endif
 `;
+  return stopping ? stoppingHeader(header) : header;
+}
+
+// 기록하는 함수들은 그대로 쓰고 쓰는 곳과 단계의 시작·끝만 바꾼다. 사용자 코드의 입출력 함수는 건드리지 않는다.
+const buffered = (text: string) => text.replace(/\bf(printf|putc|puts)\(/g, '__cs_f$1(');
+
+function stoppingHeader(header: string) {
+  const replace = (from: string, to: string, body: string) => {
+    const start = header.indexOf(from);
+    const end = header.indexOf(to, start);
+    if (start < 0 || end < 0) throw new Error('추적 헤더의 구성이 달라졌습니다.');
+    header = header.slice(0, start) + body + header.slice(end);
+  };
+  replace('static int __cs_begin_step(', 'typedef struct {\n    const char *fn;', `static void __cs_finalize_trace(void);
+
+static int __cs_begin_step(const char *ev, const char *fn, int line) {
+    int depth = __cs_frame_depth;
+    if (ev[0] == 'r' || depth <= 0 || depth >= __CS_DEPTH) return 0;
+    __cs_open_trace();
+    if (!__cs_fp) return 0;
+    __cs_kind = ev[0];
+    if (__cs_kind == 'c') __cs_call_end[depth] = __cs_line_end[depth] = __cs_line_end[depth - 1];
+    if (__cs_kind == 'b' && (__cs_step_count >= __CS_MAX_STEPS || __cs_saved > __CS_FILE_LIMIT)) {
+        // 무한 반복에서도 이미 기록한 상태를 돌려주도록 여기서 정상 종료한다.
+        __cs_truncated = 1;
+        fflush(stdout);
+        __cs_finalize_trace();
+        _Exit(0);
+    }
+    __cs_pos = __cs_call_end[depth];
+    if (__cs_pos > __CS_BUFFER - __CS_MARGIN) { __cs_missed |= __cs_kind == 'b'; return 0; }
+    fprintf(__cs_fp, "{\\"event\\":\\"%s\\",\\"fn\\":", __cs_kind == 'c' ? "call" : "line");
+    __cs_json_escape(__cs_fp, fn, 120);
+    if (__cs_kind == 'c') fprintf(__cs_fp, ",\\"serial\\":%d", ++__cs_serial);
+    fprintf(__cs_fp, ",\\"line\\":%d,\\"depth\\":%d,\\"vars\\":[", line, depth);
+    return 1;
+}
+
+`);
+  header = header.replace('    __cs_emit_heap();\n    fputs("}\\n", __cs_fp);\n    fflush(__cs_fp);\n', `    if (__cs_kind == 'b') __cs_emit_heap();
+    fputs("}\\n", __cs_fp);
+    int depth = __cs_frame_depth;
+    __cs_line_end[depth] = __cs_pos;
+    if (__cs_kind == 'c') __cs_call_end[depth] = __cs_pos;
+    if (__cs_kind != 'b') return;
+    __cs_step_count++;
+    fflush(stdout);
+    if (depth > __CS_FRAMES + 1) {
+        size_t from = __cs_line_end[depth - __CS_FRAMES];
+        RAW_WRITE(__cs_buffer, 1, __cs_line_end[1], __cs_fp);
+        RAW_WRITE(__cs_buffer + from, 1, __cs_pos - from, __cs_fp);
+        __cs_saved += __cs_line_end[1] + __cs_pos - from;
+    } else {
+        RAW_WRITE(__cs_buffer, 1, __cs_pos, __cs_fp);
+        __cs_saved += __cs_pos;
+    }
+    RAW_PRINT(__cs_fp, "{\\"event\\":\\"stop\\",\\"stdoutLength\\":%d,\\"depth\\":%d}\\n", __cs_stdout_length(), depth);
+    fflush(__cs_fp);
+`);
+  // 마지막 표시와 멈춤 표시는 버퍼가 아니라 파일에 바로 쓴다.
+  header = header.replace('        if (__cs_truncated) {', '        if (__cs_missed) RAW_PRINT(__cs_fp, "%s", "{\\"event\\":\\"missed\\"}\\n");\n        if (__cs_truncated) {');
+  header = header.replace('fputs("{\\"event\\":\\"truncated\\"}\\n", __cs_fp)', 'RAW_PRINT(__cs_fp, "%s", "{\\"event\\":\\"truncated\\"}\\n")');
+  header = buffered(header).replace(/RAW_WRITE/g, 'fwrite').replace(/RAW_PRINT/g, 'fprintf');
+  return header.replace('static void __cs_open_trace(void)', breakRuntime + '\nstatic void __cs_open_trace(void)');
 }
 
 /**
@@ -792,6 +859,11 @@ function matrixSnapshot(v: TrackedVar): string {
   }`.replace(/\s+/g, ' ');
 }
 
+/** 중단점 실행용 코드를 만드는 동안만 참이다. 계측은 동기 함수라 서로 겹치지 않는다. */
+let stopping = false;
+/** 중단점 실행에서 모든 단계를 남길 함수 안에 있는지 */
+let keepSteps = true;
+
 /**
  * 현재 스코프의 변수들을 JSON 스냅샷으로 출력하는 C 코드 조각을 생성합니다.
  */
@@ -801,8 +873,9 @@ function buildSnapshotStatement(
   vars: TrackedVar[],
   structs: Map<string, StructDef>,
   declarations: TrackedVar[] = [],
-  event: 'line' | 'call' = 'line'
+  event: 'line' | 'call' | 'break' = 'line'
 ): string {
+  if (stopping && !keepSteps && event === 'line') return '';
   const unique = new Map<string, TrackedVar>();
   for (const v of vars) {
     unique.set(v.name, v);
@@ -811,7 +884,7 @@ function buildSnapshotStatement(
 
   // 구조체 포인터(연결 리스트/트리 노드)가 힙을 가리킬 때 노드 메타데이터(val, next, prev, left, right) 자동 업데이트
   for (const v of unique.values()) {
-    if (event === 'line' && v.isStruct && v.structName && (v.initializedNode || (v.isPointer && !v.isArray && v.pointerDepth === 1))) {
+    if (event !== 'call' && v.isStruct && v.structName && (v.initializedNode || (v.isPointer && !v.isArray && v.pointerDepth === 1))) {
       const def = structs.get(v.structName);
       if (def) {
         const valField = def.fields.find((f) => !f.isPointer && /^(val|value|data|key)$/.test(f.name));
@@ -912,7 +985,8 @@ function buildSnapshotStatement(
   // 반복해서 실행되는 자동 변수 선언은 같은 스택 주소를 재사용해도 새 변수다.
   const fresh = declarations.filter(v => !v.isStatic).map(v => v.name);
   lines.push(`__cs_end_step("${globals.join(',')}", ${fresh.length ? '"' + fresh.join(',') + '"' : 'NULL'}, NULL); }`);
-  return `{ ${lines.join(' ')} }`;
+  const text = `{ ${lines.join(' ')} }`;
+  return stopping ? buffered(text) : text;
 }
 
 // 한 줄에 이어지는 반복문은 마지막 본문만 감싸야 매 반복마다 기록된다.
@@ -1059,7 +1133,19 @@ function wrapReturns(raw: string, clean: string, type: string, prefix = '') {
 /**
  * 사용자 C17 소스코드를 실제 실행 추적 가능하도록 계측합니다.
  */
-export function instrumentCCode(sourceCode: string, maxSteps = 400, headerName = '__cs_trace.h'): CInstrumentationResult {
+export function instrumentCCode(sourceCode: string, maxSteps = 400, headerName = '__cs_trace.h',
+  breakpoints: readonly number[] = [], conditions: ReadonlyMap<number, { code: string }> = new Map()): CInstrumentationResult {
+  stopping = breakpoints.length > 0;
+  try {
+    return instrument(sourceCode, maxSteps, headerName, new Set(breakpoints), conditions);
+  } finally {
+    stopping = false;
+    keepSteps = true;
+  }
+}
+
+function instrument(sourceCode: string, maxSteps: number, headerName: string, stops: ReadonlySet<number>,
+  conditions: ReadonlyMap<number, { code: string }>): CInstrumentationResult {
   const cleanCode = stripCommentsPreserveLines(sourceCode);
   const structs = extractStructs(cleanCode);
   const unsupportedNotes = detectUnsupportedCFeatures(cleanCode);
@@ -1067,6 +1153,26 @@ export function instrumentCCode(sourceCode: string, maxSteps = 400, headerName =
 
   const rawLines = sourceCode.split(/\r?\n/);
   const cleanLines = cleanCode.split(/\r?\n/);
+  const statements = scanStatements(cleanLines);
+  const breakable = new Set<number>();
+  const sites = stopping ? findCallSites(cleanLines, statements) : undefined;
+  const beforeCall = (line: number, vars: TrackedVar[]) => {
+    if (keepSteps || !sites?.before.has(line)) return '';
+    keepSteps = true;
+    const snapshot = buildSnapshotStatement(currentFn!, line, vars, structs);
+    keepSteps = false;
+    return snapshot;
+  };
+  // 반복문과 else는 본문에 들어갈 때마다, 나머지 문장은 실행하기 직전에 멈춘다.
+  const entersBlock = (text: string) => /^\s*(?:}\s*)*(?:for|while|else)\b/.test(text)
+    && (text.match(/\{/g) ?? []).length > (text.replace(/^(?:\s*})+/, '').match(/\}/g) ?? []).length;
+  const stopAt = (line: number, vars: TrackedVar[]) => {
+    breakable.add(line);
+    if (!stops.has(line)) return '';
+    const snapshot = buildSnapshotStatement(currentFn!, line, vars, structs, [], 'break');
+    const at = [...conditions.keys()].indexOf(line);
+    return at < 0 ? snapshot : `if (__cs_check(${at}, __CS_COND_${line})) ${snapshot}`;
+  };
 
   const outLines: string[] = [`#include "${headerName}"`, '#line 1'];
   let expectedLength = outLines.length;
@@ -1088,6 +1194,11 @@ export function instrumentCCode(sourceCode: string, maxSteps = 400, headerName =
   const controlKeywords = new Set(['if', 'for', 'while', 'switch', 'else', 'do']);
 
   for (let i = 0; i < rawLines.length; i++) {
+    if (sites && braceDepth === 0) keepSteps = [i + 1, i + 2].some(line => sites.every.has(line));
+    if (currentFn && statements.starts.has(i + 1)) {
+      const stop = (entersBlock(cleanLines[i]) ? '' : stopAt(i + 1, allScopeVars())) + beforeCall(i + 1, allScopeVars());
+      if (stop) outLines.push(stop);
+    }
     // 추가로 삽입한 줄만큼 원본 줄 번호를 복원한다. 여러 줄에 걸친 매크로는 분할하지 않는다.
     if (outLines.length !== expectedLength) outLines.push(`#line ${i + 1}`);
     let rawLine = rawLines[i];
@@ -1145,7 +1256,9 @@ export function instrumentCCode(sourceCode: string, maxSteps = 400, headerName =
         const bodyPart = rawLine.slice(firstBraceIdx + 1, lastBraceIdx);
         const outer = [...globalVars, ...params];
         const type = scalarReturnType(trimmed, fnName);
-        const entry = enter(fnName, lineNum, params);
+        currentFn = fnName;
+        const entry = enter(fnName, lineNum, params) + stopAt(lineNum, outer);
+        currentFn = null;
         const snap = buildSnapshotStatement(fnName, lineNum, outer, structs);
         const matrix = instrumentOneLineMatrices(
           bodyPart, cleanLine.slice(firstBraceIdx + 1, lastBraceIdx), fnName, lineNum, outer, structs, unsupportedNotes
@@ -1200,7 +1313,7 @@ export function instrumentCCode(sourceCode: string, maxSteps = 400, headerName =
           activeVars = [...params];
           totalTracked += params.length;
           outLines.push(rawLine);
-          outLines.push(enter(fnName, lineNum, params));
+          outLines.push(enter(fnName, lineNum, params) + stopAt(lineNum, allScopeVars()));
           if (params.length > 0 || globalVars.length > 0) {
             outLines.push(buildSnapshotStatement(fnName, lineNum, allScopeVars(), structs));
           }
@@ -1220,7 +1333,7 @@ export function instrumentCCode(sourceCode: string, maxSteps = 400, headerName =
       activeVars = [...pendingFn.params];
       totalTracked += pendingFn.params.length;
       outLines.push(rawLine);
-      outLines.push(enter(currentFn, pendingFn.line, activeVars));
+      outLines.push(enter(currentFn, pendingFn.line, activeVars) + stopAt(pendingFn.line, allScopeVars()));
       if (pendingFn.params.length > 0 || globalVars.length > 0) {
         outLines.push(buildSnapshotStatement(currentFn, pendingFn.line, allScopeVars(), structs));
       }
@@ -1257,7 +1370,7 @@ export function instrumentCCode(sourceCode: string, maxSteps = 400, headerName =
         break;
       }
     }
-    const afterBracelessControl =
+    const afterBracelessControl = statements.controlled.has(lineNum) ||
       /^(if\s*\(|else\s+if\s*\(|else\b|for\s*\(|while\s*\()/.test(prevNonEmpty) &&
       !prevNonEmpty.endsWith('{') &&
       !prevNonEmpty.endsWith(';') &&
@@ -1265,7 +1378,8 @@ export function instrumentCCode(sourceCode: string, maxSteps = 400, headerName =
 
     // 중괄호가 없는 if/else도 한 문장으로 유지한다. 주석·문자열은 분석본에서 이미 가려져 있다.
     if (!trimmed.startsWith('#') && /\breturn\b/.test(cleanLine)) {
-      const snap = buildSnapshotStatement(currentFn, lineNum, allScopeVars(), structs);
+      const snap = (statements.controlled.has(lineNum) && stopAt(lineNum, allScopeVars()) + beforeCall(lineNum, allScopeVars()))
+        || buildSnapshotStatement(currentFn, lineNum, allScopeVars(), structs);
       const wrapped = wrapReturns(rawLine, cleanLine, returnType, `${snap} __cs_guard.line = ${lineNum};`);
       rawLine = wrapped.raw;
       if (wrapped.found && !/[{}]/.test(cleanLine)) {
@@ -1310,7 +1424,7 @@ export function instrumentCCode(sourceCode: string, maxSteps = 400, headerName =
       };
       activeVars.push(loopVar);
       totalTracked++;
-      outLines.push(buildSnapshotStatement(currentFn, lineNum, allScopeVars(), structs));
+      outLines.push(buildSnapshotStatement(currentFn, lineNum, allScopeVars(), structs) + stopAt(lineNum, allScopeVars()));
       continue;
     }
 
@@ -1347,26 +1461,37 @@ export function instrumentCCode(sourceCode: string, maxSteps = 400, headerName =
 
       if (isSimpleStatement) {
         const snap = buildSnapshotStatement(currentFn, lineNum, allScopeVars(), structs, newlyDeclared);
-        if (afterBracelessControl && newlyDeclared.length === 0) {
+        const tail = statements.continued.get(lineNum);
+        const next = cleanLines.slice(i + 1).find(text => text.trim())?.trim() ?? '';
+        if (tail === 'header' || (tail === 'owned' && /^else\b/.test(next))) {
+          // 여러 줄로 나눈 조건이나 딸린 문장의 끝이다. 여기서 묶거나 덧붙이면 제어문의 짝이 달라진다.
+        } else if (afterBracelessControl && newlyDeclared.length === 0) {
           // 직전에 추가한 rawLine을 { rawLine; snap } 형태로 감싸 else/루프와 안전하게 결합
           const end = cleanLine.lastIndexOf(';') + 1;
-          outLines[outLines.length - 1] = `{ ${rawLine.slice(0, end)} ${snap} }${rawLine.slice(end)}`;
+          const stop = statements.controlled.has(lineNum)
+            ? stopAt(lineNum, allScopeVars()) + beforeCall(lineNum, allScopeVars()) : '';
+          outLines[outLines.length - 1] = `{ ${stop} ${rawLine.slice(0, end)} ${snap} }${rawLine.slice(end)}`;
         } else if (!afterBracelessControl) {
           outLines.push(snap);
         }
       }
     } else if (/^(if|else\s+if|else|while)\b/.test(trimmed) && openCount > closeCount) {
       // 분기/반복문 진입 시 현재 상태 기록
-      outLines.push(buildSnapshotStatement(currentFn, lineNum, allScopeVars(), structs));
+      outLines.push(buildSnapshotStatement(currentFn, lineNum, allScopeVars(), structs)
+        + (/^if\b/.test(trimmed) ? '' : stopAt(lineNum, allScopeVars())));
+    } else if (/^for\b/.test(trimmed) && openCount > closeCount) {
+      const stop = stopAt(lineNum, allScopeVars());
+      if (stop) outLines.push(stop);
     }
   }
 
   return {
     instrumentedCode: outLines.join('\n'),
-    traceHeader: generateCTraceHeader(maxSteps),
+    traceHeader: generateCTraceHeader(maxSteps, stopping) + conditionHeader(conditions),
     warnings,
     unsupportedNotes,
     trackedVarCount: totalTracked,
+    breakableLines: [...breakable].sort((a, b) => a - b),
   };
 }
 
@@ -1395,6 +1520,25 @@ function parseMatrix(v: {
 /**
  * __cs_trace.jsonl 파일을 읽어 통합 TraceStep[] 형식으로 변환합니다.
  */
+/** 중단점 실행의 기록. 멈출 때마다 열려 있던 호출 전체가 들어 있어 묶음마다 따로 읽는다. */
+export function parseCStops(jsonl: string, stdout: string) {
+  const stops: Parameters<typeof joinStops>[0] = [];
+  let block: string[] = [];
+  let truncated = false;
+  let missed = false;
+  for (const line of jsonl.split('\n')) {
+    if (!line) continue;
+    if (line.startsWith('{"event":"truncated"')) { truncated = true; continue; }
+    if (line.startsWith('{"event":"missed"')) { missed = true; continue; }
+    if (!line.startsWith('{"event":"stop"')) { block.push(line); continue; }
+    const step = parseCTraceJsonl(block.join('\n'), '').steps.at(-1);
+    const serials = block.flatMap(text => /"serial":(\d+)/.exec(text)?.[1] ?? []).map(Number);
+    if (step) stops.push({ step, serials, depth: Number(/"depth":(\d+)/.exec(line)?.[1] ?? step.frames.length), stdout: stdout.slice(0, Number(/"stdoutLength":(\d+)/.exec(line)?.[1] ?? 0)) });
+    block = [];
+  }
+  return { steps: joinStops(stops), truncated, missed };
+}
+
 export function parseCTraceJsonl(jsonl: string, stdout: string): {
   steps: TraceStep[];
   truncated: boolean;

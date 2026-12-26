@@ -22,6 +22,13 @@ export function useGrading(
     setCases(prev => [...prev, item]);
   }
 
+  /** 비교에서 찾은 입력을 목록 끝에 더한다. 같은 입력이 있으면 그대로 두고 false를 돌려준다. */
+  function saveCase(name: string, input: string, expectedOutput: string) {
+    if (cases.some(tc => tc.input.trim() === input.trim() && !tc.skipOutputCheck)) return false;
+    setCases(prev => [...prev, { id: `tc_${Date.now()}_${prev.length + 1}`, name, input, expectedOutput }]);
+    return true;
+  }
+
   function updateCase(id: string, patch: Partial<TestCase>) {
     setResults(prev => prev.filter(r => r.testCaseId !== id));
     setCases(prev => prev.map(tc => tc.id === id ? { ...tc, ...patch } : tc));
@@ -39,6 +46,6 @@ export function useGrading(
 
   return {
     testResults, grade: cases.length ? grade : null, clearResults,
-    addCase, updateCase, deleteCase, loadPractice,
+    addCase, saveCase, updateCase, deleteCase, loadPractice,
   };
 }

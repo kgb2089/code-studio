@@ -1,0 +1,65 @@
+import { useCallback, useMemo, useState } from 'react';
+import type { FileNode, TestCaseRunResult } from '../types/ide';
+import { hiddenTests } from '../learning/hiddenCases';
+import { problemOfFile, sampleCases } from '../learning/problemSolve';
+import { gradeCases, type Grade } from './grading';
+
+interface Graded {
+  fileId: string;
+  name: string;
+  content: string;
+  results: TestCaseRunResult[];
+}
+
+// 예시와 숨겨진 테스트는 문제 자료에서 바로 읽고 판정은 화면에만 둔다. 저장하는 테스트 케이스와 백업에 섞지 않는다.
+export function useSampleGrading(activeFile: FileNode | null, showToast: (message: string) => void) {
+  const name = activeFile?.type === 'file' ? activeFile.name : '';
+  const solution = useMemo(() => problemOfFile(name), [name]);
+  const cases = useMemo(() => solution ? sampleCases(solution.problem) : [], [solution]);
+  const hidden = useMemo(() => solution ? hiddenTests(solution.problem) : [], [solution]);
+  const [graded, setGraded] = useState<Graded>();
+  const [progress, setProgress] = useState<{ done: number; total: number }>();
+
+  const start = useCallback(async (all: boolean, ...[run, isCurrent]: Parameters<Grade>) => {
+    if (!activeFile || !solution) return;
+    const { id: fileId, content } = activeFile;
+    const secret = new Set(all ? hidden.map(test => test.id) : []);
+    const list = all ? [...cases, ...hidden.map(test => test.make())] : cases;
+    // 예시만 다시 채점하면 같은 코드로 받은 숨겨진 테스트 판정은 남긴다.
+    setGraded(old => ({
+      fileId, name, content,
+      results: !all && old?.fileId === fileId && old.name === name && old.content === content
+        ? old.results.filter(r => !cases.some(tc => tc.id === r.testCaseId)) : [],
+    }));
+    setProgress({ done: 0, total: list.length });
+    try {
+      const message = await gradeCases(list, run, isCurrent, results => {
+        setProgress({ done: results.length, total: list.length });
+        const latest = results[results.length - 1];
+        // 숨겨진 입력과 긴 출력은 판정만 남긴다.
+        const shown = secret.has(latest.testCaseId) ? { ...latest, actualOutput: '' } : latest;
+        setGraded(old => old && old.fileId === fileId && old.content === content
+          ? { ...old, results: [...old.results, shown] } : old);
+      }, result => all && result.terminatedReason === 'timeout');
+      if (message && isCurrent()) showToast(`${solution.problem.id} · ${message}`);
+    } finally {
+      setProgress(undefined);
+    }
+  }, [activeFile, solution, cases, hidden, name, showToast]);
+
+  const grade = useCallback<Grade>((run, isCurrent) => start(false, run, isCurrent), [start]);
+  const gradeAll = useCallback<Grade>((run, isCurrent) => start(true, run, isCurrent), [start]);
+  const clear = useCallback(() => setGraded(undefined), []);
+  // 다른 파일의 판정이나 수정하기 전 코드의 판정을 현재 코드의 결과로 보여 주지 않는다.
+  const own = graded?.fileId === activeFile?.id && graded?.name === name && graded?.results.length ? graded : undefined;
+  // 도움말을 읽으며 코드를 고치는 동안에도 다음 채점 전까지 놓친 조건을 남긴다.
+  const missed = useMemo(() => (own?.results ?? []).filter(r => r.status !== 'pass' && hidden.some(test => test.id === r.testCaseId))
+    .map(r => r.testCaseId), [own, hidden]);
+  const edited = !!own && own.content !== activeFile?.content;
+  return {
+    solution, cases, hidden, progress, results: own && !edited ? own.results : [], edited, missed,
+    grade: solution ? grade : null, gradeAll: solution ? gradeAll : null, clear,
+  };
+}
+
+export type SampleGrading = ReturnType<typeof useSampleGrading>;

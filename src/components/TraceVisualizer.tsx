@@ -24,6 +24,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { BreakpointBar, StopStack, type BreakpointActions } from './BreakpointBar';
+import { createWatchIndex, watchChanges } from './variableWatch';
+import { WatchPanel, type WatchActions } from './WatchPanel';
+import { RecordPanel, type SearchActions } from './RecordPanel';
+import { VersusPanel, type VersusActions } from './VersusPanel';
 import { createGraphTracker, type GraphSnapshot } from './graphSteps';
 import { createLinearTracker, projectLinear, ringBuffers, type ArrayEntry, type LinearChange, type LinearState } from './linearSteps';
 import { LinearSummary } from './LinearSummary';
@@ -49,6 +54,10 @@ interface TraceVisualizerProps {
   onChangeStep: (index: number) => void;
   onRunTrace: () => void;
   onToggleFullscreen: () => void;
+  breakpoints?: BreakpointActions;
+  watch?: WatchActions;
+  search?: SearchActions;
+  versus?: VersusActions;
 }
 
 type ArrayViewMode = 'auto' | 'bars' | 'cells' | 'stack' | 'queue';
@@ -190,7 +199,7 @@ function evalSimpleIndexExpr(expr: string, intVars: Map<string, number>): number
 /**
  * 전체 TraceStep[]을 학습 모드처럼 직관적인 시뮬레이션 이벤트(비교, 교환, 변경, 호출, 누적 카운터)로 보강합니다.
  */
-function buildEnrichedSteps(steps: TraceStep[], sourceCode: string, language: Language): EnrichedStep[] {
+function buildEnrichedSteps(steps: TraceStep[], sourceCode: string, language: Language, stops = false): EnrichedStep[] {
   const codeLines = sourceCode.split(/\r?\n/);
   let comparisonsSoFar = 0;
   let mutationsSoFar = 0;
@@ -212,7 +221,8 @@ function buildEnrichedSteps(steps: TraceStep[], sourceCode: string, language: La
   const trackDicts = createDictTracker();
   let prevStdoutLen = 0;
 
-  return steps.map((step, rawIndex) => {
+  const seen = new Map<number, number>();
+  const enriched = steps.map((step, rawIndex): EnrichedStep => {
     const codeLine = (codeLines[step.line - 1] || '').trim();
     const vars = extractStepVars(step);
     const { graphs, changed: graphChanged } = trackGraphs(vars.allVars);
@@ -494,6 +504,7 @@ function buildEnrichedSteps(steps: TraceStep[], sourceCode: string, language: La
       isMeaningful,
     };
   });
+  return stops ? enriched.map(entry => describeStop(entry, seen)) : enriched;
 }
 
 /**
@@ -957,6 +968,22 @@ function RealMatrix2DView({ name, value, changes, pointerTargets, numbers }: {
   );
 }
 
+// 중단점 사이에는 기록하지 않은 단계가 있다. 이어진 단계로 보고 추정한 교환·삽입·호출 설명을 쓰지 않는다.
+function describeStop(entry: EnrichedStep, seen: Map<number, number>): EnrichedStep {
+  const { step } = entry;
+  const count = (seen.get(step.line) ?? 0) + 1;
+  seen.set(step.line, count);
+  const top = step.frames[step.frames.length - 1];
+  const variables = new Map([...step.globals, ...(top?.locals ?? [])].map(v => [v.name, v]));
+  const changed = [...variables.values()].filter(v => v.changed && v.previousDisplay !== undefined && v.previousDisplay !== v.value.display);
+  const text = changed.slice(0, 3).map(v => `${v.name} ${v.previousDisplay} → ${v.value.display}`).join(', ');
+  return { ...entry, swappedPair: null, linearChanges: new Map(), calls: undefined,
+    narrative: `${step.line}줄을 실행하기 직전 · ${count}번째 멈춤`
+      + (text ? ` · 앞의 멈춤 뒤 바뀐 값 ${text}${changed.length > 3 ? ` 외 ${changed.length - 3}개` : ''}` : '') };
+}
+
+const noSteps: TraceStep[] = [];
+
 export function TraceVisualizer({
   language,
   sourceCode,
@@ -968,6 +995,10 @@ export function TraceVisualizer({
   onChangeStep,
   onRunTrace,
   onToggleFullscreen,
+  breakpoints,
+  watch,
+  search,
+  versus,
 }: TraceVisualizerProps) {
   const [memoryFirst, setMemoryFirst] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -976,20 +1007,54 @@ export function TraceVisualizer({
   const [simFilterMode, setSimFilterMode] = useState(true);
   const [showDebugDetails, setShowDebugDetails] = useState(false);
 
-  const rawSteps = traceResult?.steps || [];
+  const rawSteps = traceResult?.steps ?? noSteps;
 
   const traceLanguage = traceResult?.language ?? language;
+  const stopRun = traceResult?.breakpoints;
   const enrichedAll = useMemo(
-    () => buildEnrichedSteps(rawSteps, sourceCode, traceLanguage),
-    [rawSteps, sourceCode, traceLanguage]
+    () => buildEnrichedSteps(rawSteps, sourceCode, traceLanguage, !!stopRun),
+    [rawSteps, sourceCode, traceLanguage, stopRun]
   );
+
+  const [watchOnly, setWatchOnly] = useState(false);
+  /** 비교 기준으로 잡은 단계. 새 기록이 오면 뜻이 없으므로 비운다. */
+  const [base, setBase] = useState<{ result: TraceResult; index: number }>();
+  const watching = !!watch;
+  const watchIndex = useMemo(() => watching ? createWatchIndex(rawSteps, traceLanguage) : undefined, [rawSteps, traceLanguage, watching]);
+  const watchEntries = useMemo(() => watchIndex && watch
+    ? watchChanges(rawSteps, watchIndex, watch.keys, { language: traceLanguage, stops: !!stopRun, source: sourceCode }) : [],
+    [rawSteps, watchIndex, watch?.keys, traceLanguage, stopRun, sourceCode]);
+  const onlyChanges = watchOnly && watchEntries.length > 0;
 
   // 시뮬레이션 모드에서는 빈 선언/함수정의 등 불필요한 준비 단계를 건너뛰고 실제 변화·비교·교환 중심으로 표시
   const visibleSteps = useMemo(() => {
-    if (!simFilterMode) return enrichedAll;
+    if (onlyChanges) {
+      const steps = new Set(watchEntries.map(entry => entry.step));
+      return enrichedAll.filter(s => steps.has(s.rawIndex));
+    }
+    if (!simFilterMode || stopRun) return enrichedAll;
     const filtered = enrichedAll.filter((s) => s.isMeaningful && s.hasVisualData);
     return filtered.length >= 2 ? filtered : enrichedAll;
-  }, [enrichedAll, simFilterMode]);
+  }, [enrichedAll, simFilterMode, stopRun, onlyChanges, watchEntries]);
+  const jumpToChange = (index: number) => {
+    setPlaying(false);
+    // 핵심 변화나 바뀐 단계만 볼 때 숨긴 단계라면 전체 줄로 바꾼다.
+    if (!visibleSteps.some(s => s.rawIndex === index)) { setSimFilterMode(false); setWatchOnly(false); }
+    onChangeStep(index);
+  };
+  // 찾은 단계의 번호가 위쪽의 단계 표시와 같도록 전체 줄로 본다.
+  const jumpToRecord = (index: number) => {
+    setPlaying(false);
+    setSimFilterMode(false);
+    setWatchOnly(false);
+    onChangeStep(index);
+  };
+  const toggleWatchOnly = () => {
+    setPlaying(false);
+    // 지금 값이 정해진 변화에서 시작한다.
+    if (!onlyChanges) onChangeStep((watchEntries.filter(entry => entry.step <= currentStepIndex).pop() ?? watchEntries[0]).step);
+    setWatchOnly(!onlyChanges);
+  };
 
   // 현재 raw currentStepIndex가 visibleSteps에서 몇 번째인지 매핑
   const visibleIdx = useMemo(() => {
@@ -1103,6 +1168,12 @@ export function TraceVisualizer({
       (current?.graphs.length ?? 0) > 0 ||
       (current?.step.heap.length || 0) > 0);
 
+  // 비교할 코드가 있으면 위에, 실행한 결과를 보는 중이면 다른 도구 아래에 둔다.
+  const versusRun = versus?.run?.after === traceResult ? versus?.run : undefined;
+  const versusPanel = versus && !isTracing && (traceResult || versus.baseline) && <VersusPanel actions={{ ...versus, run: versusRun }} language={traceLanguage}
+    current={current?.rawIndex ?? 0} busy={busy} jump={jumpToRecord} />;
+  const versusFirst = !current || !!versusRun;
+
   return (
     <div className="flex flex-col h-full min-h-0 bg-[var(--bg-panel)]">
       {/* 헤더 */}
@@ -1116,7 +1187,7 @@ export function TraceVisualizer({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {rawSteps.length > 0 && (
+          {rawSteps.length > 0 && !stopRun && !onlyChanges && (
             <button
               type="button"
               onClick={() => setSimFilterMode((v) => !v)}
@@ -1144,7 +1215,7 @@ export function TraceVisualizer({
             disabled={isTracing || busy}
             className="px-2.5 py-1 rounded-md bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-[11px] disabled:opacity-50"
           >
-            {isTracing ? '분석 중...' : '다시 실행'}
+            {isTracing ? '분석 중...' : stopRun ? '전체 추적' : '다시 실행'}
           </button>
           <button
             type="button"
@@ -1180,7 +1251,7 @@ export function TraceVisualizer({
       {/* 재생 컨트롤 바 */}
       {visibleSteps.length > 0 && (
         <div className="ide-chrome px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-2 shrink-0">
-          <div className="flex items-center justify-between gap-2">
+          <div className={`flex ${stopRun ? 'flex-wrap ' : ''}items-center justify-between gap-2`}>
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -1217,7 +1288,7 @@ export function TraceVisualizer({
                 className="flex items-center gap-1 px-3 py-1.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-sm"
               >
                 {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-                <span>{playing ? '일시정지' : '시뮬레이션 재생'}</span>
+                <span className={stopRun ? 'whitespace-nowrap' : undefined}>{playing ? '일시정지' : stopRun ? '재생' : '시뮬레이션 재생'}</span>
               </button>
               <button
                 type="button"
@@ -1257,8 +1328,8 @@ export function TraceVisualizer({
                 <option value={280}>2.0x</option>
                 <option value={120}>4.0x</option>
               </select>
-              <span className="font-mono text-[var(--text-secondary)] tabular-nums">
-                {visibleIdx + 1} / {visibleSteps.length}
+              <span className={`${stopRun ? 'whitespace-nowrap ' : ''}font-mono text-[var(--text-secondary)] tabular-nums`}>
+                {stopRun ? '멈춤 ' : ''}{visibleIdx + 1} / {visibleSteps.length}
               </span>
             </div>
           </div>
@@ -1280,6 +1351,11 @@ export function TraceVisualizer({
 
       {/* 메인 시뮬레이션 무대 */}
       <div className="scroll-pane flex-1 p-3 space-y-3">
+        {breakpoints && (breakpoints.stops.length > 0 || stopRun) && !isTracing && (
+          <BreakpointBar actions={breakpoints} run={stopRun} ended={!!stopRun && (!traceResult.ok || stopRun.stopped)} steps={stopRun ? rawSteps : []} current={currentStepIndex}
+            busy={busy} jump={index => { setPlaying(false); onChangeStep(index); }} />
+        )}
+        {versusFirst && versusPanel}
         {isTracing && (
           <div className="flex flex-col items-center justify-center py-12 gap-3 text-sky-400">
             <RotateCcw className="w-6 h-6 animate-spin" />
@@ -1345,7 +1421,7 @@ export function TraceVisualizer({
                 <span className="min-w-0 break-words text-xs font-bold text-[var(--text-primary)]">
                   {current.narrative}
                 </span>
-                <div className="flex items-center gap-1.5 text-[10px] font-mono">
+                {!stopRun && <div className="flex items-center gap-1.5 text-[10px] font-mono">
                   {current.comparisonsSoFar > 0 && (
                     <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">
                       비교 {current.comparisonsSoFar}
@@ -1361,7 +1437,7 @@ export function TraceVisualizer({
                       호출 {current.callsSoFar}
                     </span>
                   )}
-                </div>
+                </div>}
               </div>
 
               {current.codeLine && (
@@ -1371,6 +1447,15 @@ export function TraceVisualizer({
                 </div>
               )}
             </div>
+
+            {watch && watchIndex && <WatchPanel actions={watch} index={watchIndex} entries={watchEntries} step={current.step}
+              stops={!!stopRun} only={onlyChanges} onOnly={toggleWatchOnly} jump={jumpToChange} />}
+
+            {search && traceResult && <RecordPanel search={search} steps={rawSteps} current={current.rawIndex} language={traceLanguage} source={sourceCode} stops={!!stopRun}
+              base={base?.result === traceResult ? base.index : undefined} setBase={index => setBase(index === undefined ? undefined : { result: traceResult, index })}
+              jump={jumpToRecord} />}
+
+            {!versusFirst && versusPanel}
 
             {/* 색상 범례 */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[10px] text-[var(--text-muted)]">
@@ -1413,6 +1498,8 @@ export function TraceVisualizer({
                 })}
               </div>
             )}
+
+            {stopRun && <StopStack step={current.step} language={traceLanguage} />}
 
             {current.tree && <TraceTree state={current.tree} />}
             <TraceLinkedList state={current.linked} />

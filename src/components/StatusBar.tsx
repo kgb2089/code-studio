@@ -7,6 +7,7 @@ interface StatusBarProps {
   isRunning: boolean;
   isTracing: boolean;
   isRunningTests: boolean;
+  isWaiting?: boolean;
   isOnline: boolean;
   isStandalone: boolean;
   cursor: { line: number; col: number };
@@ -21,6 +22,7 @@ export function StatusBar({
   isRunning,
   isTracing,
   isRunningTests,
+  isWaiting,
   isOnline,
   isStandalone,
   cursor,
@@ -40,7 +42,7 @@ export function StatusBar({
 
         <span className="flex items-center gap-1">
           <Cpu className="w-3 h-3" />
-          {isRunningTests ? '채점 중...' : isRunning
+          {isWaiting ? '입력 대기 중' : isRunningTests ? '채점 중...' : isRunning
             ? '실행 중...'
             : isTracing
               ? '실행 추적 중...'

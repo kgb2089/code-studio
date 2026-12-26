@@ -1,9 +1,8 @@
 import { explainExecution } from '../diagnostics/explain';
+import { normalizeOutput } from './normalize';
 import type { ExecutionResult, TestCase, TestCaseRunResult } from '../types/ide';
 
-function normalizeOutput(value: string) {
-  return value.replace(/\r\n/g, '\n').split('\n').map(line => line.trimEnd()).join('\n').trim();
-}
+export { normalizeOutput };
 
 export function gradeOutput(tc: TestCase, result: ExecutionResult): TestCaseRunResult {
   // 기존 사례의 빈 기대값도 무출력으로 검사한다. 실행 실패는 비교 생략보다 우선한다.
@@ -28,8 +27,10 @@ export function countResults(results: TestCaseRunResult[]) {
   return counts;
 }
 
+/** code를 넘기면 편집 중인 파일 대신 그 코드 하나만 실행한다. */
+export type RunCode = (input: string, code?: string) => Promise<ExecutionResult>;
 export type Grade = (
-  run: (input: string) => Promise<ExecutionResult>,
+  run: RunCode,
   isCurrent: () => boolean,
 ) => Promise<void>;
 
@@ -38,6 +39,8 @@ export async function gradeCases(
   run: (input: string) => Promise<ExecutionResult>,
   isCurrent: () => boolean,
   publish: (results: TestCaseRunResult[]) => void,
+  /** 남은 사례를 실행할 필요가 없을 때 멈춘다. 실행하지 않은 수는 안내에 남는다. */
+  stop?: (result: ExecutionResult) => boolean,
 ) {
   const results: TestCaseRunResult[] = [];
   for (const tc of cases) {
@@ -47,7 +50,7 @@ export async function gradeCases(
     if (result.terminatedReason === 'user') return '채점을 중단했습니다.';
     results.push(gradeOutput(tc, result));
     publish([...results]);
-    if (result.terminatedReason === 'compile_error') break;
+    if (result.terminatedReason === 'compile_error' || stop?.(result)) break;
   }
   const { pass, fail, error, skipped } = countResults(results);
   const remaining = cases.length - results.length;

@@ -2,6 +2,8 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, ChevronRight, Copy, Library, Search, X } from 'lucide-react';
 import { getLearningTopicById } from '../learning';
 import { concepts, findProblems, levels, problemBank, type CodingProblem, type Concept, type Level } from '../learning/problemBank';
+import { ProblemHints } from './ProblemHints';
+import { ProblemSolve, SolvedLanguages, type ProblemSolver } from './ProblemSolve';
 import './learningDashboard.css';
 import './problemBank.css';
 
@@ -61,7 +63,7 @@ function ProblemDetail({ problem }: { problem: CodingProblem }) {
   </article>;
 }
 
-export function ProblemBank({ close }: { close(): void }) {
+export function ProblemBank({ close, solver, initial }: { close(): void; solver?: ProblemSolver; initial?: CodingProblem }) {
   const title = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -70,7 +72,8 @@ export function ProblemBank({ close }: { close(): void }) {
   const [level, setLevel] = useState<Level>();
   const [concept, setConcept] = useState<Concept>();
   const [query, setQuery] = useState('');
-  const [problem, setProblem] = useState<CodingProblem>();
+  const [problem, setProblem] = useState(initial);
+  const [language, setLanguage] = useState(solver?.language ?? 'python');
   const matches = findProblems({ level, concept, query });
   const position = problem ? matches.indexOf(problem) : -1;
   const dismiss = () => problem ? setProblem(undefined) : close();
@@ -111,6 +114,8 @@ export function ProblemBank({ close }: { close(): void }) {
     </header>
     {problem && <div className="study-body scroll-pane" key={problem.id}>
       <ProblemDetail problem={problem} />
+      {solver && <ProblemSolve problem={problem} solver={solver} language={language} setLanguage={setLanguage} done={close} />}
+      {solver && <ProblemHints problem={problem} language={language} hints={solver.hints} onOpened={close} />}
       <div className="flex justify-between gap-2 pt-3">
         <button type="button" className="px-3" disabled={position <= 0} onClick={() => setProblem(matches[position-1])}>이전 문제</button>
         <button type="button" className="study-action px-3" disabled={position >= matches.length-1}
@@ -149,6 +154,7 @@ export function ProblemBank({ close }: { close(): void }) {
               </span>
               <strong className="flex items-center justify-between gap-2 text-sm">{item.title}<ChevronRight size={16} aria-hidden /></strong>
               <span className="text-xs">{item.tags.join(' · ')}</span>
+              <SolvedLanguages id={item.id} solver={solver} />
             </button>
           </li>)}
         </ul> : <section className="space-y-1">

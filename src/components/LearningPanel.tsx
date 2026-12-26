@@ -1,4 +1,5 @@
 import { ProblemBank } from './ProblemBank';
+import type { ProblemSolver } from './ProblemSolve';
 import { ReviewNotebook } from './ReviewNotebook';
 import { localDay, logCompletion, type DailyLog } from '../learning/daily';
 import { ReviewContext, type SetDailyLog, type SetNotebook } from './useNotebook';
@@ -21,6 +22,8 @@ import { FibComparisonLab } from './FibComparisonLab';
 import { RecursionPrediction } from './RecursionPrediction';
 import type { PracticeRunner } from '../learning/prediction';
 import { MemoryLab } from './MemoryLab';
+import { DeepLabPanel } from './DeepLabPanel';
+import { labsOf } from '../learning/labs';
 import { recursionInput, recursionCode, recursionHint, type DemoFrame } from '../learning/recursion';
 import { TreeDiagram } from './TreeDiagram';
 import {
@@ -51,6 +54,7 @@ interface LearningPanelProps {
   progress?: LearningProgress;
   setProgress?: Dispatch<SetStateAction<LearningProgress>>;
   existingNames?: string[];
+  solver?: ProblemSolver;
   isFullscreen: boolean;
   onSelectTopic: (topicId: string) => void;
   onCopyToEditor: (
@@ -749,7 +753,7 @@ function LearningSvgCanvas({ topic, step, language }: { topic: LearningTopic; st
 
 export function LearningPanel({
   runPractice, runPracticeOutput, busy,
-  existingNames = [],
+  existingNames = [], solver,
   dailyLog, setDailyLog, topicId, progress = emptyProgress, setProgress, notebook = emptyNotebook, setNotebook, stopPractice,
   isFullscreen,
   onSelectTopic,
@@ -780,6 +784,8 @@ export function LearningPanel({
   const [speedMs, setSpeedMs] = useState(750);
   const [codeLang, setCodeLang] = useState<Language>(saved?.language ?? 'python');
   const [showHint, setShowHint] = useState(false);
+  const [openLab, setOpenLab] = useState('');
+  const labRef = useRef<HTMLDetailsElement>(null);
 
   const keepSort=useRef<string | undefined>(undefined);
   const [sortOriginal,setSortOriginal]=useState(saved?.original ?? initialInput);
@@ -947,7 +953,7 @@ export function LearningPanel({
   function jumpTo(section: string) {
     const destinations: Record<string, HTMLElement | null> = {
       overview: overviewRef.current, input: inputRef.current, steps: canvas.current, playback: sliderRef.current,
-      code: codeRef.current, practice: practiceRef.current,
+      code: codeRef.current, practice: practiceRef.current, lab: labRef.current,
     };
     const element = destinations[section];
     if (!element) return;
@@ -979,6 +985,7 @@ export function LearningPanel({
   }, [destination, loadedId, topic.id]);
 
   const draft = inputText !== appliedInput;
+  const labs = labsOf(topic.id);
   return (
     <ReviewContext.Provider value={{ setNotebook, setDailyLog }}>
     <div className="learning-panel flex flex-col h-full min-h-0 min-w-0 bg-[var(--bg-panel)]"
@@ -1023,6 +1030,7 @@ export function LearningPanel({
             if (section === 'bank') openBank();
             else if (section === 'dashboard') openDashboard();
             else if (section === 'notes') openNotes();
+            else if (section === 'lab') { setOpenLab(labs[0].id); jumpTo('lab'); }
             else jumpTo(section);
           }}>
           <option value="" disabled>이동</option>
@@ -1033,6 +1041,7 @@ export function LearningPanel({
           <option value="input">입력</option>
           <option value="steps">단계 그림</option>
           <option value="playback">재생 제어</option>
+          {labs.length > 0 && <option value="lab">심화 실습</option>}
           <option value="code">예제 코드</option>
           <option value="practice">연습 문제</option>
         </select>
@@ -1047,7 +1056,7 @@ export function LearningPanel({
         </button>
       </div>
 
-      {bankOpen && <ProblemBank close={() => setBankOpen(false)} />}
+      {bankOpen && <ProblemBank solver={solver} close={() => setBankOpen(false)} />}
       {notesOpen && setNotebook && <ReviewNotebook book={notebook} change={setNotebook}
         busy={busy} runPractice={runPractice} stopPractice={stopPractice} close={() => setNotesOpen(false)} />}
       {dashboardOpen && <LearningDashboard dailyLog={dailyLog} setDailyLog={setDailyLog} progress={progress} currentId={topic.id} draft={draft}
@@ -1183,6 +1192,17 @@ export function LearningPanel({
             </div>
           </div>
 
+          {/* 열었을 때만 그려서 위쪽의 단계 제어와 섞이지 않게 한다. */}
+          {labs.map((lab, i) => <details key={lab.id} ref={i ? undefined : labRef} tabIndex={-1} open={openLab === lab.id}
+            className="border-b border-violet-500/40 bg-violet-500/5 text-xs text-[var(--text-primary)]"
+            onToggle={event => {
+              const { open } = event.currentTarget;
+              if (open) setPlaying(false);
+              setOpenLab(old => open ? lab.id : old === lab.id ? '' : old);
+            }}>
+            <summary className="cursor-pointer p-3 font-bold">심화 실습 · {lab.title}</summary>
+            {openLab === lab.id && <DeepLabPanel lab={lab} lang={codeLang} setLang={setCodeLang} busy={busy} run={runPracticeOutput} copy={onCopyToEditor} />}
+          </details>)}
           {graph && (rows && selected ?
             <details key="graph-comparison" className="border-b border-teal-500/40 bg-teal-500/5 text-xs text-[var(--text-primary)]"
               onToggle={e => { if (e.currentTarget.open) setPlaying(false); }}>

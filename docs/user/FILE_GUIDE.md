@@ -106,3 +106,55 @@
 ## 난이도별 문제은행
 
 [문제 자료](../../src/learning/problemBank.ts)에 자체 문제와 검색 조건이 있습니다. [목록과 상세](../../src/components/ProblemBank.tsx)는 예시 입력 복사와 관련 학습을, [스타일](../../src/components/problemBank.css)은 화면 너비에 따른 배치를 담당합니다. [예시 검산](../../tests/problem-bank.test.ts)에서 문항별 예상 출력을 확인합니다.
+
+## 두 언어의 문제 풀이
+
+[풀이 자료](../../src/learning/problemSolve.ts)는 문제별 시작 코드와 입출력 규칙을 만들고 파일 이름에서 문제를 찾습니다. [풀이 시작](../../src/components/ProblemSolve.tsx)은 언어를 고르는 화면, [예시 채점 화면](../../src/components/SolutionSamples.tsx)은 하단에 나오는 판정입니다. [예시 판정 관리](../../src/grading/useSampleGrading.ts)는 내 테스트 케이스와 섞이지 않게 결과를 따로 둡니다. [두 언어 검산](../../tests/problem-solve.test.ts)과 [화면 검사](../../tests/problem-solve-ui.test.ts)에서 동작을 확인합니다.
+
+## 숨겨진 테스트
+
+[숨겨진 자료](../../src/learning/hiddenCases.ts)에 문제별 조건과 입력, 기대 출력이 있습니다. [자료 검산](../../tests/hidden-cases.test.ts)은 두 언어 답안과 지문의 제약, 예시만 맞춘 오답을 확인하고 [화면 검사](../../tests/hidden-cases-ui.test.ts)는 입력이 화면과 백업에 나오지 않는지 확인합니다.
+
+## 힌트와 해설
+
+[힌트 자료](../../src/learning/problemHints.ts)에 문제별 힌트와 해설, 놓친 조건의 도움말이 있습니다. [힌트 화면](../../src/components/ProblemHints.tsx)은 하나씩 여는 버튼을 담당합니다. [내용 검사](../../tests/problem-hints.test.ts)와 [화면 검사](../../tests/problem-hints-ui.test.ts)에서 빠진 조건이 없는지, 기록이 바뀌지 않는지 확인합니다.
+
+## 예시 풀이와 비교
+
+[예시 풀이](../../src/learning/modelAnswers.ts)에 두 언어의 코드가 있고 [입력 자료](../../src/learning/problemInputs.ts)가 비교할 입력을 확인하거나 만듭니다. [비교 실행](../../src/grading/useAnswerCompare.ts)은 두 풀이를 차례로 실행하고 [차이 찾기](../../src/grading/compare.ts)는 처음 다른 값을 고릅니다. [비교 화면](../../src/components/AnswerCompare.tsx)에서 결과를 보여 줍니다. [검산](../../tests/model-answers.test.ts)과 [화면 검사](../../tests/answer-compare-ui.test.ts)도 참고하세요.
+
+## 중단점
+
+[편집기 표시](../../src/components/editorStops.ts)가 줄 번호 옆의 점과 줄 이동을 맡습니다. [중단점 목록과 호출 스택](../../src/components/BreakpointBar.tsx)은 실행 결과를 보여 줍니다. [문장 구분](../../src/engines/breakpoints.ts)은 C17 코드에서 멈출 수 있는 줄을 찾습니다. [엔진 검사](../../tests/breakpoints.test.ts)와 [화면 검사](../../tests/breakpoints-ui.test.ts)도 참고하세요.
+
+## 변수 집중 관찰
+
+[변화 찾기](../../src/components/variableWatch.ts)가 추적 기록에서 고른 변수의 처음 값과 바뀐 때, 바꾼 줄을 구합니다. [관찰 화면](../../src/components/WatchPanel.tsx)은 변수를 고르고 목록을 보여 줍니다. [변화 검사](../../tests/variable-watch.test.ts)와 [화면 검사](../../tests/variable-watch-ui.test.ts)도 참고하세요.
+
+## 조건부 중단점
+
+[조건 해석](../../src/engines/breakCondition.ts)이 적은 식을 확인하고 두 언어에서 계산할 식으로 바꿉니다. 조건 입력칸은 [중단점 목록](../../src/components/BreakpointBar.tsx)에 있습니다. [조건 검사](../../tests/break-conditions.test.ts)와 [화면 검사](../../tests/break-conditions-ui.test.ts)도 참고하세요.
+
+## 실행 기록 검색과 비교
+
+[기록 계산](../../src/components/recordSearch.ts)이 받은 추적 기록에서 조건에 맞는 단계를 찾고 두 단계의 차이를 구합니다. [찾기 화면](../../src/components/RecordPanel.tsx)이 결과를 보여 주며, [단계 목록](../../src/components/StepRows.tsx)은 변수 집중 관찰과 함께 씁니다. [검색 검사](../../tests/record-search.test.ts)와 [화면 검사](../../tests/record-search-ui.test.ts)도 참고하세요.
+
+## 수정 전후 비교
+
+[전후 비교 계산](../../src/components/runDiff.ts)이 두 코드의 줄과 두 실행의 단계를 짝지어 달라진 곳을 찾습니다. [비교 화면](../../src/components/VersusPanel.tsx)이 결과를 보여 줍니다. [비교 검사](../../tests/run-diff.test.ts)와 [화면 검사](../../tests/run-diff-ui.test.ts)도 참고하세요.
+
+## 심화 실습
+
+[실습의 모양](../../src/learning/labs/types.ts)을 정한 파일과 [연결 목록](../../src/learning/labs/index.ts)이 있고, [해시 충돌](../../src/learning/labs/hash.ts)처럼 실습마다 파일이 하나입니다. [실습 화면](../../src/components/DeepLabPanel.tsx)과 [그림](../../src/components/LabFigure.tsx)은 함께 씁니다. [해시 검사](../../tests/hash-lab.test.ts)와 [화면 검사](../../tests/deep-lab-ui.test.ts)도 참고하세요.
+
+**힙과 우선순위 큐**는 [heap.ts](../../src/learning/labs/heap.ts)와 [검사](../../tests/heap-lab.test.ts)에 있습니다.
+
+**AVL 트리**는 [avl.ts](../../src/learning/labs/avl.ts)와 [검사](../../tests/avl-lab.test.ts)에 있습니다.
+
+**최소 신장 트리와 유니온 파인드**는 [mst.ts](../../src/learning/labs/mst.ts)와 [검사](../../tests/mst-lab.test.ts)에 있습니다.
+
+**고급 동적 계획법**은 [행렬 곱셈 순서](../../src/learning/labs/matrix.ts), [최장 증가 부분 수열](../../src/learning/labs/lis.ts), [최장 공통 부분 수열](../../src/learning/labs/lcs.ts)과 [검사](../../tests/dp-labs.test.ts)에 있습니다.
+
+## 실행 중 입력
+
+[워커가 기다리는 통로](../../src/engines/inputChannel.ts), 답을 전달하는 [서비스 워커](../../public/sw.js), [입력 화면](../../src/components/LiveInput.tsx)으로 나뉩니다. [엔진 검사](../../tests/live-input.test.ts)와 [화면 검사](../../tests/live-input-ui.test.ts)가 있습니다.

@@ -13,7 +13,17 @@ import { SaveIndicator, SaveWarning } from './components/SaveIndicator';
 import { StatusBar } from './components/StatusBar';
 import { TopBar } from './components/TopBar';
 import { TraceVisualizer } from './components/TraceVisualizer';
+import type { RecordQuery } from './components/recordSearch';
+import { ProblemBank } from './components/ProblemBank';
+import type { ProblemSolver } from './components/ProblemSolve';
+import type { HintState } from './components/ProblemHints';
 import { useGrading } from './grading/useGrading';
+import { useSampleGrading } from './grading/useSampleGrading';
+import { problemBank, type CodingProblem } from './learning/problemBank';
+import { useAnswerCompare } from './grading/useAnswerCompare';
+import { modelAnswer, modelAnswerName } from './learning/modelAnswers';
+import { findSolution, languageLabel, otherLanguage, solutionName, starterCode } from './learning/problemSolve';
+import type { BreakStop } from './engines/breakCondition';
 import { useExecution } from './engines/useExecution';
 import {
   exportProjectAsZip,
@@ -21,7 +31,7 @@ import {
 } from './storage/backup';
 import { ProjectPathError } from './storage/projectPaths';
 import { useWorkspace } from './storage/useWorkspace';
-import type {
+import type { FileNode,
   BottomTab,
   Diagnostic,
   FullscreenMode,
@@ -36,6 +46,9 @@ import {
   isStandaloneMode,
   useVisualViewport,
 } from './utils/pwa';
+
+const noStops: BreakStop[] = [];
+const noWatches: string[] = [];
 
 export function App() {
   const [toast, setToast] = useState<string | null>(null);
@@ -63,7 +76,7 @@ export function App() {
     recoverCopy, saveStatus, hydrated, restoring, restoreLock, editorKey, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject,
-    exportBackup, prepareImport, saveLearningFile, handleSave, handleUpdateSettings, handleCloseTab,
+    exportBackup, prepareImport, saveLearningFile, openSolution, handleSave, handleUpdateSettings, handleCloseTab,
     handleSelectLanguage, handleCreateNode, handleRenameNode, handleMoveNode, handleDeleteNode,
     handleRenameProject, handleDeleteProject, handleImportFiles, layout,
   } = useWorkspace(showToast);
@@ -86,24 +99,66 @@ export function App() {
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof prepareImport>>>();
   const readingBackup = useRef(false);
   const [dialog, setDialog] = useState<DialogRequest | null>(null);
+  const [shownProblem, setShownProblem] = useState<CodingProblem>();
+  // 어디까지 열었는지는 앱을 여는 동안만 기억한다. 저장소와 백업에 넣지 않는다.
+  const [hintLevels, setHintLevels] = useState<Record<string, number>>({});
 
-  const { grade, testResults, clearResults, loadPractice, addCase, updateCase, deleteCase } =
+  const { grade, testResults, clearResults, loadPractice, addCase, saveCase, updateCase, deleteCase } =
     useGrading(testCases, setTestCases, showToast);
+  // 파일마다 서로 다른 코드로 실행한 마지막 두 번을 기억한다. 고친 뒤 이미 실행했어도 고치기 전과 비교하기 위해서다.
+  const [ran, setRan] = useState<Record<string, string[]>>({});
+  const [pinned, setPinned] = useState<Record<string, string>>({});
+  const runKey = (file: FileNode) => file.id + file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+  const rememberRun = useCallback((file: FileNode) => setRan(old => {
+    const codes = old[runKey(file)] ?? [];
+    return codes[codes.length - 1] === file.content ? old : { ...old, [runKey(file)]: [...codes.slice(-1), file.content] };
+  }), []);
+  // 적어 둔 표준 입력이 있어도 실행 중에 물어볼지. 앱을 여는 동안만 기억한다.
+  const [askInput, setAskInput] = useState(false);
+  const exitFullscreen = useCallback(() => setFullscreen('none'), []);
+  // 화면 키보드가 올라오면 편집기에 자리를 내주려고 아래 패널을 숨긴다. 그 패널에 글을 쓰는 중이면 남겨 둔다.
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const [typingBelow, setTypingBelow] = useState(false);
+  const samples = useSampleGrading(activeFile, showToast);
+  const comparison = useAnswerCompare(activeFile, samples.solution);
   const {
     pythonEngine, cEngine, isOnline, jobKind, getJobKind, isRunning, isTracing, isRunningTests,
     execResult, traceResult, traceStepIdx, setTraceStepIdx,
-    runPractice, runPracticeOutput, handleRun, handleTrace, handleRunAllTestCases, handleStop, handleResetWorker,
-    handleDownloadEngine, handleClearReinstallEngine, clearTrace, clearOutput: clearExecution,
+    runPractice, runPracticeOutput, handleRun, handleTrace, handleBreakRun, handleVersusRun, versus, handleRunAllTestCases, gradeWith, handleStop, handleResetWorker,
+    handleDownloadEngine, handleClearReinstallEngine, clearTrace, clearOutput: clearExecution, live, sendInput, canAsk,
   } = useExecution({
-    activeFile, files, language, stdin, settings, grade, hydrated, restoreLock,
-    blocked: Boolean(dialog || preview) || settingsOpen || saveOpen,
-    setLanguage, setBottomTab, setBottomCollapsed, setRightPanelOpen, setRightPanelMode, showToast,
+    activeFile, files, language, stdin, askInput, settings, grade, hydrated, restoreLock,
+    blocked: Boolean(dialog || preview || shownProblem) || settingsOpen || saveOpen,
+    setLanguage, setBottomTab, setBottomCollapsed, setRightPanelOpen, setRightPanelMode, showToast, onExecute: rememberRun, onAskInput: exitFullscreen,
   });
 
   const clearOutput = useCallback(() => {
     clearExecution();
     clearResults();
-  }, [clearExecution, clearResults]);
+    samples.clear();
+    comparison.clear();
+  }, [clearExecution, clearResults, samples.clear, comparison.clear]);
+
+  // 중단점은 앱을 여는 동안 파일별로 기억한다. 저장소와 백업에는 넣지 않는다.
+  const [breakpoints, setBreakpoints] = useState<Record<string, BreakStop[]>>({});
+  const changeBreakpoints = useCallback((fileId: string, stops: BreakStop[]) =>
+    setBreakpoints(old => ({ ...old, [fileId]: [...stops].sort((a, b) => a.line - b.line) })), []);
+  // 편집기에서 고른 줄의 조건 입력칸을 오른쪽 화면에 연다. 같은 줄을 다시 골라도 열리도록 매번 새 값을 만든다.
+  const [conditionAt, setConditionAt] = useState<{ fileId: string; line: number }>();
+  const editCondition = useCallback((fileId: string, line: number) => {
+    setConditionAt({ fileId, line });
+    setRightPanelOpen(true);
+    setRightPanelMode('trace');
+  }, [setRightPanelOpen, setRightPanelMode]);
+  // 관찰할 변수도 같은 방법으로 기억해, 코드를 고쳐 다시 추적해도 이어서 본다.
+  const [watches, setWatches] = useState<Record<string, string[]>>({});
+  const [searches, setSearches] = useState<Record<string, RecordQuery | undefined>>({});
+  const activeStops = (activeFile && /\.(py|c)$/i.test(activeFile.name) && breakpoints[activeFile.id]) || noStops;
+  const activeRuns = activeFile ? ran[runKey(activeFile)] ?? [] : [];
+  const activePin = activeFile ? pinned[runKey(activeFile)] : undefined;
+  const lastRun = [...activeRuns].reverse().find(code => code !== activeFile?.content);
+  const baseline = activePin !== undefined ? { code: activePin, pinned: true } : lastRun !== undefined ? { code: lastRun, pinned: false } : undefined;
+  const runBreakpoints = () => void handleBreakRun(activeStops);
 
   const [cursor, setCursor] = useState({ line: 1, col: 1 });
 
@@ -195,6 +250,11 @@ export function App() {
     if (!(await preview.restore())) return;
     clearTrace();
     clearOutput();
+    setBreakpoints({});
+    setWatches({});
+    setSearches({});
+    setRan({});
+    setPinned({});
     setSidebarTab('explorer');
     setSettingsOpen(false);
     setFullscreen('none');
@@ -226,6 +286,50 @@ export function App() {
     },
     [saveLearningFile, fullscreen, showToast, setStdin, loadPractice, setBottomCollapsed, getJobKind, clearTrace]
   );
+
+  // 문제은행의 풀이는 새 파일로 시작한다. 표준 입력과 내 테스트 케이스는 바꾸지 않는다.
+  const openProblemFile = useCallback(async (problem: CodingProblem, lang: Language, answer: boolean) => {
+    if (getJobKind() === 'tests') {
+      showToast('채점이 끝난 뒤 풀이를 열어 주세요.');
+      return false;
+    }
+    const opened = await openSolution((answer ? modelAnswerName : solutionName)(problem.id, lang), lang,
+      answer ? modelAnswer(problem, lang) : starterCode(problem, lang));
+    if (!opened) return false;
+    clearTrace();
+    if (fullscreen !== 'none') setFullscreen('none');
+    setBottomCollapsed(false);
+    setBottomTab('tests');
+    showToast(`${problem.id} ${languageLabel(lang)} ${answer ? '예시 ' : ''}풀이를 ${opened === 'created' ? '새로 만들었습니다.' : '이어서 엽니다.'}`);
+    return true;
+  }, [getJobKind, openSolution, clearTrace, fullscreen, setBottomCollapsed, showToast]);
+  const handleOpenSolution = useCallback((problem: CodingProblem, lang: Language) => openProblemFile(problem, lang, false), [openProblemFile]);
+
+  const hints = useMemo<HintState>(() => ({
+    level: id => hintLevels[id] ?? 0,
+    setLevel: (id, level) => setHintLevels(old => ({ ...old, [id]: level })),
+    openAnswer: (problem, lang) => openProblemFile(problem, lang, true),
+  }), [hintLevels, openProblemFile]);
+
+  const solver = useMemo<ProblemSolver>(() => ({
+    language, find: (id, lang) => findSolution(files, activeProjectId, id, lang), open: handleOpenSolution, hints,
+  }), [language, files, activeProjectId, handleOpenSolution, hints]);
+
+  // 직접 적은 표준 입력은 확인한 뒤에만 바꾼다. 예시끼리는 바로 바꾼다.
+  const handleUseSampleInput = (input: string, typed = false) => {
+    const apply = () => {
+      setStdin(input);
+      setAskInput(false);
+      if (typed) setBottomTab('stdin');
+      showToast(typed ? '입력한 값을 표준 입력에 넣었습니다. 다음 실행부터 묻지 않고 이 값을 씁니다.'
+        : '예시를 표준 입력에 넣었습니다. 실행이나 실행 추적으로 확인하세요.');
+    };
+    if (!stdin.trim() || problemBank.some(p => p.samples.some(s => s.input === stdin))) apply();
+    else if (stdin !== input) setDialog({
+      kind: 'confirm', title: '표준 입력을 바꿀까요?', confirmLabel: '바꾸기',
+      message: '직접 적은 표준 입력이 있습니다. 바꾸면 지금 내용은 사라집니다.', onConfirm: apply,
+    });
+  };
 
   // 문서가 실제로 바뀐 뒤에만 이동한다. 지연 시간으로 탭 전환 완료를 추측하지 않는다.
   const [jump, setJump] = useState<Diagnostic | null>(null);
@@ -362,6 +466,7 @@ export function App() {
       inert={restoring || !hydrated}
       className="flex flex-col w-full overflow-hidden bg-[var(--bg-root)] text-[var(--text-primary)]"
       style={{ height: `${viewport.height}px` }}
+      onFocus={event => setTypingBelow(!!bottomRef.current?.contains(event.target))}
     >
       {/* 일반 브라우저 접속 시 홈 화면 설치 안내 배너 */}
       {!standalone && !dismissInstallBanner && (
@@ -512,6 +617,10 @@ export function App() {
                 onFormat={handleFormat}
                 onRunShortcut={handleRun}
                 onTraceShortcut={handleTrace}
+                breakpoints={activeStops}
+                onChangeBreakpoints={changeBreakpoints}
+                onEditCondition={editCondition}
+                onRunBreakpoints={runBreakpoints}
                 onChangeFontSize={(delta) =>
                   handleUpdateSettings({
                     fontSize: Math.max(12, Math.min(24, settings.fontSize + delta)),
@@ -524,7 +633,7 @@ export function App() {
             </div>
 
             {/* iPad 가상 키보드 보조 입력 바 */}
-            {showAccessory && (
+            {showAccessory && !(viewport.keyboardOpen && typingBelow) && (
               <AccessoryBar
                 language={language}
                 tabSize={settings.tabSize}
@@ -537,7 +646,7 @@ export function App() {
             )}
 
             {/* 하단 입출력 패널 (터치 드래그로 높이 조절 가능) */}
-            {fullscreen === 'none' && !viewport.keyboardOpen && (
+            {fullscreen === 'none' && (!viewport.keyboardOpen || typingBelow || live) && (
               <>
                 {!bottomCollapsed && (
                   <div
@@ -555,6 +664,7 @@ export function App() {
                   </div>
                 )}
                 <div
+                  ref={bottomRef}
                   style={{ height: bottomCollapsed ? 36 : bottomHeight }}
                   className="shrink-0 min-h-0 overflow-hidden"
                 >
@@ -581,6 +691,25 @@ export function App() {
                     onUpdateTestCase={updateCase}
                     onDeleteTestCase={deleteCase}
                     onRunAllTestCases={handleRunAllTestCases}
+                    live={live}
+                    onSendInput={sendInput}
+                    canAsk={canAsk}
+                    askInput={askInput}
+                    onAskInput={setAskInput}
+                    onKeepInput={input => handleUseSampleInput(input, true)}
+                    solution={samples.solution && {
+                      grading: samples,
+                      onGrade: () => void gradeWith(samples.grade),
+                      onGradeAll: () => void gradeWith(samples.gradeAll),
+                      onShowProblem: () => setShownProblem(samples.solution!.problem),
+                      onOtherLanguage: () => void handleOpenSolution(samples.solution!.problem, otherLanguage(samples.solution!.language)),
+                      onUseInput: input => handleUseSampleInput(input),
+                      hints, comparison, stdin,
+                      onCompare: input => void gradeWith(comparison.compare(input)),
+                      onSearch: () => void gradeWith(comparison.search),
+                      onSaveCase: (input, expected) => showToast(saveCase(samples.solution!.problem.id + ' 비교', input, expected)
+                        ? '내 테스트 케이스에 추가했습니다.' : '같은 입력이 내 테스트 케이스에 이미 있습니다.'),
+                    }}
                   />
                 </div>
               </>
@@ -606,7 +735,7 @@ export function App() {
                 <div className="w-1 h-12 rounded-full bg-[var(--border-strong)]" />
               </div>
             )}
-            {fullscreen === 'none' && isCompact && (
+            {fullscreen === 'none' && isCompact && !live && (
               <div
                 role="separator"
                 aria-orientation="horizontal"
@@ -634,7 +763,8 @@ export function App() {
                 fullscreen === 'visualizer'
                   ? 'flex-1 h-full min-h-0'
                   : isCompact
-                    ? 'shrink-0 min-h-0 overflow-hidden'
+                    // 좁은 화면에서는 입력을 주고받는 동안만 입력칸에 자리를 내준다. 보던 내용은 없애지 않는다.
+                    ? live ? 'hidden' : 'shrink-0 min-h-0 overflow-hidden'
                     : 'shrink-0 h-full min-h-0 overflow-hidden'
               }
             >
@@ -649,6 +779,23 @@ export function App() {
                   isFullscreen={fullscreen === 'visualizer'}
                   onChangeStep={setTraceStepIdx}
                   onRunTrace={handleTrace}
+                  breakpoints={activeFile && /\.(py|c)$/i.test(activeFile.name) ? {
+                    language: /\.c$/i.test(activeFile.name) ? 'c' : 'python', stops: activeStops, onRun: runBreakpoints, onChange: stops => changeBreakpoints(activeFile.id, stops),
+                    edit: conditionAt?.fileId === activeFile.id ? conditionAt : undefined, onEdit: () => setConditionAt(undefined),
+                  } : undefined}
+                  watch={activeFile ? {
+                    keys: watches[activeFile.id] ?? noWatches,
+                    onChange: keys => setWatches(old => ({ ...old, [activeFile.id]: keys })),
+                  } : undefined}
+                  versus={activeFile && /\.(py|c)$/i.test(activeFile.name) ? {
+                    code: activeFile.content, baseline, run: versus,
+                    onRun: () => { if (baseline) void handleVersusRun(baseline.code); },
+                    onPin: () => setPinned(old => ({ ...old, [runKey(activeFile)]: activeFile.content })),
+                    onUnpin: () => setPinned(({ [runKey(activeFile)]: _, ...rest }) => rest),
+                  } : undefined}
+                  search={activeFile ? {
+                    query: searches[activeFile.id], onChange: query => setSearches(old => ({ ...old, [activeFile.id]: query })),
+                  } : undefined}
                   onToggleFullscreen={() =>
                     setFullscreen((f) => (f === 'visualizer' ? 'none' : 'visualizer'))
                   }
@@ -667,6 +814,7 @@ export function App() {
                   runPracticeOutput={runPracticeOutput}
                   busy={jobKind !== null}
                   existingNames={files.map(f => f.name)}
+                  solver={solver}
                   topicId={selectedTopicId}
                   isFullscreen={fullscreen === 'visualizer'}
                   onSelectTopic={setSelectedTopicId}
@@ -689,6 +837,7 @@ export function App() {
           isRunning={isRunning}
           isTracing={isTracing}
           isRunningTests={isRunningTests}
+          isWaiting={live?.waiting}
           isOnline={isOnline}
           isStandalone={standalone}
           cursor={cursor}
@@ -743,6 +892,11 @@ export function App() {
 
       {preview && <RestoreDialog imported={preview.imported} previous={preview.previous}
         onClose={() => setPreview(undefined)} onConfirm={confirmRestore} />}
+
+      {/* 풀이 중에는 학습 패널을 열지 않고도 문제를 다시 읽는다. */}
+      {shownProblem && <div className="learning-panel">
+        <ProblemBank initial={shownProblem} solver={solver} close={() => setShownProblem(undefined)} />
+      </div>}
 
       {/* 커스텀 앱 내 다이얼로그 모달 (prompt/confirm/폴더 선택 대체) */}
       <DialogModal dialog={dialog} onClose={() => setDialog(null)} />

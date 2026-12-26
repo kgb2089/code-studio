@@ -1,6 +1,9 @@
+import type { BreakStop } from './breakCondition';
+import type { LiveRun } from '../components/LiveInput';
+import type { VersusRun } from '../components/VersusPanel';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type {
-  AppSettings, BottomTab, EngineStatus, ExecutionResult, FileNode, Language, RightPanelMode,
+  AppSettings, BottomTab, EngineStatus, ExecutionResult, FileNode, InputEntry, Language, RightPanelMode,
 } from '../types/ide';
 import type { Grade } from '../grading/grading';
 import type { TraceResult } from '../types/trace';
@@ -10,7 +13,8 @@ import {
 } from './engineManager';
 import { ProjectPathError } from '../storage/projectPaths';
 import { buildProjectFiles } from './projectFiles';
-import { RuntimeController } from './runtimeController';
+import { canWaitForInput } from './inputSupport';
+import { RuntimeController, type InputRequest } from './runtimeController';
 
 type JobKind = 'run' | 'trace' | 'tests' | 'practice';
 interface ActiveJob {
@@ -33,6 +37,8 @@ interface ExecutionOptions {
   files: FileNode[];
   language: Language;
   stdin: string;
+  /** 표준 입력에 적은 값이 있어도 실행 중에 물어본다. */
+  askInput: boolean;
   settings: AppSettings;
   grade: Grade | null;
   hydrated: boolean;
@@ -44,11 +50,15 @@ interface ExecutionOptions {
   setRightPanelOpen: (open: boolean) => void;
   setRightPanelMode: (mode: RightPanelMode) => void;
   showToast: (message: string) => void;
+  /** 실행을 시작한 코드를 알린다. 고친 뒤의 코드와 비교할 때 쓴다. */
+  onExecute?: (file: FileNode) => void;
+  /** 입력칸이 보이도록 전체 화면을 푼다. */
+  onAskInput?: () => void;
 }
 
 export function useExecution({
-  activeFile, files, language, stdin, settings, grade, hydrated, blocked, restoreLock,
-  setLanguage, setBottomTab, setBottomCollapsed, setRightPanelOpen, setRightPanelMode, showToast,
+  activeFile, files, language, stdin, askInput, settings, grade, hydrated, blocked, restoreLock,
+  setLanguage, setBottomTab, setBottomCollapsed, setRightPanelOpen, setRightPanelMode, showToast, onExecute, onAskInput,
 }: ExecutionOptions) {
   const currentJob = useRef<ActiveJob | null>(null);
   const [jobKind, setJobKind] = useState<JobKind | null>(null);
@@ -56,7 +66,11 @@ export function useExecution({
   const isTracing = jobKind === 'trace' || jobKind === 'practice';
   const isRunningTests = jobKind === 'tests';
   const [execResult, setExecResult] = useState<ExecutionResult | null>(null);
+  // 입력을 물어본 실행에만 있다. 저장하지 않는다.
+  const [live, setLive] = useState<LiveRun | null>(null);
+  const reply = useRef<((text: string | null) => void) | null>(null);
   const [traceResult, setTraceResult] = useState<TraceResult | null>(null);
+  const [versus, setVersus] = useState<VersusRun>();
   const [traceStepIdx, setTraceStepIdx] = useState(0);
   const [pythonEngine, setPythonEngine] = useState<EngineStatus>(INITIAL_ENGINE_STATUS);
   const [cEngine, setCEngine] = useState<EngineStatus>(INITIAL_ENGINE_STATUS);
@@ -128,6 +142,8 @@ export function useExecution({
     if (currentJob.current !== job) return;
     currentJob.current = null;
     setJobKind(null);
+    reply.current = null;
+    setLive(null);
     void checkEngineCacheStatus(job.language).then(job.language === 'python' ? setPythonEngine : setCEngine);
   }, []);
 
@@ -164,21 +180,53 @@ export function useExecution({
   const runPracticeOutput = useCallback((lang: Language, code: string) =>
     practiceJob(lang, code, (runtime, params) => runtime.runCode(params)), [practiceJob]);
 
+  /** 실행 한 번에서 오간 입력을 모은다. replay가 있으면 앞 실행에서 보낸 입력을 먼저 그대로 쓴다. */
+  const listen = useCallback((job: ActiveJob, replay: readonly InputEntry[] = []) => {
+    const session: { inputs: InputEntry[]; stdout: string; onInput: (request: InputRequest) => void } = {
+      inputs: [], stdout: '',
+      onInput: ({ stdout, stderr, send }) => {
+        if (currentJob.current !== job) return;
+        session.stdout = stdout;
+        const before = replay[session.inputs.length];
+        if (before) {
+          session.inputs.push({ at: stdout.length, text: before.text });
+          send(before.text);
+          return;
+        }
+        reply.current = text => {
+          reply.current = null;
+          session.inputs.push({ at: stdout.length, text });
+          // 답을 받은 프로그램이 곧바로 다시 물을 수 있어 화면을 먼저 바꾼다.
+          setLive({ stdout, stderr, inputs: [...session.inputs], waiting: false });
+          send(text);
+        };
+        setLive({ stdout, stderr, inputs: [...session.inputs], waiting: true });
+        setBottomCollapsed(false);
+        setBottomTab('output');
+        onAskInput?.();
+      },
+    };
+    return session;
+  }, [setBottomCollapsed, setBottomTab, onAskInput]);
+  const sendInput = useCallback((text: string | null) => reply.current?.(text), []);
+
   // 버튼, 에디터, 전역 단축키가 같은 작업을 공유한다. 렌더링 전 중복 요청도 차단한다.
-  const execute = useCallback(async (kind: Exclude<JobKind, 'practice'>) => {
+  const execute = useCallback(async (kind: Exclude<JobKind, 'practice'>, grader: Grade | null = grade,
+    breakpoints?: readonly BreakStop[], beforeCode?: string) => {
     const runtime = runtimeRef.current;
     if (!runtime || currentJob.current || restoreLock.current || !hydrated || blocked) return;
     if (!activeFile) {
       showToast('파일을 먼저 선택해 주세요.');
       return;
     }
-    if (kind === 'tests' && !grade) return;
+    if (kind === 'tests' && !grader) return;
     const runLang: Language = activeFile.name.endsWith('.py') ? 'python'
       : activeFile.name.endsWith('.c') ? 'c' : language;
     const job = { kind, language: runLang };
     currentJob.current = job;
     setJobKind(kind);
     setLanguage(runLang);
+    onExecute?.(activeFile);
     try {
       const project = buildProjectFiles(activeFile, files);
       if (project.conflict) throw new ProjectPathError('같은 경로가 겹칩니다. 이름이나 위치를 변경하세요.');
@@ -190,13 +238,30 @@ export function useExecution({
         stdin,
         timeoutSec: settings.timeoutSec,
       };
+      // 표준 입력을 적어 두었으면 지금까지처럼 그 값만 쓴다. 채점은 언제나 정해진 입력만 쓴다.
+      const canAsk = kind !== 'tests' && canWaitForInput();
+      const asks = canAsk && (!stdin || askInput);
+      if (asks) params.stdin = '';
+      const usedStdin = canAsk && !asks && /\b(?:input|scanf|fscanf|getchar|getc|fgetc|fgets|fread|getline)\s*\(|\bstdin\b/.test(activeFile.content);
+      const withInputs = <T extends { stdout: string; terminatedReason?: ExecutionResult['terminatedReason'] }>(result: T, session: ReturnType<typeof listen>) =>
+        !session.inputs.length ? {} : { inputs: session.inputs, ...(result.terminatedReason === 'timeout' ? { stdout: session.stdout } : {}) };
 
       if (kind === 'trace') {
         setRightPanelOpen(true);
         setRightPanelMode('trace');
-        const res = await runtime.traceCode({ ...params, maxSteps: settings.maxTraceSteps });
+        // 수정 전 코드도 같은 입력과 같은 프로젝트 파일로 먼저 실행한다. 진입 파일의 내용만 바꾼다.
+        const first = listen(job);
+        const before = beforeCode === undefined ? undefined : await runtime.traceCode({ ...params, ...(asks ? { onInput: first.onInput } : {}), code: beforeCode,
+          files: { ...params.files, [project.filename]: beforeCode }, maxSteps: settings.maxTraceSteps });
+        if (currentJob.current !== job) return;
+        const session = listen(job, first.inputs);
+        const conditions = breakpoints?.flatMap(({ line, condition }) => condition ? [[line, condition] as const] : []);
+        const res = await runtime.traceCode({ ...params, ...(asks ? { onInput: session.onInput } : {}), maxSteps: settings.maxTraceSteps,
+          ...(breakpoints ? { breakpoints: breakpoints.map(stop => stop.line) } : {}),
+          ...(conditions?.length ? { conditions: Object.fromEntries(conditions) } : {}) });
         if (currentJob.current !== job) return;
         setTraceResult(res);
+        setVersus(before && { before, after: res, beforeCode: beforeCode!, afterCode: activeFile.content });
         setTraceStepIdx(0);
         setExecResult({
           language: runLang, ok: res.ok, compiled: res.compiled,
@@ -205,6 +270,7 @@ export function useExecution({
           diagnostics: (res.diagnostics ?? []).map(project.locate), exitCode: res.exitCode ?? null,
           executionTimeMs: res.executionTimeMs, truncatedOutput: res.truncatedOutput,
           terminatedReason: res.terminatedReason, stdoutTruncated: res.stdoutTruncated,
+          ...withInputs(res, session), ...(usedStdin ? { usedStdin } : {}),
         });
         if (!res.ok) {
           setBottomCollapsed(false);
@@ -216,9 +282,10 @@ export function useExecution({
       setBottomCollapsed(false);
       if (kind === 'run') {
         setBottomTab('output');
-        const res = await runtime.runCode(params);
+        const session = listen(job);
+        const res = await runtime.runCode({ ...params, ...(asks ? { onInput: session.onInput } : {}) });
         if (currentJob.current !== job) return;
-        setExecResult({ ...res, diagnostics: res.diagnostics.map(project.locate) });
+        setExecResult({ ...res, ...withInputs(res, session), ...(usedStdin ? { usedStdin } : {}), diagnostics: res.diagnostics.map(project.locate) });
         if (!res.ok && res.diagnostics.length && res.terminatedReason === 'compile_error') {
           setBottomTab('problems');
         }
@@ -226,8 +293,10 @@ export function useExecution({
       }
 
       setBottomTab('tests');
-      await grade?.(
-        input => runtime.runCode({ ...params, stdin: input }),
+      await grader?.(
+        // 견줄 코드는 프로젝트의 다른 파일과 섞이지 않게 혼자 실행한다.
+        (input, code) => runtime.runCode({ ...params, stdin: input,
+          ...(code === undefined ? {} : { code, files: { [project.filename]: code } }) }),
         () => currentJob.current === job,
       );
     } catch (err) {
@@ -244,13 +313,20 @@ export function useExecution({
       // 취소 전에 시작한 작업의 늦은 응답이 새 작업의 상태를 풀지 않게 한다.
       finishJob(job);
     }
-  }, [finishJob, activeFile, hydrated, blocked, restoreLock, grade, language, files, stdin,
+  }, [finishJob, activeFile, hydrated, blocked, restoreLock, grade, language, files, stdin, askInput,
     settings.timeoutSec, settings.maxTraceSteps, showToast, setLanguage, setBottomTab,
-    setBottomCollapsed, setRightPanelOpen, setRightPanelMode]);
+    setBottomCollapsed, setRightPanelOpen, setRightPanelMode, onExecute, listen]);
 
   const handleRun = useCallback(() => execute('run'), [execute]);
   const handleTrace = useCallback(() => execute('trace'), [execute]);
+  const handleBreakRun = useCallback(async (stops: readonly BreakStop[]) => {
+    if (!stops.length) showToast('편집기의 줄 번호를 눌러 중단점을 먼저 추가하세요.');
+    else await execute('trace', null, stops);
+  }, [execute, showToast]);
+  const handleVersusRun = useCallback((beforeCode: string) => execute('trace', null, undefined, beforeCode), [execute]);
   const handleRunAllTestCases = useCallback(() => execute('tests'), [execute]);
+  // 문제의 예시도 같은 채점 경로와 중단 방식을 쓴다. 내 테스트 케이스는 읽지 않는다.
+  const gradeWith = useCallback((grader: Grade | null) => execute('tests', grader), [execute]);
 
   const handleStop = useCallback(() => {
     const job = currentJob.current;
@@ -258,8 +334,13 @@ export function useExecution({
     currentJob.current = null;
     setJobKind(null);
     runtimeRef.current?.stop(job.language);
+    // 입력을 주고받던 실행이면 멈추기 전까지의 내용을 남긴다.
+    if (live) setExecResult({ language: job.language, ok: false, stdout: live.stdout, stderr: live.stderr, diagnostics: [], exitCode: null,
+      executionTimeMs: 0, terminatedReason: 'user', inputs: live.inputs });
+    reply.current = null;
+    setLive(null);
     showToast(job.kind === 'tests' ? '채점을 중단했습니다. 완료된 결과만 표시합니다.' : '실행을 중단했습니다.');
-  }, [showToast]);
+  }, [showToast, live]);
 
   const handleResetWorker = useCallback(
     (lang: Language) => {
@@ -301,6 +382,7 @@ export function useExecution({
   const getJobKind = useCallback(() => currentJob.current?.kind ?? null, []);
   const clearTrace = useCallback(() => {
     setTraceResult(null);
+    setVersus(undefined);
     setTraceStepIdx(0);
   }, []);
   const clearOutput = useCallback(() => {
@@ -310,7 +392,8 @@ export function useExecution({
   return {
     pythonEngine, cEngine, isOnline, jobKind, getJobKind, isRunning, isTracing, isRunningTests,
     execResult, traceResult, traceStepIdx, setTraceStepIdx,
-    runPractice, runPracticeOutput, handleRun, handleTrace, handleRunAllTestCases, handleStop, handleResetWorker,
+    runPractice, runPracticeOutput, handleRun, handleTrace, handleBreakRun, handleVersusRun, versus, handleRunAllTestCases, gradeWith, handleStop, handleResetWorker,
     handleDownloadEngine, handleClearReinstallEngine, clearTrace, clearOutput,
+    live, sendInput, canAsk: canWaitForInput(),
   };
 }

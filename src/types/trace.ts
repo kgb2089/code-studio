@@ -116,6 +116,30 @@ export interface TraceStep {
   heap: HeapBlock[];
   stdout: string;
   stderr?: string;
+  /** 중단점 실행에서 열려 있던 호출의 수. frames에는 맨 바깥과 최근 40개까지만 담는다. */
+  depth?: number;
+}
+
+export interface BreakCheck {
+  line: number;
+  /** 이 줄에 도달해 조건을 검사한 횟수 */
+  passed: number;
+  /** 그중 조건을 계산하지 못한 횟수 */
+  failed: number;
+  /** 계산하지 못한 까닭. passed가 0이면 조건을 아예 적용하지 못했다. */
+  problem?: string;
+}
+
+export interface BreakpointRun {
+  lines: number[];
+  /** 상태를 기록할 수 있는 줄. 빈 줄이나 주석, 닫는 괄호 등은 없다. */
+  breakable: number[];
+  /** 기록 한도에 닿아 프로그램을 중간에 끝냈다. */
+  stopped: boolean;
+  /** 조건을 붙인 줄과 그 조건 */
+  conditions?: Record<number, string>;
+  /** 조건을 검사한 결과. 멈춘 횟수는 steps에서 센다. */
+  checks?: BreakCheck[];
 }
 
 export interface TraceResult extends Partial<Pick<ExecutionResult,
@@ -133,6 +157,8 @@ export interface TraceResult extends Partial<Pick<ExecutionResult,
   preparationTimeMs?: number;
   compileTimeMs?: number;
   executionTimeMs: number;
+  /** 중단점 실행에서만 있다. steps는 멈춘 때의 상태만 담는다. */
+  breakpoints?: BreakpointRun;
   warnings: string[];
   unsupportedNotes?: string[];
   errorMessage?: string;

@@ -1,7 +1,17 @@
+import { canWaitForInput } from './inputSupport';
 import type { ExecutionResult, Language } from '../types/ide';
 import type { TraceResult } from '../types/trace';
 
 type WorkerStatusCallback = (lang: Language, phase: string, message: string, progress?: number) => void;
+
+/** 실행 중인 프로그램이 입력을 기다린다. */
+export interface InputRequest {
+  /** 기다리기 전까지의 출력 */
+  stdout: string;
+  stderr: string;
+  /** 줄바꿈까지 포함한 입력. null이면 더 입력할 것이 없다고 알린다. */
+  send: (text: string | null) => void;
+}
 
 interface PendingJob<T> {
   id: string;
@@ -9,6 +19,11 @@ interface PendingJob<T> {
   reject: (err: Error) => void;
   timer: number;
   startExecution?: () => number;
+  /** 입력을 받은 뒤 시간 제한을 처음부터 다시 잰다. */
+  restart?: () => number;
+  onInput?: (request: InputRequest) => void;
+  /** 답이 전달됐다고 확인할 때까지 다시 보내는 타이머 */
+  resend?: number;
 }
 
 /**
@@ -21,6 +36,8 @@ export class RuntimeController {
   private workers: Partial<Record<Language, Worker>> = {};
   private preparing: Partial<Record<Language, PendingJob<void>>> = {};
   private pending: Partial<Record<Language, PendingJob<any>>> = {};
+  /** 서비스 워커가 화면을 맡은 뒤에 만든 워커인지 기억한다. 그 전에 만든 워커의 요청은 가로챌 수 없다. */
+  private controlled: Partial<Record<Language, boolean>> = {};
   private onStatus?: WorkerStatusCallback;
 
   constructor(onStatus?: WorkerStatusCallback) {
@@ -31,9 +48,11 @@ export class RuntimeController {
     return new URL('./', window.location.href).href;
   }
 
-  private spawnWorker(lang: Language): Worker {
+  private spawnWorker(lang: Language, asks = false): Worker {
+    if (asks && !this.controlled[lang] && !this.preparing[lang]) this.terminateWorker(lang);
     const existing = this.workers[lang];
     if (existing) return existing;
+    this.controlled[lang] = canWaitForInput();
 
     const worker =
       lang === 'python'
@@ -67,7 +86,18 @@ export class RuntimeController {
         }
         return;
       }
-      window.clearTimeout(job.timer);
+      if (data.type === 'input') {
+        // 사람을 기다리는 동안은 시간 제한을 멈춘다.
+        window.clearTimeout(job.timer);
+        job.onInput?.({ stdout: data.stdout, stderr: data.stderr, send: text => this.answer(lang, job, data.key, text) });
+        return;
+      }
+      if (data.type === 'input-done') {
+        this.clearTimers(job);
+        if (job.restart) job.timer = job.restart();
+        return;
+      }
+      this.clearTimers(job);
       delete this.pending[lang];
 
       if (data.type === 'error') {
@@ -81,7 +111,7 @@ export class RuntimeController {
       if (this.workers[lang] !== worker) return;
       const job = this.pending[lang];
       if (job) {
-        window.clearTimeout(job.timer);
+        this.clearTimers(job);
         delete this.pending[lang];
         job.reject(new Error(err.message || 'Web Worker 실행 중 오류가 발생했습니다.'));
       }
@@ -90,6 +120,20 @@ export class RuntimeController {
 
     this.workers[lang] = worker;
     return worker;
+  }
+
+  private clearTimers(job: PendingJob<unknown>) {
+    window.clearTimeout(job.timer);
+    window.clearInterval(job.resend);
+  }
+
+  /** 서비스 워커가 그사이 다시 시작하면 맡긴 답이 사라진다. 워커가 받았다고 알릴 때까지 다시 보낸다. */
+  private answer(lang: Language, job: PendingJob<unknown>, key: string, text: string | null) {
+    if (this.pending[lang] !== job) return;
+    const post = () => navigator.serviceWorker?.controller?.postMessage({ type: 'INPUT', key, text });
+    window.clearInterval(job.resend);
+    job.resend = window.setInterval(post, 1000);
+    post();
   }
 
   private terminateWorker(lang: Language) {
@@ -151,14 +195,17 @@ export class RuntimeController {
     files: Record<string, string>;
     stdin: string;
     timeoutSec: number;
+    /** 있으면 모자란 입력을 실행 중에 물어본다. */
+    onInput?: (request: InputRequest) => void;
   }): Promise<ExecutionResult> {
-    const { language, code, filename, files, stdin, timeoutSec } = params;
+    const { language, code, filename, files, stdin, timeoutSec, onInput } = params;
+    const asks = !!onInput && canWaitForInput();
     // 이전 실행이 남아있다면 중단
     if (this.pending[language]) {
       this.stop(language);
     }
 
-    const worker = this.spawnWorker(language);
+    const worker = this.spawnWorker(language, asks);
     const id = `${language}_run_${Date.now()}`;
     const timeoutMs = Math.max(2000, timeoutSec * 1000);
 
@@ -195,6 +242,7 @@ export class RuntimeController {
         },
         timer: this.preparationTimer(language, id),
         startExecution,
+        ...(asks ? { restart: startExecution, onInput } : {}),
       };
 
       worker.postMessage({
@@ -205,6 +253,7 @@ export class RuntimeController {
         filename,
         files,
         stdin,
+        ...(asks ? { interactive: true } : {}),
       });
     });
   }
@@ -220,13 +269,19 @@ export class RuntimeController {
     stdin: string;
     timeoutSec: number;
     maxSteps: number;
+    /** 있으면 이 줄을 지날 때만 상태를 기록한다. */
+    breakpoints?: number[];
+    /** 조건을 붙인 줄. 조건이 맞을 때만 멈춘다. */
+    conditions?: Record<number, string>;
+    onInput?: (request: InputRequest) => void;
   }): Promise<TraceResult> {
-    const { language, code, filename, files, stdin, timeoutSec, maxSteps } = params;
+    const { language, code, filename, files, stdin, timeoutSec, maxSteps, breakpoints, conditions, onInput } = params;
+    const asks = !!onInput && canWaitForInput();
     if (this.pending[language]) {
       this.stop(language);
     }
 
-    const worker = this.spawnWorker(language);
+    const worker = this.spawnWorker(language, asks);
     const id = `${language}_trace_${Date.now()}`;
     const timeoutMs = Math.max(4000, timeoutSec * 1000);
 
@@ -267,6 +322,7 @@ export class RuntimeController {
         },
         timer: this.preparationTimer(language, id),
         startExecution,
+        ...(asks ? { restart: startExecution, onInput } : {}),
       };
 
       worker.postMessage({
@@ -277,7 +333,9 @@ export class RuntimeController {
         filename,
         files,
         stdin,
+        ...(asks ? { interactive: true } : {}),
         maxSteps,
+        ...(breakpoints?.length ? { breakpoints, ...(conditions ? { conditions } : {}) } : {}),
       });
     });
   }
@@ -288,7 +346,7 @@ export class RuntimeController {
   public stop(lang: Language): void {
     const job = this.pending[lang];
     if (job) {
-      window.clearTimeout(job.timer);
+      this.clearTimers(job);
       delete this.pending[lang];
       job.resolve({
         language: lang,

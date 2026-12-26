@@ -28,10 +28,12 @@ import {
   highlightActiveLine,
   highlightActiveLineGutter,
   keymap,
-  lineNumbers,
   type DecorationSet,
 } from '@codemirror/view';
+import type { BreakStop } from '../engines/breakCondition';
+import { changesStops, ensureStopAt, readStops, setStops, stopGutter, stopsKey, toggleStopAt } from './editorStops';
 import {
+  CircleDot,
   FileCode2,
   FileText,
   Maximize2,
@@ -78,7 +80,17 @@ interface EditorPaneProps {
   onTraceShortcut: () => void;
   onChangeFontSize: (delta: number) => void;
   onToggleFullscreen: () => void;
+  /** 현재 파일의 중단점 */
+  breakpoints?: readonly BreakStop[];
+  onChangeBreakpoints?: (fileId: string, stops: BreakStop[]) => void;
+  /** 이 줄의 조건을 적는 칸을 연다. */
+  onEditCondition?: (fileId: string, line: number) => void;
+  onRunBreakpoints?: () => void;
 }
+
+const noStops: readonly BreakStop[] = [];
+/** 실행할 수 있는 파일에만 중단점을 둔다. */
+const canStop = (name?: string) => /\.(py|c)$/i.test(name ?? '');
 
 const setTraceLineEffect = StateEffect.define<number | null>();
 
@@ -215,6 +227,10 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
     onTraceShortcut,
     onChangeFontSize,
     onToggleFullscreen,
+    breakpoints = noStops,
+    onChangeBreakpoints,
+    onEditCondition,
+    onRunBreakpoints,
   },
   ref
 ) {
@@ -232,7 +248,15 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
   onRunRef.current = onRunShortcut;
   onTraceRef.current = onTraceShortcut;
   onFormatRef.current = onFormat;
+  const onStopsRef = useRef(onChangeBreakpoints);
+  onStopsRef.current = onChangeBreakpoints;
+  const editConditionRef = useRef<(line: number) => void>(() => {});
+  editConditionRef.current = line => { if (activeFile) onEditCondition?.(activeFile.id, line); };
+  const canStopRef = useRef(false);
+  canStopRef.current = canStop(activeFile?.name);
   activeFileIdRef.current = activeFile?.id ?? null;
+
+  const lastStops = useRef('[]');
 
   const langComp = useRef(new Compartment()).current;
   const themeComp = useRef(new Compartment()).current;
@@ -255,7 +279,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
     const state = EditorState.create({
       doc: activeFile?.content || '',
       extensions: [
-        lineNumbers(),
+        stopGutter(() => canStopRef.current, line => editConditionRef.current(line)),
         highlightActiveLineGutter(),
         highlightActiveLine(),
         history(),
@@ -300,6 +324,17 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
             },
           },
           {
+            key: 'F9',
+            run: (view) => {
+              if (canStopRef.current) toggleStopAt(view, view.state.selection.main.head);
+              return true;
+            },
+            shift: (view) => {
+              if (canStopRef.current) editConditionRef.current(ensureStopAt(view, view.state.selection.main.head));
+              return true;
+            },
+          },
+          {
             key: 'Mod-Shift-f',
             run: () => {
               onFormatRef.current();
@@ -318,6 +353,15 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
           if (update.docChanged && activeFileIdRef.current &&
               update.transactions.some((tr) => tr.docChanged && !tr.annotation(externalContent))) {
             onChangeRef.current(activeFileIdRef.current, update.state.doc.toString());
+          }
+          // 직접 입력하거나 켜고 끈 때만 알린다. 파일을 바꾸거나 정리할 때의 전체 교체와
+          // 언어 설정 변경은 앞 파일의 줄을 담고 있으므로, 아래에서 저장한 줄로 되돌린다.
+          if (activeFileIdRef.current && update.transactions.some((tr) => changesStops(tr) && !tr.annotation(externalContent))) {
+            const stops = readStops(update.view);
+            if (stopsKey(stops) !== lastStops.current) {
+              lastStops.current = stopsKey(stops);
+              onStopsRef.current?.(activeFileIdRef.current, stops);
+            }
           }
           if (update.selectionSet || update.docChanged) {
             const head = update.state.selection.main.head;
@@ -360,6 +404,21 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
       ),
     });
   }, [activeFile?.id, activeFile?.content, activeFile?.name, language]);
+
+  // 탭 줄이 좁아 지금 연 파일이 가려지면 보이는 곳으로 옮긴다.
+  const activeTabRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [activeFile?.id, breakpoints.length > 0]);
+
+  // 문서를 맞춘 뒤에 이 파일의 중단점을 놓는다. 입력하며 옮겨진 줄은 이미 같으므로 다시 놓지 않는다.
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const stops = canStop(activeFile?.name) ? breakpoints : noStops;
+    lastStops.current = stopsKey(stops);
+    if (stopsKey(readStops(view)) !== lastStops.current) view.dispatch({ effects: setStops.of(stops) });
+  }, [activeFile?.id, activeFile?.content, activeFile?.name, breakpoints]);
 
   // 테마/글꼴/줄바꿈/탭 크기 동기화
   useEffect(() => {
@@ -485,6 +544,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
             return (
               <div
                 key={file.id}
+                ref={isActive ? activeTabRef : undefined}
                 onClick={() => onSelectTab(file.id)}
                 className={`group flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-t-md cursor-pointer shrink-0 transition-colors border-t-2 ${
                   isActive
@@ -523,6 +583,28 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
 
         {/* 에디터 우측 빠른 액션 */}
         <div className="flex items-center gap-0.5 shrink-0 pr-1">
+          {onChangeBreakpoints && canStop(activeFile?.name) && <>
+            {breakpoints.length > 0 && (
+              <button
+                type="button"
+                onClick={onRunBreakpoints}
+                aria-label={`중단점 ${breakpoints.length}개로 실행`}
+                title="중단점 실행"
+                className="px-2 py-1 rounded bg-rose-700 hover:bg-rose-600 text-white text-[11px] font-bold tabular-nums"
+              >
+                멈춤 {breakpoints.length}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => viewRef.current && toggleStopAt(viewRef.current, viewRef.current.state.selection.main.head)}
+              aria-label="현재 줄 중단점 켜기·끄기"
+              title="현재 줄 중단점 켜기·끄기 (F9)"
+              className="p-1.5 rounded hover:bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <CircleDot className="w-3.5 h-3.5" />
+            </button>
+          </>}
           <button
             type="button"
             onClick={() => viewRef.current && openSearchPanel(viewRef.current)}
