@@ -1,4 +1,5 @@
 import { readDaily } from '../learning/daily';
+import { readGrammar } from '../learning/grammar/records';
 import { readNotebook } from '../learning/review';
 import { findNamed } from '../learning/problemSolve';
 import { readProgress } from '../learning/progress';
@@ -48,6 +49,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   const [language, setLanguage] = useState<Language>(initialData.session.language);
   const [dailyLog, setDailyLog] = useState(() => readDaily(initialData.session.dailyLog));
   const [notebook, setNotebook] = useState(() => readNotebook(initialData.session.notebook));
+  const [grammar, setGrammar] = useState(() => readGrammar(initialData.session.grammar));
   const [learningProgress, setLearningProgress] = useState(() => readProgress(initialData.session.learningProgress));
   const [selectedTopicId, setSelectedTopicId] = useState(learningProgress.lastTopicId ?? 'algo-bubble-sort');
   const [stdin, setStdin] = useState(initialData.session.stdin);
@@ -84,6 +86,9 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   }, [epoch]);
   const updateNotebook = useCallback((change: Parameters<typeof setNotebook>[0]) => {
     if (epoch === workspaceEpoch.current && !restoreLock.current) setNotebook(change);
+  }, [epoch]);
+  const updateGrammar = useCallback((change: Parameters<typeof setGrammar>[0]) => {
+    if (epoch === workspaceEpoch.current && !restoreLock.current) setGrammar(change);
   }, [epoch]);
   const updateProgress = useCallback((change: Parameters<typeof setLearningProgress>[0]) => {
     if (epoch === workspaceEpoch.current && !restoreLock.current) setLearningProgress(change);
@@ -129,6 +134,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
         setStdin(data.session.stdin);
         setDailyLog(readDaily(data.session.dailyLog));
         setNotebook(readNotebook(data.session.notebook));
+        setGrammar(readGrammar(data.session.grammar));
         const progress = readProgress(data.session.learningProgress);
         setLearningProgress(progress);
         setSelectedTopicId(progress.lastTopicId ?? 'algo-bubble-sort');
@@ -168,7 +174,8 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   // 파일 내용만 바뀌면 세션과 배치의 참조를 유지해야 큰 사본의 편집 기록을 사용할 수 있다.
   const session = useMemo(() => ({
     activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook,
-  }), [activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook]);
+    ...(grammar ? { grammar } : {}),
+  }), [activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook, grammar]);
   const layout = useMemo(() => ({
     sidebarWidth, rightPanelWidth, bottomHeight, portraitVizHeight, sidebarOpen, rightPanelOpen, bottomCollapsed,
   }), [sidebarWidth, rightPanelWidth, bottomHeight, portraitVizHeight, sidebarOpen, rightPanelOpen, bottomCollapsed]);
@@ -554,7 +561,9 @@ export function useWorkspace(showToast: (message: string | null) => void) {
         const learningProgress = imported.extras?.session.learningProgress ?? current.session.learningProgress;
         const notebook = imported.extras?.session.notebook ?? current.session.notebook;
         const dailyLog = imported.extras?.session.dailyLog ?? current.session.dailyLog;
-        const nextSession = { ...restoredSession, learningProgress, notebook, dailyLog };
+        // 문법 기록이 없는 백업은 이전 버전에서 만들었거나 문법을 풀지 않은 것이다. 지금 기록을 지우지 않는다.
+        const grammar = imported.extras?.session.grammar ?? current.session.grammar;
+        const nextSession = { ...restoredSession, learningProgress, notebook, dailyLog, ...(grammar ? { grammar } : {}) };
         const nextSettings = imported.extras?.settings ?? current.settings;
         const nextLayout = imported.extras
           ? fitLayout(imported.extras.layout, window.innerWidth, window.innerHeight) : current.layout;
@@ -585,6 +594,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
           setStdin(nextSession.stdin);
           setDailyLog(dailyLog);
           setNotebook(notebook);
+          setGrammar(grammar);
           setLearningProgress(learningProgress);
           setSelectedTopicId(learningProgress.lastTopicId ?? 'algo-bubble-sort');
           setTestCases(nextSession.testCases);
@@ -709,7 +719,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   }, [settings, hydrated, monitor]);
 
   return {
-    dailyLog, setDailyLog: updateDaily, notebook, setNotebook: updateNotebook, learningProgress, setLearningProgress: updateProgress, selectedTopicId, setSelectedTopicId,
+    dailyLog, setDailyLog: updateDaily, notebook, setNotebook: updateNotebook, grammar, setGrammar: updateGrammar, learningProgress, setLearningProgress: updateProgress, selectedTopicId, setSelectedTopicId,
     recoverCopy, saveStatus, hydrated, restoring, restoreLock, editorKey: workspaceEpoch.current, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject,

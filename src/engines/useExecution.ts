@@ -210,6 +210,20 @@ export function useExecution({
   }, [setBottomCollapsed, setBottomTab, onAskInput]);
   const sendInput = useCallback((text: string | null) => reply.current?.(text), []);
 
+  /** 문법 문제처럼 짧은 코드를 차례로 실행한다. 중단하거나 until이 참이면 남은 코드를 실행하지 않는다. */
+  const runSnippets = useCallback((lang: Language, snippets: readonly { code: string; stdin: string }[],
+    until?: (result: ExecutionResult, index: number) => boolean) =>
+    practiceJob(lang, '', async (runtime, params) => {
+      const results: ExecutionResult[] = [];
+      for (const [index, { code, stdin }] of snippets.entries()) {
+        const result = await runtime.runCode({ ...params, code, files: { [params.filename]: code }, stdin });
+        if (result.terminatedReason === 'user') break;
+        results.push(result);
+        if (until?.(result, index)) break;
+      }
+      return results;
+    }), [practiceJob]);
+
   // 버튼, 에디터, 전역 단축키가 같은 작업을 공유한다. 렌더링 전 중복 요청도 차단한다.
   const execute = useCallback(async (kind: Exclude<JobKind, 'practice'>, grader: Grade | null = grade,
     breakpoints?: readonly BreakStop[], beforeCode?: string) => {
@@ -392,7 +406,7 @@ export function useExecution({
   return {
     pythonEngine, cEngine, isOnline, jobKind, getJobKind, isRunning, isTracing, isRunningTests,
     execResult, traceResult, traceStepIdx, setTraceStepIdx,
-    runPractice, runPracticeOutput, handleRun, handleTrace, handleBreakRun, handleVersusRun, versus, handleRunAllTestCases, gradeWith, handleStop, handleResetWorker,
+    runPractice, runPracticeOutput, runSnippets, handleRun, handleTrace, handleBreakRun, handleVersusRun, versus, handleRunAllTestCases, gradeWith, handleStop, handleResetWorker,
     handleDownloadEngine, handleClearReinstallEngine, clearTrace, clearOutput,
     live, sendInput, canAsk: canWaitForInput(),
   };

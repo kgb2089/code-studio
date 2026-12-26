@@ -158,3 +158,9 @@
 ## 실행 중 입력
 
 [워커가 기다리는 통로](../../src/engines/inputChannel.ts), 답을 전달하는 [서비스 워커](../../public/sw.js), [입력 화면](../../src/components/LiveInput.tsx)으로 나뉩니다. [엔진 검사](../../tests/live-input.test.ts)와 [화면 검사](../../tests/live-input-ui.test.ts)가 있습니다.
+
+## 문법
+
+[주제 목록](../../src/learning/grammar/topics.ts), 주제별 내용인 [Python 변수와 자료형](../../src/learning/grammar/python/variables.ts)과 [C17 변수와 자료형](../../src/learning/grammar/c/variables.ts), [기록](../../src/learning/grammar/records.ts), [판정](../../src/learning/grammar/check.ts)으로 나뉩니다. 화면은 [목록과 설명](../../src/components/GrammarPanel.tsx), [문제](../../src/components/GrammarQuestion.tsx)입니다.
+
+[Python 입력과 출력](../../src/learning/grammar/python/inputOutput.ts)과 [Python 연산자](../../src/learning/grammar/python/operators.ts)의 설명과 문제가 더해졌습니다. [다른 풀이와 흔한 오답 검사](../../tests/grammar-answers.test.ts), [입력이 있는 문제의 화면 검사](../../tests/grammar-input-ui.test.ts)도 있습니다.

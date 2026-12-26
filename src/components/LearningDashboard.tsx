@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronRight, Clock, LayoutDashboard, ListChecks, Search, X } from 'lucide-react';
 import { learningSummary, type Scope } from '../learning/dashboard';
 import { activities, type Activity, type LearningProgress } from '../learning/progress';
-import { DailyLink, DailyStudy, useToday } from './DailyStudy';
+import { DailyLink, DailyStudy, useToday, type SolvedDays } from './DailyStudy';
 import type { DailyLog } from '../learning/daily';
 import type { SetDailyLog } from './useNotebook';
 import './learningDashboard.css';
@@ -12,6 +12,7 @@ const dateFormat = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 's
 
 interface Props {
   dailyLog?: DailyLog;
+  solvedDays?: SolvedDays;
   setDailyLog?: SetDailyLog;
   progress: LearningProgress;
   currentId: string;
@@ -24,7 +25,7 @@ function StudyDate({ value }: { value: number }) {
   return <time dateTime={new Date(value).toISOString()}>{dateFormat.format(value)}</time>;
 }
 
-export function LearningDashboard({ dailyLog, setDailyLog, progress, currentId, draft, close, go }: Props) {
+export function LearningDashboard({ solvedDays, dailyLog, setDailyLog, progress, currentId, draft, close, go }: Props) {
   const title = useId();
   const today = useToday();
   const [dailyOpen, setDailyOpen] = useState(false);
@@ -103,7 +104,7 @@ export function LearningDashboard({ dailyLog, setDailyLog, progress, currentId, 
         <button type="button" className="study-action px-3" onClick={() => go(pending.id, pending.section)}>입력 버리고 이동</button>
       </div>
     </div>}
-    {dailyOpen && dailyLog && setDailyLog && <DailyStudy key={today} today={today} log={dailyLog}
+    {dailyOpen && dailyLog && setDailyLog && <DailyStudy key={today} today={today} log={dailyLog} solved={solvedDays}
       change={setDailyLog} back={dismiss} confirming={confirming} confirm={setConfirming} />}
     <div hidden={!!pending || dailyOpen} className="study-content">
       <div className="study-filters" role="group" aria-label="학습 분야">
@@ -123,7 +124,7 @@ export function LearningDashboard({ dailyLog, setDailyLog, progress, currentId, 
           <progress aria-label="실습 완료 수" max={total} value={done} />
           <p>전체 실습 {total}개 중 {done}개 완료</p>
         </section>
-        {dailyLog && setDailyLog && <DailyLink log={dailyLog} today={today}
+        {dailyLog && setDailyLog && <DailyLink log={dailyLog} today={today} solved={solvedDays}
           open={button => { dailyButton.current = button; setDailyOpen(true); }} />}
         <div className="study-columns">
           <section aria-label="최근 학습">

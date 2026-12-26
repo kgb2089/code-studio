@@ -126,6 +126,8 @@ export interface LayoutState {
 export interface WorkspaceSession {
   dailyLog?: import('../learning/daily').DailyLog;
   notebook?: import('../learning/review').Notebook;
+  /** 문법 문제를 처음 풀거나 설명을 읽었다고 표시할 때부터 생긴다. */
+  grammar?: import('../learning/grammar/records').GrammarBook;
   learningProgress?: import('../learning/progress').LearningProgress;
   activeProjectId: string;
   activeFileId: string | null;
@@ -138,5 +140,5 @@ export interface WorkspaceSession {
 
 export type BottomTab = 'output' | 'stdin' | 'tests' | 'problems' | 'debug';
 export type SidebarTab = 'explorer' | 'projects' | 'learning';
-export type RightPanelMode = 'trace' | 'learning';
+export type RightPanelMode = 'trace' | 'learning' | 'grammar';
 export type FullscreenMode = 'none' | 'editor' | 'visualizer';

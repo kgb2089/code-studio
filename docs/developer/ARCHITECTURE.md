@@ -257,3 +257,9 @@ flowchart TD
 실행 워커 → 서비스 워커 → 화면의 세 곳이 한 입력을 주고받는다. 워커는 출력과 키를 화면에 알리고 `__cs_input/키`에 동기 요청을 보내 멈춘다. 화면은 답을 서비스 워커에 보내고, 서비스 워커가 잡아 둔 요청에 답한다. 워커는 받았다고 알리고 이어서 실행한다. 서비스 워커는 요청 하나를 20초까지만 잡고 204로 끊으며 워커가 같은 키로 다시 묻는다.
 
 [RuntimeController](../../src/engines/runtimeController.ts)는 기다리는 동안 시간 제한 타이머를 멈추고 답을 받은 뒤 새로 시작한다. 화면 상태 live는 저장하지 않으며 실행이 끝나면 실행 결과로 바뀐다.
+
+## 59단계 · 문법
+
+[topics](../../src/learning/grammar/topics.ts)는 제목과 문제 수만 갖고 내용은 `grammarLoaders`의 동적 import로 주제를 열 때 받는다. 파일은 앱 설치 목록에 있어 오프라인에서도 열린다. [check](../../src/learning/grammar/check.ts)는 화면과 무관한 판정 함수이고, 실행은 [useExecution](../../src/engines/useExecution.ts)의 `runSnippets`가 맡는다. `runSnippets`는 편집기의 코드, 표준 입력과 실행 결과를 건드리지 않고 다른 실행 중에는 시작하지 않는다.
+
+문제은행, 주제 설명과 작은 패널을 problems, topics, panels 묶음으로 나눴다. 기본 묶음은 431 kB, 문법 화면이 든 learning 묶음은 274 kB다.

@@ -84,6 +84,11 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm }: {
             ? '학습 목표와 일별 기록을 백업으로 교체합니다. 활동 기록 ' + Object.keys(extras.session.dailyLog.days).length + '일'
             : '현재 학습 목표와 일별 기록을 유지합니다.'}
         </p>}
+        {all && <p className="text-[var(--text-secondary)]">
+          {extras?.session.grammar
+            ? '문법 학습 기록을 백업의 ' + Object.keys(extras.session.grammar.answers).length + '문제로 교체합니다.'
+            : '문법 학습 기록이 없는 백업이므로 현재 기록을 유지합니다.'}
+        </p>}
         <input value={query} onChange={event => search(event.target.value)} aria-label="백업 파일 검색"
           placeholder="프로젝트 이름 또는 파일 경로 검색" type="search"
           className="w-full rounded-lg bg-[var(--bg-surface)] px-3 py-2.5 border border-[var(--border-strong)]" />

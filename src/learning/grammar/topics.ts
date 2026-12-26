@@ -1,0 +1,48 @@
+import type { Language } from '../../types/ide';
+import type { GrammarContent, GrammarTopic } from './types';
+
+const list = (language: Language, prefix: string, rows: [string, string, number?][]): GrammarTopic[] =>
+  rows.map(([title, summary, count = 0], i) => ({ id: `${prefix}-${String(i + 1).padStart(2, '0')}`, language, title, summary, count }));
+
+export const grammarTopics: GrammarTopic[] = [
+  ...list('python', 'PY', [
+    ['변수와 자료형', '값에 이름을 붙이고 숫자, 글자, 참·거짓을 구분합니다.', 10],
+    ['입력과 출력', 'input()으로 받고 print()로 원하는 모양을 만듭니다.', 10],
+    ['연산자', '나누기와 나머지, 비교와 논리 연산을 씁니다.', 10],
+    ['조건문', 'if, elif, else로 경우를 나눕니다.'],
+    ['반복문', 'for와 while로 같은 일을 되풀이합니다.'],
+    ['문자열', '글자를 꺼내고 자르고 찾습니다.'],
+    ['리스트와 튜플', '여러 값을 순서대로 담고 고칩니다.'],
+    ['딕셔너리와 집합', '이름표로 값을 찾고 겹치지 않게 모읍니다.'],
+    ['함수와 변수의 범위', '코드를 묶어 이름을 붙이고 값을 주고받습니다.'],
+    ['컴프리헨션', '한 줄로 새 목록을 만듭니다.'],
+    ['예외 처리', '오류가 나도 멈추지 않게 합니다.'],
+    ['클래스', '자료와 기능을 하나로 묶습니다.'],
+  ]),
+  ...list('c', 'C', [
+    ['변수와 자료형', '자료형을 정해 값을 담을 자리를 만듭니다.', 4],
+    ['printf와 scanf', '형식을 맞춰 출력하고 입력받습니다.'],
+    ['연산자와 형 변환', '정수와 실수의 계산 차이를 다룹니다.'],
+    ['조건문', 'if와 switch로 경우를 나눕니다.'],
+    ['반복문', 'for와 while로 같은 일을 되풀이합니다.'],
+    ['함수', '코드를 묶어 이름을 붙이고 값을 주고받습니다.'],
+    ['배열', '같은 자료형의 값을 이어서 담습니다.'],
+    ['문자열', '끝에 \\0이 붙는 글자 배열을 다룹니다.'],
+    ['포인터', '값이 놓인 자리의 주소를 다룹니다.'],
+    ['구조체', '서로 다른 값을 하나로 묶습니다.'],
+    ['동적 메모리', '실행 중에 필요한 만큼 자리를 빌립니다.'],
+    ['헤더와 파일 나누기', '큰 프로그램을 여러 파일로 나눕니다.'],
+  ]),
+];
+
+/** 주제를 열 때만 내용을 불러온다. 앱을 켤 때의 용량을 늘리지 않는다. */
+export const grammarLoaders: Record<string, () => Promise<{ default: GrammarContent }>> = {
+  'PY-01': () => import('./python/variables'),
+  'PY-02': () => import('./python/inputOutput'),
+  'PY-03': () => import('./python/operators'),
+  'C-01': () => import('./c/variables'),
+};
+
+export const topicOf = (id: string) => grammarTopics.find(topic => topic.id === id.slice(0, id.indexOf('-') + 3));
+export const languageOf = (id: string): Language => id.startsWith('PY') ? 'python' : 'c';
+export const fileOf = (id: string) => id + (languageOf(id) === 'python' ? '.py' : '.c');

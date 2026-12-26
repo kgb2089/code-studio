@@ -80,13 +80,14 @@ export function logPrediction(log: DailyLog, day: string, kind: Problem['kind'])
   return { ...log, days: { ...log.days, [day]: { ...previous, predictions } } };
 }
 
-export function daySummary(log: DailyLog, day: string) {
+/** grammar는 그날 처음 맞힌 문법 문제 수다. 문법 기록에서 세므로 일별 기록에는 저장하지 않는다. */
+export function daySummary(log: DailyLog, day: string, grammar = 0) {
   const record = log.days[day];
   const goal = goalOn(log, day);
   const completed = record?.completed.length ?? 0;
   const predictions = Object.values(record?.predictions ?? {}).reduce((sum, n) => sum + n, 0);
-  const total = completed + predictions;
-  return { day, goal, completed, predictions, total, reached: goal > 0 && total >= goal };
+  const total = completed + predictions + grammar;
+  return { day, goal, completed, predictions, grammar, total, reached: goal > 0 && total >= goal };
 }
 
 function object(x: unknown): x is Record<string, unknown> {

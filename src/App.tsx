@@ -4,6 +4,9 @@ import { BottomPanel } from './components/BottomPanel';
 import { DialogModal, type DialogRequest } from './components/DialogModal';
 import { EditorPane, type EditorPaneHandle } from './components/EditorPane';
 import { InstallBanner } from './components/InstallBanner';
+import { firstGrammarView, GrammarPanel } from './components/GrammarPanel';
+import type { Draft } from './components/GrammarQuestion';
+import { solvedByDay } from './learning/grammar/records';
 import { LearningPanel } from './components/LearningPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
@@ -22,7 +25,7 @@ import { useSampleGrading } from './grading/useSampleGrading';
 import { problemBank, type CodingProblem } from './learning/problemBank';
 import { useAnswerCompare } from './grading/useAnswerCompare';
 import { modelAnswer, modelAnswerName } from './learning/modelAnswers';
-import { findSolution, languageLabel, otherLanguage, solutionName, starterCode } from './learning/problemSolve';
+import { findNamed, findSolution, languageLabel, otherLanguage, solutionName, starterCode } from './learning/problemSolve';
 import type { BreakStop } from './engines/breakCondition';
 import { useExecution } from './engines/useExecution';
 import {
@@ -72,7 +75,7 @@ export function App() {
   }, [clearToastTimer]);
 
   const {
-    dailyLog, setDailyLog, notebook, setNotebook, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
+    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
     recoverCopy, saveStatus, hydrated, restoring, restoreLock, editorKey, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject,
@@ -124,7 +127,7 @@ export function App() {
   const {
     pythonEngine, cEngine, isOnline, jobKind, getJobKind, isRunning, isTracing, isRunningTests,
     execResult, traceResult, traceStepIdx, setTraceStepIdx,
-    runPractice, runPracticeOutput, handleRun, handleTrace, handleBreakRun, handleVersusRun, versus, handleRunAllTestCases, gradeWith, handleStop, handleResetWorker,
+    runPractice, runPracticeOutput, runSnippets, handleRun, handleTrace, handleBreakRun, handleVersusRun, versus, handleRunAllTestCases, gradeWith, handleStop, handleResetWorker,
     handleDownloadEngine, handleClearReinstallEngine, clearTrace, clearOutput: clearExecution, live, sendInput, canAsk,
   } = useExecution({
     activeFile, files, language, stdin, askInput, settings, grade, hydrated, restoreLock,
@@ -304,6 +307,28 @@ export function App() {
     return true;
   }, [getJobKind, openSolution, clearTrace, fullscreen, setBottomCollapsed, showToast]);
   const handleOpenSolution = useCallback((problem: CodingProblem, lang: Language) => openProblemFile(problem, lang, false), [openProblemFile]);
+
+  // 문법 화면에서 보던 자리와 쓰던 답은 앱을 여는 동안만 기억한다. 맞힌 기록만 저장한다.
+  const [grammarView, setGrammarView] = useState(firstGrammarView);
+  const [grammarDrafts, setGrammarDrafts] = useState<Record<string, Draft>>({});
+  const setGrammarDraft = useCallback((id: string, draft: Draft | undefined) => setGrammarDrafts(old => {
+    const next = { ...old };
+    if (draft) next[id] = draft; else delete next[id];
+    return next;
+  }), []);
+  const solvedDays = useMemo(() => solvedByDay(grammar), [grammar]);
+  const openGrammarFile = useCallback(async (name: string, lang: Language, code: string) => {
+    if (getJobKind()) {
+      showToast('실행이나 채점이 끝난 뒤 파일을 열어 주세요.');
+      return false;
+    }
+    const opened = await openSolution(name, lang, code);
+    if (!opened) return false;
+    clearTrace();
+    setFullscreen('none');
+    showToast(`${name}을(를) ${opened === 'created' ? '새로 만들었습니다.' : '이어서 엽니다.'}`);
+    return true;
+  }, [getJobKind, openSolution, clearTrace, showToast]);
 
   const hints = useMemo<HintState>(() => ({
     level: id => hintLevels[id] ?? 0,
@@ -571,6 +596,11 @@ export function App() {
                   setRightPanelOpen(true);
                   if (isNarrowSidebar) setSidebarOpen(false);
                 }}
+                onOpenGrammar={() => {
+                  setRightPanelMode('grammar');
+                  setRightPanelOpen(true);
+                  if (isNarrowSidebar) setSidebarOpen(false);
+                }}
                 onOpenDialog={setDialog}
               />
             </div>
@@ -756,7 +786,7 @@ export function App() {
                   ? { width: '100%', height: '100%' }
                   : isCompact
                     ? { width: '100%', height: portraitVizHeight,
-                        maxHeight: rightPanelMode === 'learning' ? 'calc(100% - 12px)' : undefined }
+                        maxHeight: rightPanelMode !== 'trace' ? 'calc(100% - 12px)' : undefined }
                     : { width: rightPanelWidth }
               }
               className={
@@ -801,8 +831,29 @@ export function App() {
                   }
                 />
               ) : (
-                <LearningPanel
+                <div className="flex h-full min-h-0 flex-col">
+                <div role="group" aria-label="학습 분야" className="ide-chrome flex shrink-0 gap-1 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] p-1">
+                  {([['learning', '자료구조·알고리즘'], ['grammar', '문법']] as const).map(([mode, label]) => (
+                    <button key={mode} type="button" aria-pressed={rightPanelMode === mode} onClick={() => setRightPanelMode(mode)}
+                      className={`min-h-9 flex-1 rounded-md px-2 text-xs font-semibold ${rightPanelMode === mode
+                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'}`}>{label}</button>
+                  ))}
+                </div>
+                <div className="min-h-0 flex-1">
+                {rightPanelMode === 'grammar' ? <GrammarPanel
                   key={String(hydrated) + '-' + editorKey}
+                  view={grammarView} setView={setGrammarView} drafts={grammarDrafts} setDraft={setGrammarDraft}
+                  editorLanguage={language} book={grammar} setBook={hydrated && !restoring ? setGrammar : undefined}
+                  tools={{
+                    busy: jobKind !== null, run: runSnippets, stop: jobKind === 'practice' ? handleStop : undefined,
+                    copy: (code, lang, filename) => void handleCopyLearningToEditor(code, lang, filename),
+                    openFile: openGrammarFile, findFile: name => findNamed(files, activeProjectId, name),
+                  }}
+                  isFullscreen={fullscreen === 'visualizer'}
+                  onToggleFullscreen={() => setFullscreen((f) => (f === 'visualizer' ? 'none' : 'visualizer'))}
+                /> : <LearningPanel
+                  key={String(hydrated) + '-' + editorKey}
+                  solvedDays={solvedDays}
                   dailyLog={dailyLog}
                   setDailyLog={hydrated && !restoring ? setDailyLog : undefined}
                   notebook={notebook}
@@ -822,7 +873,9 @@ export function App() {
                   onToggleFullscreen={() =>
                     setFullscreen((f) => (f === 'visualizer' ? 'none' : 'visualizer'))
                   }
-                />
+                />}
+                </div>
+                </div>
               )}
             </div>
           </>

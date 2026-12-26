@@ -33,17 +33,22 @@ function status(row: ReturnType<typeof daySummary>) {
   return row.total + ' / ' + row.goal + '회' + (row.reached ? ' · 목표 달성' : '');
 }
 
-export function DailyLink({ log, today, open }: { log: DailyLog; today: string; open(button: HTMLButtonElement): void }) {
+export type SolvedDays = Record<string, number>;
+const noDays: SolvedDays = {};
+
+export function DailyLink({ log, today, solved = noDays, open }: { log: DailyLog; today: string; solved?: SolvedDays; open(button: HTMLButtonElement): void }) {
   return <button className="study-link daily-link" type="button" aria-label="학습 목표와 일별 기록"
     onClick={e => open(e.currentTarget)}>
     <Target size={18} aria-hidden />
-    <span className="flex-1"><b>학습 목표와 일별 기록</b><small>오늘 {status(daySummary(log, today))} · 전체 분야</small></span>
+    <span className="flex-1"><b>학습 목표와 일별 기록</b><small>오늘 {status(daySummary(log, today, solved[today]))} · 전체 분야</small></span>
     <ChevronRight size={17} aria-hidden />
   </button>;
 }
 
 interface Props {
   log: DailyLog;
+  /** 날짜별로 처음 맞힌 문법 문제 수 */
+  solved?: SolvedDays;
   change: SetDailyLog;
   today: string;
   back(): void;
@@ -51,7 +56,7 @@ interface Props {
   confirm(value: boolean): void;
 }
 
-export function DailyStudy({ log, change, today, back, confirming, confirm }: Props) {
+export function DailyStudy({ log, solved = noDays, change, today, back, confirming, confirm }: Props) {
   const [input, setInput] = useState<string>();
   const [selected, setSelected] = useState<string>();
   const [message, setMessage] = useState('');
@@ -59,13 +64,13 @@ export function DailyStudy({ log, change, today, back, confirming, confirm }: Pr
   const cancel = useRef<HTMLButtonElement>(null);
   const wasConfirming = useRef(false);
   const erase = useRef<HTMLButtonElement>(null);
-  const current = daySummary(log, today);
+  const current = daySummary(log, today, solved[today]);
   const value = input ?? (current.goal ? String(current.goal) : '');
   const valid = /^[1-9]\d?$/.test(value) && Number(value) <= maxGoal;
   const day = selected ?? today;
-  const detail = daySummary(log, day);
+  const detail = daySummary(log, day, solved[day]);
   const record = log.days[day];
-  const week = Array.from({length:7}, (_,i) => daySummary(log, shiftDay(today, i-6)));
+  const week = Array.from({length:7}, (_,i) => shiftDay(today, i-6)).map(date => daySummary(log, date, solved[date]));
   const peak = Math.max(1, ...week.map(row => row.total));
   const canClear = Object.keys(log.days).length > 0 || Object.keys(log.goals).length > 0;
 
@@ -111,7 +116,7 @@ export function DailyStudy({ log, change, today, back, confirming, confirm }: Pr
         </div>
         <div className="text-xl font-bold" aria-live="polite">{status(current)}</div>
         {current.goal > 0 && <progress max={current.goal} value={Math.min(current.total,current.goal)} aria-label="오늘 목표 진행률" />}
-        <p>실습 완료 {current.completed}개 · 예측 비교 {current.predictions}회</p>
+        <p>실습 완료 {current.completed}개 · 예측 비교 {current.predictions}회{current.grammar > 0 && ` · 문법 문제 ${current.grammar}개`}</p>
       </section>
       <section className="space-y-2">
         <h3>하루 목표</h3>
@@ -124,7 +129,7 @@ export function DailyStudy({ log, change, today, back, confirming, confirm }: Pr
         </form>
         {input !== undefined && !valid && <p role="alert">1부터 {maxGoal}까지 정수로 입력하세요.</p>}
         {message && <p role="status" className="font-semibold text-[var(--learning-focus)]">{message}</p>}
-        <p>오늘부터 매일 적용됩니다. 전체 분야에서 실습 완료 한 개와 예측 비교 한 번을 각각 1회로 셉니다.</p>
+        <p>오늘부터 매일 적용됩니다. 전체 분야에서 실습 완료 한 개와 예측 비교 한 번을 각각 1회로 셉니다. 문법 문제는 처음 맞힌 날 1회로 셉니다.</p>
       </section>
       <section aria-label="최근 7일" className="space-y-2">
         <h3><CalendarDays size={16} aria-hidden />최근 7일</h3>
@@ -148,7 +153,8 @@ export function DailyStudy({ log, change, today, back, confirming, confirm }: Pr
           </div>
         </div>
         <p className="font-semibold" aria-live="polite">{day} · {status(detail)}</p>
-        {!record ? <p>이 날짜에 저장된 활동이 없습니다.</p> : <>
+        {detail.grammar > 0 && <p>처음 맞힌 문법 문제 {detail.grammar}개</p>}
+        {!record ? !detail.grammar && <p>이 날짜에 저장된 활동이 없습니다.</p> : <>
           <p>실습 완료 {detail.completed}개 · 예측 비교 {detail.predictions}회</p>
           <ul>{record.completed.map(key => <li key={key}>{completionLabel(key)}</li>)}
             {Object.entries(record.predictions).map(([key,n]) =>

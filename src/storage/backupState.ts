@@ -1,4 +1,5 @@
 import { readDaily } from '../learning/daily';
+import { readGrammar } from '../learning/grammar/records';
 import { readNotebook } from '../learning/review';
 import { readProgress } from '../learning/progress';
 import type { AppSettings, FileNode, LayoutState, Project, TestCase, WorkspaceSession } from '../types/ide';
@@ -63,7 +64,8 @@ export function readExtras(data: RecordValue, projects: Set<string>, files: Map<
   const progress = session.learningProgress === undefined ? {} : { learningProgress: readProgress(session.learningProgress, true) };
   const daily = session.dailyLog === undefined ? {} : { dailyLog: readDaily(session.dailyLog, true) };
   const notes = session.notebook === undefined ? {} : { notebook: readNotebook(session.notebook, true) };
-  return { settings, layout, session: { ...daily, ...notes, activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, ...progress } };
+  const grammar = session.grammar === undefined ? {} : { grammar: readGrammar(session.grammar, true) };
+  return { settings, layout, session: { ...daily, ...notes, ...grammar, activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, ...progress } };
 }
 
 // 기존 세션에는 삭제한 파일이 최근 목록에 남을 수 있다. 내보낼 사본에서만 정리한다.
@@ -78,6 +80,7 @@ export function portableSession(session: WorkspaceSession, projects: Project[], 
     activeFileId: active?.id ?? null, openFileIds, recentFileIds: clean(session.recentFileIds),
     ...(session.dailyLog === undefined ? {} : { dailyLog: session.dailyLog }),
     ...(session.notebook === undefined ? {} : { notebook: session.notebook }),
+    ...(session.grammar === undefined ? {} : { grammar: session.grammar }),
     ...(session.learningProgress === undefined ? {} : { learningProgress: session.learningProgress }),
     language: session.language, stdin: session.stdin, testCases: session.testCases ?? [],
   };

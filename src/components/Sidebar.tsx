@@ -36,6 +36,7 @@ interface SidebarProps {
   recentFileIds: string[];
   selectedTopicId: string;
   learningProgress?: LearningProgress;
+  onOpenGrammar?: () => void;
   onChangeTab: (tab: SidebarTab) => void;
   onSelectProject: (projectId: string) => void;
   onCreateProject: (name: string) => void;
@@ -64,6 +65,7 @@ export function Sidebar({
   recentFileIds,
   selectedTopicId,
   learningProgress,
+  onOpenGrammar,
   onChangeTab,
   onSelectProject,
   onCreateProject,
@@ -679,6 +681,15 @@ export function Sidebar({
       {tab === 'learning' && (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="p-2 border-b border-[var(--border-subtle)] space-y-1.5">
+            {onOpenGrammar && (
+              <button
+                type="button"
+                onClick={onOpenGrammar}
+                className="w-full min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-left text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+              >
+                Python · C17 문법 배우기 →
+              </button>
+            )}
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input

@@ -47,6 +47,7 @@ interface LearningPanelProps {
   busy: boolean;
   topicId: string;
   dailyLog?: DailyLog;
+  solvedDays?: Record<string, number>;
   setDailyLog?: SetDailyLog;
   notebook?: Notebook;
   setNotebook?: SetNotebook;
@@ -754,7 +755,7 @@ function LearningSvgCanvas({ topic, step, language }: { topic: LearningTopic; st
 export function LearningPanel({
   runPractice, runPracticeOutput, busy,
   existingNames = [], solver,
-  dailyLog, setDailyLog, topicId, progress = emptyProgress, setProgress, notebook = emptyNotebook, setNotebook, stopPractice,
+  solvedDays, dailyLog, setDailyLog, topicId, progress = emptyProgress, setProgress, notebook = emptyNotebook, setNotebook, stopPractice,
   isFullscreen,
   onSelectTopic,
   onCopyToEditor,
@@ -1059,7 +1060,7 @@ export function LearningPanel({
       {bankOpen && <ProblemBank solver={solver} close={() => setBankOpen(false)} />}
       {notesOpen && setNotebook && <ReviewNotebook book={notebook} change={setNotebook}
         busy={busy} runPractice={runPractice} stopPractice={stopPractice} close={() => setNotesOpen(false)} />}
-      {dashboardOpen && <LearningDashboard dailyLog={dailyLog} setDailyLog={setDailyLog} progress={progress} currentId={topic.id} draft={draft}
+      {dashboardOpen && <LearningDashboard solvedDays={solvedDays} dailyLog={dailyLog} setDailyLog={setDailyLog} progress={progress} currentId={topic.id} draft={draft}
         close={() => setDashboardOpen(false)} go={goFromDashboard} />}
       {/* 본문 스크롤 영역 */}
       <div className="learning-body scroll-pane flex-1 min-h-0 min-w-0 space-y-3">

@@ -167,9 +167,9 @@ export function TopBar({
           type="button"
           onClick={onOpenLearningMode}
           aria-label="학습 모드"
-          aria-pressed={rightPanelOpen && rightPanelMode === 'learning'}
+          aria-pressed={rightPanelOpen && rightPanelMode !== 'trace'}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold text-xs border transition-all ${
-            rightPanelOpen && rightPanelMode === 'learning'
+            rightPanelOpen && rightPanelMode !== 'trace'
               ? 'bg-indigo-500/20 border-indigo-400/60 text-indigo-400'
               : 'bg-[var(--bg-elevated)] border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
           }`}
