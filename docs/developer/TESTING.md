@@ -1,6 +1,6 @@
 # 검증 절차와 기준 결과
 
-2026-12-26 · 앱 v1.0.0 · 3차 개발 60단계 완료 · 58단계까지 배포 완료 [55f5fc0](https://github.com/kgb2089/code-studio/commit/55f5fc0678b8ddffc254bb580dd7b5a9ce6a9ef9) · 59~60단계는 배포 전
+2026-12-26 · 앱 v1.0.0 · 3차 개발 63단계 완료 · 60단계까지 배포 완료 [4242573](https://github.com/kgb2089/code-studio/commit/42425731a6a76d1d7fa20bb27b3be6976a4bb0f6) · 61~63단계는 배포 전
 
 ## 재현 순서
 
@@ -78,11 +78,14 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [dp-labs](../../tests/dp-labs.test.ts) | 19 | 행렬 순서 200개를 모든 곱셈 순서와, 증가 부분 수열과 공통 부분 수열을 각각 300개씩 모든 부분 수열과 대조, 저장 칸 수, 예측의 답, Python·C17 출력 대조 |
 | [live-input](../../tests/live-input.test.ts) | 28 | 두 언어의 실제 엔진으로 한 줄·여러 줄·끝까지 읽기, 입력 끝, 추적과 중단점, 통로가 끊기거나 다시 시작한 경우, 실제 sw.js의 전달과 시간 초과 |
 | [live-input-ui](../../tests/live-input-ui.test.ts) | 22 | 입력 보내기, 한글 조합, 중단과 시간 초과, 적어 둔 값과의 선택, 채점 분리, 저장하지 않음, 화면 키보드, 좁은 화면, 시간 제한 |
-| [grammar-content](../../tests/grammar-content.test.ts) | 14 | 준비된 모든 주제의 설명 예제, 정답, 틀린 코드와 고친 코드, 예시 풀이를 실제 두 엔진으로 실행, 번호와 형식, 빈칸의 값 바꾸기 |
+| [grammar-content](../../tests/grammar-content.test.ts) | 41 | 준비된 모든 주제의 설명 예제, 정답, 틀린 코드와 고친 코드, 예시 풀이를 실제 두 엔진으로 실행, 번호와 형식, 빈칸의 값 바꾸기 |
 | [grammar-records](../../tests/grammar-records.test.ts) | 34 | 기록과 읽기, 다음 버전의 번호 유지, 손상된 기록 거부, 백업 v1·v2, 하루 목표, 출력 비교와 빈칸 판정 |
 | [grammar-ui](../../tests/grammar-ui.test.ts) | 14 | 메뉴와 언어, 설명 실행, 네 가지 문제 풀이, 정답 본 뒤 다시 풀기, 거르기와 이어서 하기, 기록 지우기, 저장과 재시작, 복원 안내 |
 | [grammar-answers](../../tests/grammar-answers.test.ts) | 6 | 열 문제 주제의 형식과 난이도 구성, 겹치는 제목과 코드, 세 주제의 다른 풀이와 흔한 오답을 실제 엔진으로 판정, 입력을 바꾼 빈칸 |
 | [grammar-input-ui](../../tests/grammar-input-ui.test.ts) | 5 | 입력 표시와 같은 입력으로 실행, 입력을 바꾼 빈칸 판정, 오류가 나는 문제, 설명 예제 |
+| [grammar-python-flow](../../tests/grammar-python-flow.test.ts) | 3 | 조건문, 반복문, 문자열의 다른 풀이와 흔한 오답을 실제 엔진으로 판정 |
+| [grammar-python-data](../../tests/grammar-python-data.test.ts) | 3 | 리스트와 튜플, 딕셔너리와 집합, 함수의 다른 풀이와 흔한 오답을 실제 엔진으로 판정 |
+| [grammar-python-classes](../../tests/grammar-python-classes.test.ts) | 3 | 컴프리헨션, 예외 처리, 클래스의 다른 풀이와 흔한 오답을 실제 엔진으로 판정 |
 | [run-diff](../../tests/run-diff.test.ts) | 137 | 예제 28개와 예시 풀이 24개에 뜻이 바뀌지 않는 수정을 해도 차이 없음, 틀린 풀이 24개를 고친 경우, 갈라진 줄과 값, 이름 변경, 주소와 초기화하지 않은 값, 한도와 오류 |
 | [run-diff-ui](../../tests/run-diff-ui.test.ts) | 8 | 자동 기억과 고정, 같은 입력으로 이어서 실행, 달라진 곳 이동, 중단, 결과 비우기, 파일별 기억, 저장소 보존과 재시작 |
 | [record-search](../../tests/record-search.test.ts) | 112 | 예제 28개와 예시 풀이 24개에서 조건부 중단점의 실제 결과와 기록 검색 대조, 큰 수·문자열·중첩 자료, 기록에 없는 값, 두 시점의 차이 |
@@ -111,7 +114,32 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [workflow](../../tests/workflow.test.ts) | 8 | Python·C17 각각 백업 v1·v2에서 편집·저장·실행·추적·채점과 재시작 후 결과 대조, 깊이 1·36 |
 | [deep-paths](../../tests/deep-paths.test.ts) | 31 | 전체 경로, 진단 ID, 순환·누락·충돌, 단일 및 전체 ZIP, 빈 폴더, 이름 길이와 부가 정보 구별 |
 
-총 91개 파일 3,791건이 통과했다. 59단계의 3,774건에 17건을 추가했다. 59단계의 문법 검사 두 파일은 늘어난 문제 수와 입력에 맞춰 고쳤다. [grammar-content](../../tests/grammar-content.test.ts)는 주제가 늘어 8건에서 14건이 됐고 [grammar-ui](../../tests/grammar-ui.test.ts)는 14건 그대로다. 나머지 87개 파일은 수정하지 않았고 파일별 통과 수도 59단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+총 94개 파일 3,827건이 통과했다. 62단계의 3,815건에 12건을 추가했다. 기존 93개 테스트 파일은 수정하지 않았다. [grammar-content](../../tests/grammar-content.test.ts)는 준비된 주제를 저절로 찾아 검사하므로 32건에서 41건으로 늘었다. 나머지 파일의 통과 수는 62단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+
+### 63단계 · Python 컴프리헨션, 예외 처리, 클래스
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. 새 문제 30개와 설명 예제가 실제 Python 엔진의 출력과 모두 같았다. 다른 풀이와 흔한 오답 43가지도 바라는 대로 판정했다.
+3. Chrome에서 배포된 60단계와 같은 빌드로 편집하고 문법 문제를 푼 자료가 63단계로 업데이트한 뒤에도 같았다.
+4. Chrome에서 서버를 끄고 다시 열어 61~63단계의 아홉 주제를 처음 열고 설명 예제를 모두 실행했다. 적힌 출력과 모두 같았다.
+5. Chrome과 WebKitGTK 2.52.6(Linux)에서 빈칸에 끝나지 않는 답을 넣어 시간 제한으로 멈추는 것과, 답을 고쳐 이어서 푸는 것을 확인했다.
+6. 768×1024, 390×844와 320×640에서 아홉 주제의 설명과 90문제를 모두 열어 가로 넘침이 없는 것을 확인했다.
+7. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
+
+### 62단계 · Python 리스트와 튜플, 딕셔너리와 집합, 함수와 변수의 범위
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. 새 문제 30개와 설명 예제가 실제 Python 엔진의 출력과 모두 같았다. 다른 풀이와 흔한 오답 39가지도 바라는 대로 판정했다.
+3. 심사 점수 문제의 기대 출력 하나를 27로 잘못 적었는데 내용 검사가 찾아 20으로 고쳤다.
+4. 화면과 저장 방식은 61단계와 같다. 브라우저 확인은 63단계에서 세 단계를 함께 진행한다.
+5. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
+
+### 61단계 · Python 조건문, 반복문, 문자열
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. 새 문제 30개와 설명 예제가 실제 Python 엔진의 출력과 모두 같았다. 다른 풀이와 흔한 오답 39가지도 바라는 대로 판정했다.
+3. 화면과 저장 방식은 60단계와 같다. 브라우저 확인은 63단계에서 세 단계를 함께 진행한다.
+4. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
 
 ### 60단계 · Python 변수와 자료형, 입력과 출력, 연산자
 

@@ -164,3 +164,9 @@
 [주제 목록](../../src/learning/grammar/topics.ts), 주제별 내용인 [Python 변수와 자료형](../../src/learning/grammar/python/variables.ts)과 [C17 변수와 자료형](../../src/learning/grammar/c/variables.ts), [기록](../../src/learning/grammar/records.ts), [판정](../../src/learning/grammar/check.ts)으로 나뉩니다. 화면은 [목록과 설명](../../src/components/GrammarPanel.tsx), [문제](../../src/components/GrammarQuestion.tsx)입니다.
 
 [Python 입력과 출력](../../src/learning/grammar/python/inputOutput.ts)과 [Python 연산자](../../src/learning/grammar/python/operators.ts)의 설명과 문제가 더해졌습니다. [다른 풀이와 흔한 오답 검사](../../tests/grammar-answers.test.ts), [입력이 있는 문제의 화면 검사](../../tests/grammar-input-ui.test.ts)도 있습니다.
+
+[Python 조건문](../../src/learning/grammar/python/conditions.ts), [반복문](../../src/learning/grammar/python/loops.ts), [문자열](../../src/learning/grammar/python/strings.ts)이 더해졌습니다. [다른 풀이와 흔한 오답 검사](../../tests/grammar-python-flow.test.ts)가 있습니다.
+
+[Python 리스트와 튜플](../../src/learning/grammar/python/lists.ts), [딕셔너리와 집합](../../src/learning/grammar/python/dicts.ts), [함수와 변수의 범위](../../src/learning/grammar/python/functions.ts)가 더해졌습니다. [다른 풀이와 흔한 오답 검사](../../tests/grammar-python-data.test.ts)가 있습니다.
+
+[Python 컴프리헨션](../../src/learning/grammar/python/comprehensions.ts), [예외 처리](../../src/learning/grammar/python/exceptions.ts), [클래스](../../src/learning/grammar/python/classes.ts)가 더해졌습니다. [다른 풀이와 흔한 오답 검사](../../tests/grammar-python-classes.test.ts)가 있습니다.
