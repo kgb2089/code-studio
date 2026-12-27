@@ -1,3 +1,4 @@
+import type { ProblemPack } from './topicProblems/spec';
 import type { PracticeProblem } from '../types/learning';
 import { getLearningTopicById } from './index';
 
@@ -9,13 +10,16 @@ export interface CodingProblem {
   id: string;
   title: string;
   level: Level;
-  concept: Concept;
+  /** 대표 문제는 concepts의 하나, 주제별 문제는 주제의 이름 */
+  concept: string;
   topicId: string;
   tags: string[];
   statement: string;
   input: string;
   output: string;
   samples: { input: string; output: string }[];
+  /** 주제별 문제는 시작 코드, 숨겨진 테스트, 힌트와 예시 풀이를 함께 담아 한꺼번에 불러온다. */
+  pack?: ProblemPack;
 }
 
 // 번호는 목록 위치와 무관하게 유지한다. 예시의 줄바꿈은 표준 입력에 그대로 쓴다.

@@ -1,3 +1,6 @@
+import { topicPacks } from '../learning/topicProblems';
+import { ConceptGuide } from './ConceptGuide';
+import { EfficiencySection } from './EfficiencySection';
 import { ProblemBank } from './ProblemBank';
 import type { ProblemSolver } from './ProblemSolve';
 import { ReviewNotebook } from './ReviewNotebook';
@@ -766,7 +769,8 @@ export function LearningPanel({
   const saved = progress.topics[topic.id];
   const initialInput = saved?.input ?? topic.defaultInput;
   const [bankOpen, setBankOpen] = useState(false);
-  const openBank = () => { setPlaying(false); setBankOpen(true); };
+  const [bankTopic, setBankTopic] = useState<string>();
+  const openBank = (from?: string) => { setPlaying(false); setBankTopic(from); setBankOpen(true); };
   const [notesOpen, setNotesOpen] = useState(false);
   const openNotes = () => { setPlaying(false); setNotesOpen(true); };
   const [dashboardOpen, setDashboardOpen] = useState(false);
@@ -787,6 +791,8 @@ export function LearningPanel({
   const [showHint, setShowHint] = useState(false);
   const [openLab, setOpenLab] = useState('');
   const labRef = useRef<HTMLDetailsElement>(null);
+  const [efficiencyOpen, setEfficiencyOpen] = useState(false);
+  const efficiencyRef = useRef<HTMLDetailsElement>(null);
 
   const keepSort=useRef<string | undefined>(undefined);
   const [sortOriginal,setSortOriginal]=useState(saved?.original ?? initialInput);
@@ -946,6 +952,14 @@ export function LearningPanel({
     setStepIdx(0);
   };
 
+  /** 설명의 예를 단계 그림에 넣는다. step이 -1이면 마지막 단계다. */
+  function showExample(value: string, at: number) {
+    setDescending(false);
+    applyCustomInput(value);
+    setStepIdx(at < 0 ? generateLearningSteps(topic.id, value).length - 1 : at);
+    jumpTo('steps');
+  }
+
   function moveTo(index: number) {
     setPlaying(false);
     setStepIdx(Math.max(0, Math.min(steps.length - 1, index)));
@@ -954,7 +968,7 @@ export function LearningPanel({
   function jumpTo(section: string) {
     const destinations: Record<string, HTMLElement | null> = {
       overview: overviewRef.current, input: inputRef.current, steps: canvas.current, playback: sliderRef.current,
-      code: codeRef.current, practice: practiceRef.current, lab: labRef.current,
+      code: codeRef.current, practice: practiceRef.current, lab: labRef.current, efficiency: efficiencyRef.current,
     };
     const element = destinations[section];
     if (!element) return;
@@ -1029,13 +1043,16 @@ export function LearningPanel({
           value="" onChange={e => {
             const section = e.target.value;
             if (section === 'bank') openBank();
+            else if (section === 'exam') { setPlaying(false); solver!.exam!.show(); }
             else if (section === 'dashboard') openDashboard();
             else if (section === 'notes') openNotes();
             else if (section === 'lab') { setOpenLab(labs[0].id); jumpTo('lab'); }
+            else if (section === 'efficiency') { setEfficiencyOpen(true); jumpTo('efficiency'); }
             else jumpTo(section);
           }}>
           <option value="" disabled>이동</option>
           <option value="bank">문제은행</option>
+          {solver?.exam && <option value="exam">모의시험</option>}
           {setNotebook && <option value="notes">오답 노트</option>}
           {setProgress && <option value="dashboard">대시보드</option>}
           <option value="overview">개념</option>
@@ -1043,6 +1060,7 @@ export function LearningPanel({
           <option value="steps">단계 그림</option>
           <option value="playback">재생 제어</option>
           {labs.length > 0 && <option value="lab">심화 실습</option>}
+          {topic.category === 'algorithm' && <option value="efficiency">효율 분석</option>}
           <option value="code">예제 코드</option>
           <option value="practice">연습 문제</option>
         </select>
@@ -1057,7 +1075,7 @@ export function LearningPanel({
         </button>
       </div>
 
-      {bankOpen && <ProblemBank solver={solver} close={() => setBankOpen(false)} />}
+      {bankOpen && <ProblemBank solver={solver} initialTopic={bankTopic} close={() => setBankOpen(false)} />}
       {notesOpen && setNotebook && <ReviewNotebook book={notebook} change={setNotebook}
         busy={busy} runPractice={runPractice} stopPractice={stopPractice} close={() => setNotesOpen(false)} />}
       {dashboardOpen && <LearningDashboard solvedDays={solvedDays} dailyLog={dailyLog} setDailyLog={setDailyLog} progress={progress} currentId={topic.id} draft={draft}
@@ -1068,7 +1086,7 @@ export function LearningPanel({
           hasRecords={!!progress.lastTopicId} longInput={longInput} index={safeIdx} count={steps.length}
           openNotes={setNotebook ? openNotes : undefined} unsolved={notebook.entries.filter(e => !e.solvedAt).length}
           full={notebook.entries.length >= maxNotes}
-          jump={jumpTo} openBank={openBank} openDashboard={openDashboard} toggle={toggleCompletion} reset={clearRecords} />}
+          jump={jumpTo} openBank={() => openBank()} openDashboard={openDashboard} toggle={toggleCompletion} reset={clearRecords} />}
         <MemoryLab runPractice={runPractice} busy={busy} names={existingNames} copy={onCopyToEditor} />
         {/* 1. 요약 및 개념 */}
         <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2">
@@ -1109,6 +1127,8 @@ export function LearningPanel({
             </div>
           </div>
         </div>
+
+        <ConceptGuide key={'guide-' + topic.id} topicId={topic.id} show={showExample} open={onSelectTopic} />
 
         {/* 2. 사용자 입력 + 단계별 2D 애니메이션 */}
         <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-hidden">
@@ -1204,6 +1224,8 @@ export function LearningPanel({
             <summary className="cursor-pointer p-3 font-bold">심화 실습 · {lab.title}</summary>
             {openLab === lab.id && <DeepLabPanel lab={lab} lang={codeLang} setLang={setCodeLang} busy={busy} run={runPracticeOutput} copy={onCopyToEditor} />}
           </details>)}
+          {topic.category === 'algorithm' && <EfficiencySection topicId={topic.id} anchor={efficiencyRef} open={efficiencyOpen} lang={codeLang} setLang={setCodeLang} busy={busy} run={runPracticeOutput} copy={onCopyToEditor}
+            setOpen={open => { if (open) setPlaying(false); setEfficiencyOpen(open); }} />}
           {graph && (rows && selected ?
             <details key="graph-comparison" className="border-b border-teal-500/40 bg-teal-500/5 text-xs text-[var(--text-primary)]"
               onToggle={e => { if (e.currentTarget.open) setPlaying(false); }}>
@@ -1429,6 +1451,11 @@ export function LearningPanel({
           </div>
           {setProgress && <CompletionButton activity="practice" item={saved} toggle={toggleCompletion} />}
         </div>
+        {topicPacks[topic.id] && <section aria-label="문제 더 풀기" className="grid justify-items-start gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs">
+          <h4 className="m-0 font-bold text-[var(--text-primary)]">{topic.title} 문제 10개</h4>
+          <p className="m-0 text-[var(--text-secondary)]">쉬운 문제부터 풀어 보세요. 예시와 숨겨진 테스트로 채점하고, 막히면 힌트를 하나씩 열 수 있습니다.</p>
+          <button type="button" className="rounded-lg bg-[var(--learning-action)] px-3 font-semibold text-white" onClick={() => openBank(topic.id)}>{topic.title} 문제 풀기</button>
+        </section>}
       </div>
     </div>
     </ReviewContext.Provider>

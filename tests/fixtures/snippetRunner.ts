@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { afterAll, beforeAll, expect, vi } from 'vitest';
+import { snippetFiles } from '../../src/learning/grammar/listing';
 import type { ExecutionResult, Language } from '../../src/types/ide';
 
 const handlers = new Map<Language, (event: { data: unknown }) => Promise<void>>();
@@ -19,8 +20,8 @@ export function useSnippetEngines() {
   afterAll(() => vi.unstubAllGlobals());
 }
 export async function runSnippet(language: Language, code: string, stdin = '') {
-  const filename = language === 'c' ? 'main.c' : 'main.py', id = String(++serial);
-  await handlers.get(language)!({ data: { type: 'run', id, baseUrl: path.resolve('node_modules'), filename, code, stdin, files: { [filename]: code } } });
+  const start = snippetFiles(code, language === 'c' ? 'main.c' : 'main.py'), id = String(++serial);
+  await handlers.get(language)!({ data: { type: 'run', id, baseUrl: path.resolve('node_modules'), ...start, stdin } });
   expect(reply.id).toBe(id);
   expect(reply.type, reply.error).toBe('run-result');
   return reply.result;

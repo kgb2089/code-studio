@@ -1,0 +1,33 @@
+import type { ConceptGuide } from './types';
+
+/** 설명은 주제를 열 때만 불러온다. */
+export const guideLoaders: Record<string, () => Promise<{ default: ConceptGuide }>> = {
+  'ds-array': () => import('./array'),
+  'ds-string': () => import('./string'),
+  'ds-linked-list': () => import('./linkedList'),
+  'ds-doubly-linked-list': () => import('./doublyLinkedList'),
+  'ds-stack': () => import('./stack'),
+  'ds-queue': () => import('./queue'),
+  'ds-circular-queue': () => import('./circularQueue'),
+  'ds-deque': () => import('./deque'),
+  'ds-hash-table': () => import('./hashTable'),
+  'ds-heap': () => import('./heap'),
+  'ds-binary-tree': () => import('./binaryTree'),
+  'ds-bst': () => import('./searchTree'),
+  'ds-graph': () => import('./graph'),
+  'algo-linear-search': () => import('./linearSearch'),
+  'algo-binary-search': () => import('./binarySearch'),
+  'algo-bubble-sort': () => import('./bubbleSort'),
+  'algo-selection-sort': () => import('./selectionSort'),
+  'algo-insertion-sort': () => import('./insertionSort'),
+  'algo-merge-sort': () => import('./mergeSort'),
+  'algo-quick-sort': () => import('./quickSort'),
+  'algo-heap-sort': () => import('./heapSort'),
+  'algo-recursion': () => import('./recursion'),
+  'algo-dfs': () => import('./dfs'),
+  'algo-bfs': () => import('./bfs'),
+  'algo-dijkstra': () => import('./dijkstra'),
+  'algo-dp': () => import('./dp'),
+  'algo-greedy': () => import('./greedy'),
+  'algo-backtracking': () => import('./backtracking'),
+};

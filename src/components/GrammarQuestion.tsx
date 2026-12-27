@@ -3,6 +3,7 @@ import { Check, FileCode2, Play, RotateCcw, X } from 'lucide-react';
 import type { ExecutionResult, FileNode, Language } from '../types/ide';
 import { firstDifference } from '../grading/compare';
 import { blankCount, blankRuns, fillBlanks, knownBlanks, proofRuns, sameOutput, wrongLine, writeRuns, type Snippet } from '../learning/grammar/check';
+import { lineName, listLines, splitFiles } from '../learning/grammar/listing';
 import { fileOf, languageOf } from '../learning/grammar/topics';
 import { formNames, type Question } from '../learning/grammar/types';
 
@@ -14,6 +15,8 @@ export interface GrammarTools {
   copy(code: string, language: Language, filename: string): void;
   openFile(name: string, language: Language, code: string): Promise<boolean>;
   findFile(name: string): FileNode | undefined;
+  /** 여러 파일로 푸는 문제의 폴더. 안의 C 파일을 글 하나로 이어 돌려준다. */
+  findFolder?(name: string): string | undefined;
 }
 /** 화면을 옮겨도 쓰던 답을 남긴다. 저장하지 않는다. */
 export interface Draft { answers: string[]; shown?: boolean; verdict?: Verdict; missed?: number }
@@ -32,9 +35,23 @@ export function Prose({ text }: { text: string }) {
     : part.startsWith('**') ? <strong key={i}>{part.slice(2, -2)}</strong> : part)}</>;
 }
 
-const problem = (result: ExecutionResult) => result.terminatedReason === 'timeout' ? '시간 제한을 넘겼습니다.'
-  : result.terminatedReason === 'compile_error' ? '컴파일 오류 · ' + (result.diagnostics.find(d => d.severity === 'error')?.message ?? '코드를 확인하세요.')
+/** 코드를 보여 준다. 여러 파일이면 파일마다 이름을 적어 나눈다. */
+export function CodeView({ code, label }: { code: string; label?: string }) {
+  const files = splitFiles(code);
+  if (!files) return <pre className={codeStyle} tabIndex={0} aria-label={label}>{code}</pre>;
+  return <div role="group" aria-label={label ?? '여러 파일로 된 코드'} className="space-y-2">{files.map(file => <div key={file.name}>
+    <p className="mb-1 font-mono text-xs font-semibold text-[var(--text-secondary)]">{file.name}</p>
+    <pre className={codeStyle} tabIndex={0} aria-label={file.name}>{file.code.trimEnd()}</pre></div>)}</div>;
+}
+
+const problem = (result: ExecutionResult, many = false) => result.terminatedReason === 'timeout' ? '시간 제한을 넘겼습니다.'
+  : result.terminatedReason === 'compile_error' ? '컴파일 오류 · ' + place(result, many)
     : '실행 오류 · ' + (result.stderr.trim().split('\n').pop() || '종료 코드 ' + result.exitCode);
+
+function place(result: ExecutionResult, many: boolean) {
+  const found = result.diagnostics.find(d => d.severity === 'error');
+  return !found ? '코드를 확인하세요.' : many ? `${found.file}의 ${found.line}번째 줄 · ${found.message}` : found.message;
+}
 
 /** 코드를 실제로 실행해 적혀 있는 출력과 견준다. */
 export function Proof({ language, runs, tools }: { language: Language; runs: (Snippet & { title: string })[]; tools: GrammarTools }) {
@@ -45,7 +62,7 @@ export function Proof({ language, runs, tools }: { language: Language; runs: (Sn
     try {
       const results = await tools.run(language, runs.map(({ code, stdin }) => ({ code, stdin })));
       if (!results) return;
-      setShown(results.map((result, i) => ({ title: runs[i].title, text: result.ok ? result.stdout : result.stdout + problem(result),
+      setShown(results.map((result, i) => ({ title: runs[i].title, text: result.ok ? result.stdout : result.stdout + problem(result, !!splitFiles(runs[i].code)),
         same: result.ok ? sameOutput(result.stdout, runs[i].output) : (result.stderr + result.compileOutput).includes(runs[i].output) })));
     } catch { setFailed(true); }
   }
@@ -63,7 +80,7 @@ export const InputText = ({ text }: { text?: string }) => text === undefined ? n
   : <div className="text-xs text-[var(--text-secondary)]">입력<pre className={'mt-2 ' + codeStyle}>{text.trimEnd()}</pre></div>;
 
 function BlankCode({ code, values, change, disabled, marks }: { code: string; values: string[]; change(index: number, value: string): void; disabled: boolean; marks?: boolean[] }) {
-  return <pre className={codeStyle} aria-label="빈칸이 있는 코드">{code.split(/(\[\[\d+\]\])/).map((part, i): ReactNode => {
+  const parts = (text: string) => text.split(/(\[\[\d+\]\])/).map((part, i): ReactNode => {
     const n = /^\[\[(\d+)\]\]$/.exec(part);
     if (!n) return part;
     const at = Number(n[1]) - 1;
@@ -71,7 +88,11 @@ function BlankCode({ code, values, change, disabled, marks }: { code: string; va
       onChange={event => change(at, event.target.value)} autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false}
       style={{ width: `${Math.max(5, (values[at] ?? '').length + 2)}ch` }}
       className={`mx-0.5 h-9 rounded border-2 bg-[var(--bg-surface)] px-1.5 text-center font-mono text-base ${marks && !marks[at] ? 'border-rose-400' : 'border-[var(--accent)]'}`} />;
-  })}</pre>;
+  });
+  const files = splitFiles(code);
+  return files ? <div role="group" aria-label="빈칸이 있는 코드" className="space-y-2">{files.map(file => <div key={file.name}>
+    <p className="mb-1 font-mono text-xs font-semibold text-[var(--text-secondary)]">{file.name}</p><pre className={codeStyle} aria-label={file.name}>{parts(file.code.trimEnd())}</pre></div>)}</div>
+    : <pre className={codeStyle} aria-label="빈칸이 있는 코드">{parts(code)}</pre>;
 }
 
 export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
@@ -85,10 +106,13 @@ export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
   const [checking, setChecking] = useState(false);
   const [tests, setTests] = useState<{ right: boolean; note: string }[]>();
   const [missing, setMissing] = useState('');
-  const file = question.form === 'write' ? tools.findFile(filename) : undefined;
+  // 여러 파일로 푸는 문제는 문제 번호와 같은 이름의 폴더에서 푼다.
+  const many = question.form === 'write' && !!splitFiles(question.starter);
+  const written = question.form !== 'write' ? undefined : many ? tools.findFolder?.(question.id) : tools.findFile(filename)?.content;
+  const place = many ? question.id + ' 폴더' : filename;
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const lines = useMemo(() => question.form === 'bug' ? question.code.split('\n') : [], [question]);
+  const lines = useMemo(() => question.form === 'bug' ? listLines(question.code) : [], [question]);
 
   const edit = (next: string[]) => setDraft({ ...draft, answers: next, verdict: undefined });
   function settle(right: boolean, note: string, detail?: string) {
@@ -101,7 +125,7 @@ export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
     const results = await tools.run(language, snippets, (result, i) => {
       const right = result.ok && sameOutput(result.stdout, snippets[i].output);
       const at = right ? undefined : firstDifference(result.stdout, snippets[i].output);
-      each.push({ right, note: right ? '' : !result.ok ? problem(result) : at ? `${at.line}번째 줄 · 내 출력 ${at.mine} · 바라는 출력 ${at.model}` : '출력이 다릅니다.' });
+      each.push({ right, note: right ? '' : !result.ok ? problem(result, !!splitFiles(snippets[i].code)) : at ? `${at.line}번째 줄 · 내 출력 ${at.mine} · 바라는 출력 ${at.model}` : '출력이 다릅니다.' });
       return result.terminatedReason === 'timeout' || result.terminatedReason === 'compile_error';
     });
     return results && alive.current ? each : undefined;
@@ -113,14 +137,14 @@ export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
       settle(right, right ? '맞았습니다.' : wrongLine(answers[0], question.output));
     } else if (question.form === 'bug') {
       const right = question.lines.includes(Number(answers[0]));
-      settle(right, right ? '맞았습니다.' : `${answers[0]}번째 줄은 그대로 두어도 됩니다.`);
+      settle(right, right ? '맞았습니다.' : `${lineName(question.code, Number(answers[0]))}은 그대로 두어도 됩니다.`);
     } else {
       if (question.form === 'blank' && knownBlanks(question, answers).every(Boolean)) { settle(true, '맞았습니다.'); return; }
-      if (question.form === 'write' && !file) { setMissing('먼저 풀이 파일을 열어 코드를 작성하세요.'); return; }
+      if (question.form === 'write' && written === undefined) { setMissing('먼저 풀이 파일을 열어 코드를 작성하세요.'); return; }
       setMissing('');
       setChecking(true);
       try {
-        const snippets = question.form === 'blank' ? blankRuns(question, answers) : writeRuns(question, file!.content);
+        const snippets = question.form === 'blank' ? blankRuns(question, answers) : writeRuns(question, written!);
         const each = await runAll(snippets);
         if (!each) return;
         const right = each.length === snippets.length && each.every(item => item.right);
@@ -142,7 +166,7 @@ export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
     </section>
 
     {question.form === 'output' && <section className={box}>
-      <pre className={codeStyle} tabIndex={0} aria-label="읽을 코드">{question.code}</pre>
+      <CodeView code={question.code} label="읽을 코드" />
       <InputText text={question.input} />
       <label className="block text-xs font-semibold">출력될 내용을 그대로 적으세요
         <textarea rows={Math.max(2, question.output.split('\n').length)} value={answers[0]} disabled={done} onChange={event => edit([event.target.value])}
@@ -155,9 +179,10 @@ export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
     </section>}
     {question.form === 'bug' && <section className={box}>
       <div role="radiogroup" aria-label="고쳐야 할 줄" className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-root)] font-mono text-xs">
-        {lines.map((line, i) => <button key={i} type="button" role="radio" aria-checked={answers[0] === String(i + 1)} disabled={done || !line.trim()} onClick={() => edit([String(i + 1)])}
-          className={`flex min-h-10 w-full items-center gap-2 border-l-4 px-2 text-left ${answers[0] === String(i + 1) ? 'border-[var(--accent)] bg-[var(--bg-hover)]' : 'border-transparent'}`}>
-          <span className="w-5 shrink-0 text-right text-[var(--text-muted)]">{i + 1}</span><span className="whitespace-pre">{line}</span></button>)}
+        {lines.map(({ text, at, line, file }) => !line ? <p key={at} className="m-0 border-b border-[var(--border-subtle)] px-3 py-2 font-semibold text-[var(--text-secondary)]">{text}</p>
+          : <button key={at} type="button" role="radio" aria-label={file && `${file} ${line} ${text}`} aria-checked={answers[0] === String(at)} disabled={done || !text.trim()} onClick={() => edit([String(at)])}
+          className={`flex min-h-10 w-full items-center gap-2 border-l-4 px-2 text-left ${answers[0] === String(at) ? 'border-[var(--accent)] bg-[var(--bg-hover)]' : 'border-transparent'}`}>
+          <span className="w-5 shrink-0 text-right text-[var(--text-muted)]">{line}</span><span className="whitespace-pre">{text}</span></button>)}
       </div>
       <InputText text={question.input} />
       <p className="text-xs text-[var(--text-secondary)]">지금 {'output' in question.actual ? '나오는 출력' : '나는 오류'}</p>
@@ -168,7 +193,8 @@ export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
       {question.tests.slice(0, 2).map(({ input, output }, i) => <div key={i} className="grid grid-cols-2 gap-2 text-xs">
         <div>입력<pre className={codeStyle}>{input.trimEnd() || '(없음)'}</pre></div><div>출력<pre className={codeStyle}>{output}</pre></div></div>)}
       <button type="button" className={secondary} disabled={tools.busy} onClick={() => void tools.openFile(filename, language, question.starter)}>
-        <FileCode2 className="mr-1 inline h-3.5 w-3.5" aria-hidden />{file ? `${filename} 이어서 쓰기` : `${filename} 새로 열기`}</button>
+        <FileCode2 className="mr-1 inline h-3.5 w-3.5" aria-hidden />{written !== undefined ? `${place} 이어서 쓰기` : `${place} 새로 열기`}</button>
+      {many && <p className="text-xs text-[var(--text-secondary)]">폴더에 {splitFiles(question.starter)!.map(file => file.name).join(', ')}가 들어 있습니다. 왼쪽 탐색기에서 다른 파일을 열 수 있습니다.</p>}
       <p className="text-xs text-[var(--text-secondary)]">편집기에서 코드를 쓴 뒤 채점하세요. 숨겨진 테스트를 더해 모두 {question.tests.length}개로 확인합니다.</p>
       {tests && <ul className="list-none space-y-1 p-0 text-xs" aria-label="테스트 결과">{tests.map((test, i) => <li key={i}>
         <b className={test.right ? 'text-emerald-500' : 'text-rose-400'}>테스트 {i + 1} {test.right ? '통과' : '실패'}</b>{i < 2 && test.note ? ' · ' + test.note : ''}</li>)}</ul>}
@@ -190,9 +216,9 @@ export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
     {done && <section className={box} aria-label="해설">
       <h4 className="text-sm font-bold">해설</h4>
       {question.form === 'output' && <><p className="text-xs">정답</p><pre className={codeStyle}>{question.output}</pre></>}
-      {question.form === 'blank' && <><p className="text-xs">채운 코드</p><pre className={codeStyle}>{fillBlanks(question.code, question.answers.map(list => list[0]))}</pre></>}
-      {question.form === 'bug' && <><p className="text-xs">{question.lines.join('번째 또는 ')}번째 줄을 고칩니다.</p><pre className={codeStyle}>{question.fixed}</pre></>}
-      {question.form === 'write' && <><p className="text-xs">예시 풀이</p><pre className={codeStyle}>{question.solution}</pre></>}
+      {question.form === 'blank' && <><p className="text-xs">채운 코드</p><CodeView code={fillBlanks(question.code, question.answers.map(list => list[0]))} /></>}
+      {question.form === 'bug' && <><p className="text-xs">{splitFiles(question.code) ? question.lines.map(at => lineName(question.code, at)).join(' 또는 ') : question.lines.join('번째 또는 ') + '번째 줄'}을 고칩니다.</p><CodeView code={question.fixed} /></>}
+      {question.form === 'write' && <><p className="text-xs">예시 풀이</p><CodeView code={question.solution} /></>}
       <p className="text-sm leading-relaxed"><Prose text={question.explain} /></p>
       {question.form !== 'write' && <Proof language={language} runs={proofRuns(question)} tools={tools} />}
       {question.form !== 'write' && <button type="button" className={secondary} disabled={tools.busy} onClick={() => tools.copy(question.form === 'blank' ? fillBlanks(question.code, question.answers.map(list => list[0])) : question.code, language, filename)}>편집기로 복사</button>}

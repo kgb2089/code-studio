@@ -263,3 +263,31 @@ flowchart TD
 [topics](../../src/learning/grammar/topics.ts)는 제목과 문제 수만 갖고 내용은 `grammarLoaders`의 동적 import로 주제를 열 때 받는다. 파일은 앱 설치 목록에 있어 오프라인에서도 열린다. [check](../../src/learning/grammar/check.ts)는 화면과 무관한 판정 함수이고, 실행은 [useExecution](../../src/engines/useExecution.ts)의 `runSnippets`가 맡는다. `runSnippets`는 편집기의 코드, 표준 입력과 실행 결과를 건드리지 않고 다른 실행 중에는 시작하지 않는다.
 
 문제은행, 주제 설명과 작은 패널을 problems, topics, panels 묶음으로 나눴다. 기본 묶음은 431 kB, 문법 화면이 든 learning 묶음은 274 kB다.
+
+## 여러 C 소스의 연결
+
+[c.worker.ts](../../src/workers/c.worker.ts)는 연 파일을 컴파일하고, 링커가 찾지 못한 이름을 [cSources.ts](../../src/engines/cSources.ts)에 넘긴다. 정의를 찾으면 그 파일을 더해 다시 컴파일하고 새로 빠진 이름이 없을 때까지 되풀이한다. 정의와 쓰임은 주석, 문자열과 전처리 줄을 지운 코드에서 찾는다. 결과의 `linked`와 `startedIn`은 화면에 보여 줄 때만 쓰고 저장하지 않는다.
+
+## 여러 파일로 된 문법 문제
+
+문제의 코드는 여전히 글 하나다. 첫 줄이 `// ── 이름 ──`이면 [listing.ts](../../src/learning/grammar/listing.ts)가 파일로 나눈다. 빈칸, 고칠 줄, 값 바꾸기와 채점은 한 파일일 때와 같은 함수를 쓴다. 실행할 때만 [useExecution.ts](../../src/engines/useExecution.ts)가 파일 묶음으로 바꿔 넘기고, 67단계의 연결 기능이 필요한 .c를 함께 컴파일한다. 풀이 폴더는 [useWorkspace.ts](../../src/storage/useWorkspace.ts)의 `openFolder`가 보통 폴더와 파일로 만든다. 저장 형식은 바뀌지 않는다.
+
+## 쉽게 배우기
+
+설명은 주제마다 따로 불러와 첫 화면의 크기에 거의 영향을 주지 않는다. 따라가기의 단계와 상태는 [generators.ts](../../src/learning/generators.ts)의 결과를 가리킨다. 그림 버튼은 학습 패널의 입력 적용과 같은 길로 입력을 넣고 단계만 옮긴다.
+
+## 주제별 문제
+
+문제가 늘어도 첫 화면이 커지지 않도록 주제마다 따로 불러온다. 번호의 앞부분으로 주제를 찾으므로 풀이 파일을 열면 필요한 주제만 불러와 채점과 연결한다. [spec.ts](../../src/learning/topicProblems/spec.ts)는 입력의 모양을 한 번 적으면 지문, 두 언어의 읽는 코드, 검사와 작은 입력을 만든다.
+
+## 80단계 · 효율 분석의 틀
+
+[Efficiency](../../src/learning/efficiency/types.ts)는 크기, 세는 것, 방법과 이론의 모양을 담은 자료다. `count`는 화면에 쓸 횟수를 바로 계산하고, `program`은 주제마다 다른 본문에 크기를 바꾸며 되풀이하는 부분을 붙여 두 언어의 프로그램을 만든다. 섞인 입력은 세 언어에서 같은 수를 만드는 작은 난수로 섞어 횟수가 하나도 어긋나지 않는다.
+
+[analysis](../../src/learning/efficiency/analysis.ts)는 늘어난 배수, 예측의 보기, 눈금과 조사를 만든다. 화면과 자료는 열었을 때 한 묶음으로 받는다.
+
+## 81단계 · 모의시험의 흐름
+
+[records](../../src/learning/exam/records.ts)의 함수가 시험을 시작, 멈춤, 이어 풀기, 제출, 문제별 채점의 순서로 바꾼다. 끝나는 시각을 저장하므로 화면의 시계는 지금 시각과의 차이만 계산한다. 앱을 다시 열면 [useExam](../../src/components/useExam.ts)이 끝난 시각이 지났는지 먼저 확인한다.
+
+채점은 문법 문제와 같은 실행 통로를 써서 편집기의 입력과 결과를 건드리지 않는다. 문제 하나를 채점할 때마다 저장하므로 중간에 닫아도 남은 문제부터 이어진다. 시간 초과나 컴파일 오류가 나면 그 문제의 남은 테스트는 실행하지 않는다.

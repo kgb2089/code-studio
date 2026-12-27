@@ -302,8 +302,9 @@ export async function importLooseFiles(
 ): Promise<FileNode[]> {
   const now = Date.now();
   const imported: FileNode[] = [];
-  for (let i = 0; i < fileList.length; i++) {
-    const f = fileList[i];
+  // 입력란을 비우면 고른 목록도 함께 비워진다. 첫 파일을 읽기 전에 옮겨 둔다.
+  const chosen = Array.from(fileList);
+  for (const [i, f] of chosen.entries()) {
     if (!isSupportedFilename(f.name)) continue;
     const content = await f.text();
     imported.push({

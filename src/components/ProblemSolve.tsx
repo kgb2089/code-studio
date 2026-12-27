@@ -13,6 +13,7 @@ export interface ProblemSolver {
   /** 풀이 파일을 열었으면 true. 열지 못한 이유는 앱의 알림으로 안내한다. */
   open(problem: CodingProblem, language: Language): Promise<boolean>;
   hints: HintState;
+  exam?: { show(): void; locked(id: string): boolean };
 }
 
 const languages: Language[] = ['python', 'c'];

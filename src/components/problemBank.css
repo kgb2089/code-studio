@@ -14,6 +14,9 @@
 .bank-level { padding: 2px 7px; border-radius: 6px; font-weight: 700; background: #d1fae5; color: #065f46; }
 .bank-level[data-level="기초"] { background: #dbeafe; color: #1e40af; }
 .bank-level[data-level="중급"] { background: #ede9fe; color: #5b21b6; }
+.bank-sets { display: grid; flex: none; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 var(--study-gap) 10px; }
+.bank-sets button { font-weight: 600; border: 1px solid var(--border-strong); background: var(--bg-root); }
+.study-board .bank-sets [aria-pressed=true] { color: white; background: var(--learning-action); }
 .problem-bank button:disabled { opacity: .4; }
 .problem-bank .bank-title { font-size: 19px; }
 .bank-sample pre {

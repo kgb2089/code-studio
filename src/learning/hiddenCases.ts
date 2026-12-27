@@ -3,7 +3,7 @@ import type { CodingProblem } from './problemBank';
 
 type Text = string | (() => string);
 /** 채점한 뒤 보여 주는 조건, 입력, 기대 출력. 큰 입력은 채점할 때만 만든다. */
-type Row = readonly [label: string, input: Text, output: Text];
+export type Row = readonly [label: string, input: Text, output: Text];
 
 const repeat = (n: number, value: (i: number) => string | number, gap = ' ') =>
   Array.from({ length: n }, (_, i) => value(i)).join(gap);
@@ -198,7 +198,7 @@ export interface HiddenTest {
   make(): TestCase;
 }
 
-export const hiddenTests = (problem: CodingProblem): HiddenTest[] => rows[problem.id].map(([label, input, output], i) => {
+export const hiddenTests = (problem: CodingProblem): HiddenTest[] => (problem.pack?.hidden ?? rows[problem.id]).map(([label, input, output], i) => {
   const id = `${problem.id}-숨김-${i + 1}`;
   return { id, label, make: () => ({ id, name: `숨겨진 테스트 ${i + 1}`, input: text(input), expectedOutput: text(output) }) };
 });

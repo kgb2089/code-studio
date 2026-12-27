@@ -39,6 +39,7 @@ html.light .learning-panel {
 .learning-body pre { overflow-wrap: normal; }
 .learning-body pre.whitespace-pre-wrap { overflow-wrap: anywhere; }
 .learning-complexity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.learning-guide-tabs { display: grid; gap: 4px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .learning-samples { grid-template-columns: minmax(0, 1fr); }
 .learning-panel .learning-memo { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .learning-input { display: grid; gap: 6px; grid-template-columns: 1fr 44px; }
@@ -95,6 +96,7 @@ html.light .learning-player input[type=range] { accent-color: var(--learning-act
 @container learning (min-width: 440px) {
   .learning-header .learning-badge { display: inline; }
   .learning-complexity { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .learning-guide-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 @container learning (min-width: 580px) {
   .learning-player {

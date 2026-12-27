@@ -61,6 +61,10 @@ export interface ExecutionResult {
   truncatedOutput?: boolean;
   /** 채점에 쓰는 표준 출력 자체가 잘렸는지 구분한다. */
   stdoutTruncated?: boolean;
+  /** C17에서 함께 컴파일한 다른 소스 파일 */
+  linked?: string[];
+  /** main이 없는 파일을 실행해 이 파일의 main에서 시작했다. */
+  startedIn?: string;
   inputs?: InputEntry[];
   /** 입력을 읽는 코드에 표준 입력 탭의 값을 썼다. 실행 중에 물어볼 수도 있었을 때만 남긴다. */
   usedStdin?: boolean;
@@ -128,6 +132,8 @@ export interface WorkspaceSession {
   notebook?: import('../learning/review').Notebook;
   /** 문법 문제를 처음 풀거나 설명을 읽었다고 표시할 때부터 생긴다. */
   grammar?: import('../learning/grammar/records').GrammarBook;
+  /** 모의시험을 처음 시작할 때부터 생긴다. */
+  exams?: import('../learning/exam/records').ExamBook;
   learningProgress?: import('../learning/progress').LearningProgress;
   activeProjectId: string;
   activeFileId: string | null;

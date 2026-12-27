@@ -1,4 +1,5 @@
 import type { CodingProblem } from './problemBank';
+import { parseInput, randomInput } from './topicProblems/spec';
 
 // 비교할 입력이 지문을 어기면 두 풀이의 결과가 달라도 뜻이 없다. 실행하기 전에 형식과 범위를 확인한다.
 const all = (values: number[], low: number, high: number) => values.every(v => Number.isInteger(v) && v >= low && v <= high);
@@ -46,7 +47,7 @@ function valid(id: string, input: string): boolean {
 /** 줄 끝과 앞뒤의 빈칸을 정리한 입력. 지문의 형식이나 범위를 벗어나면 undefined다. */
 export function readInput(problem: CodingProblem, value: string): string | undefined {
   const input = value.replace(/\r\n?/g, '\n').split('\n').map(line => line.trim().replace(/[ \t]+/g, ' ')).join('\n').trim();
-  return valid(problem.id, input) ? input : undefined;
+  return (problem.pack ? parseInput(problem.pack.spec, input) : valid(problem.id, input)) ? input : undefined;
 }
 
 // 같은 번호는 언제나 같은 입력을 만든다. 번호가 커지면 조금씩 길어져 짧은 입력을 먼저 시도한다.
@@ -66,6 +67,7 @@ export function smallInput(problem: CodingProblem, seed: number): string {
   const chance = (p: number) => random() < p;
   const many = <T,>(count: number, value: (i: number) => T) => Array.from({ length: count }, (_, i) => value(i));
   const size = Math.min(8, 2 + Math.floor(((seed - 1) % 30) / 4));
+  if (problem.pack) return randomInput(problem.pack.spec, { int, chance, size });
   const n = int(1, size);
   const list = (values: number[], ...head: number[]) => [values.length, ...head].join(' ') + '\n' + values.join(' ');
   const table = (head: number[], rows: number[][]) => [head, ...rows].map(row => row.join(' ')).join('\n');

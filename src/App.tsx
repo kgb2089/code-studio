@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessoryBar } from './components/AccessoryBar';
 import { BottomPanel } from './components/BottomPanel';
 import { DialogModal, type DialogRequest } from './components/DialogModal';
@@ -17,15 +17,19 @@ import { StatusBar } from './components/StatusBar';
 import { TopBar } from './components/TopBar';
 import { TraceVisualizer } from './components/TraceVisualizer';
 import type { RecordQuery } from './components/recordSearch';
+import { ExamBar, ExamLoadFailed } from './components/ExamBar';
+import { useExam } from './components/useExam';
 import { ProblemBank } from './components/ProblemBank';
 import type { ProblemSolver } from './components/ProblemSolve';
 import type { HintState } from './components/ProblemHints';
 import { useGrading } from './grading/useGrading';
 import { useSampleGrading } from './grading/useSampleGrading';
 import { problemBank, type CodingProblem } from './learning/problemBank';
+import { loadedProblems } from './learning/topicProblems';
 import { useAnswerCompare } from './grading/useAnswerCompare';
 import { modelAnswer, modelAnswerName } from './learning/modelAnswers';
-import { findNamed, findSolution, languageLabel, otherLanguage, solutionName, starterCode } from './learning/problemSolve';
+import { joinFiles, splitFiles } from './learning/grammar/listing';
+import { findFolder, findNamed, findSolution, languageLabel, otherLanguage, solutionName, starterCode } from './learning/problemSolve';
 import type { BreakStop } from './engines/breakCondition';
 import { useExecution } from './engines/useExecution';
 import {
@@ -50,6 +54,7 @@ import {
   useVisualViewport,
 } from './utils/pwa';
 
+const ExamDialog = lazy(() => import('./components/ExamDialog').then(module => ({ default: module.ExamDialog }), () => ({ default: ExamLoadFailed })));
 const noStops: BreakStop[] = [];
 const noWatches: string[] = [];
 
@@ -75,11 +80,11 @@ export function App() {
   }, [clearToastTimer]);
 
   const {
-    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
+    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, exams, setExams, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
     recoverCopy, saveStatus, hydrated, restoring, restoreLock, editorKey, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject,
-    exportBackup, prepareImport, saveLearningFile, openSolution, handleSave, handleUpdateSettings, handleCloseTab,
+    exportBackup, prepareImport, saveLearningFile, openSolution, openFolder, handleSave, handleUpdateSettings, handleCloseTab,
     handleSelectLanguage, handleCreateNode, handleRenameNode, handleMoveNode, handleDeleteNode,
     handleRenameProject, handleDeleteProject, handleImportFiles, layout,
   } = useWorkspace(showToast);
@@ -276,6 +281,14 @@ export function App() {
         showToast('채점이 끝난 뒤 예제를 복사해 주세요.');
         return;
       }
+      const sources = splitFiles(code), folder = filename.replace(/\.c$/, '');
+      if (sources) {
+        if (!(await openFolder(folder, sources, 'main.c', true))) return;
+        clearTrace();
+        if (fullscreen === 'visualizer') setFullscreen('none');
+        showToast(`"${folder}" 폴더에 파일 ${sources.length}개를 복사했습니다. main.c에서 실행해 보세요!`);
+        return;
+      }
       if (!(await saveLearningFile(code, lang, filename))) return;
       clearTrace();
       if (sampleInput !== undefined) setStdin(sampleInput);
@@ -287,7 +300,7 @@ export function App() {
       if (fullscreen === 'visualizer') setFullscreen('none');
       showToast(`"${filename}"을(를) 편집기로 복사했습니다. 자유롭게 수정 후 실행해 보세요!`);
     },
-    [saveLearningFile, fullscreen, showToast, setStdin, loadPractice, setBottomCollapsed, getJobKind, clearTrace]
+    [saveLearningFile, openFolder, fullscreen, showToast, setStdin, loadPractice, setBottomCollapsed, getJobKind, clearTrace]
   );
 
   // 문제은행의 풀이는 새 파일로 시작한다. 표준 입력과 내 테스트 케이스는 바꾸지 않는다.
@@ -322,13 +335,15 @@ export function App() {
       showToast('실행이나 채점이 끝난 뒤 파일을 열어 주세요.');
       return false;
     }
-    const opened = await openSolution(name, lang, code);
+    const sources = splitFiles(code), folder = name.replace(/\.c$/, '');
+    // 직접 작성할 파일을 먼저 연다.
+    const opened = sources ? await openFolder(folder, sources, (sources.find(file => file.code.includes('여기에')) ?? sources[0]).name, false) : await openSolution(name, lang, code);
     if (!opened) return false;
     clearTrace();
     setFullscreen('none');
-    showToast(`${name}을(를) ${opened === 'created' ? '새로 만들었습니다.' : '이어서 엽니다.'}`);
+    showToast(`${sources ? folder + ' 폴더' : name}을(를) ${opened === 'created' ? '새로 만들었습니다.' : '이어서 엽니다.'}`);
     return true;
-  }, [getJobKind, openSolution, clearTrace, showToast]);
+  }, [getJobKind, openSolution, openFolder, clearTrace, showToast]);
 
   const hints = useMemo<HintState>(() => ({
     level: id => hintLevels[id] ?? 0,
@@ -336,9 +351,26 @@ export function App() {
     openAnswer: (problem, lang) => openProblemFile(problem, lang, true),
   }), [hintLevels, openProblemFile]);
 
+  const openExamFile = useCallback(async (problem: CodingProblem, name: string, lang: Language) => {
+    if (getJobKind()) {
+      showToast('실행이나 채점이 끝난 뒤 문제를 열어 주세요.');
+      return false;
+    }
+    if (!(await openSolution(name, lang, starterCode(problem, lang)))) return false;
+    clearTrace();
+    setFullscreen('none');
+    setBottomCollapsed(false);
+    setBottomTab('tests');
+    return true;
+  }, [getJobKind, openSolution, clearTrace, setBottomCollapsed, showToast]);
+  const exam = useExam({ book: exams, setBook: setExams, ready: hydrated && !restoring, files, activeProjectId, run: runSnippets,
+    stopRun: () => { if (getJobKind()) handleStop(); }, openFile: openExamFile, showToast });
+
+  const { show: showExam, locked: examLocked } = exam;
   const solver = useMemo<ProblemSolver>(() => ({
     language, find: (id, lang) => findSolution(files, activeProjectId, id, lang), open: handleOpenSolution, hints,
-  }), [language, files, activeProjectId, handleOpenSolution, hints]);
+    exam: { show: () => showExam(), locked: examLocked },
+  }), [language, files, activeProjectId, handleOpenSolution, hints, showExam, examLocked]);
 
   // 직접 적은 표준 입력은 확인한 뒤에만 바꾼다. 예시끼리는 바로 바꾼다.
   const handleUseSampleInput = (input: string, typed = false) => {
@@ -349,7 +381,7 @@ export function App() {
       showToast(typed ? '입력한 값을 표준 입력에 넣었습니다. 다음 실행부터 묻지 않고 이 값을 씁니다.'
         : '예시를 표준 입력에 넣었습니다. 실행이나 실행 추적으로 확인하세요.');
     };
-    if (!stdin.trim() || problemBank.some(p => p.samples.some(s => s.input === stdin))) apply();
+    if (!stdin.trim() || [...problemBank, ...loadedProblems()].some(p => p.samples.some(s => s.input === stdin))) apply();
     else if (stdin !== input) setDialog({
       kind: 'confirm', title: '표준 입력을 바꿀까요?', confirmLabel: '바꾸기',
       message: '직접 적은 표준 입력이 있습니다. 바꾸면 지금 내용은 사라집니다.', onConfirm: apply,
@@ -537,6 +569,8 @@ export function App() {
         }
         onOpenSettings={() => setSettingsOpen(true)}
       />
+
+      {!viewport.keyboardOpen && <ExamBar exam={exam} />}
 
       {/* 메인 IDE 워크스페이스 (가로 화면은 좌우 분할, 좁은 세로 화면은 상하 분할 + 드래그 크기 조절) */}
       <div
@@ -731,7 +765,8 @@ export function App() {
                       grading: samples,
                       onGrade: () => void gradeWith(samples.grade),
                       onGradeAll: () => void gradeWith(samples.gradeAll),
-                      onShowProblem: () => setShownProblem(samples.solution!.problem),
+                      exam: examLocked(samples.solution.problem.id),
+                      onShowProblem: () => examLocked(samples.solution!.problem.id) ? showExam(samples.solution!.problem.id) : setShownProblem(samples.solution!.problem),
                       onOtherLanguage: () => void handleOpenSolution(samples.solution!.problem, otherLanguage(samples.solution!.language)),
                       onUseInput: input => handleUseSampleInput(input),
                       hints, comparison, stdin,
@@ -848,6 +883,11 @@ export function App() {
                     busy: jobKind !== null, run: runSnippets, stop: jobKind === 'practice' ? handleStop : undefined,
                     copy: (code, lang, filename) => void handleCopyLearningToEditor(code, lang, filename),
                     openFile: openGrammarFile, findFile: name => findNamed(files, activeProjectId, name),
+                    findFolder: name => {
+                      const folder = findFolder(files, activeProjectId, name);
+                      const inside = folder && files.filter(f => f.parentId === folder.id && f.type === 'file' && /^[\w.-]+\.[ch]$/.test(f.name));
+                      return inside?.length ? joinFiles(inside.map(f => ({ name: f.name, code: f.content }))) : undefined;
+                    },
                   }}
                   isFullscreen={fullscreen === 'visualizer'}
                   onToggleFullscreen={() => setFullscreen((f) => (f === 'visualizer' ? 'none' : 'visualizer'))}
@@ -950,6 +990,11 @@ export function App() {
       {shownProblem && <div className="learning-panel">
         <ProblemBank initial={shownProblem} solver={solver} close={() => setShownProblem(undefined)} />
       </div>}
+
+      {exam.view && <div className="learning-panel"><Suspense fallback={null}>
+        <ExamDialog exam={exam} language={language} written={id => files.some(f => f.type === 'file' && f.name.startsWith(id))}
+          stop={exam.grading && jobKind === 'practice' ? handleStop : undefined} review={problem => { exam.close(); setShownProblem(problem); }} />
+      </Suspense></div>}
 
       {/* 커스텀 앱 내 다이얼로그 모달 (prompt/confirm/폴더 선택 대체) */}
       <DialogModal dialog={dialog} onClose={() => setDialog(null)} />

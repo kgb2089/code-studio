@@ -1,3 +1,4 @@
+import { snippetFiles } from '../learning/grammar/listing';
 import type { BreakStop } from './breakCondition';
 import type { LiveRun } from '../components/LiveInput';
 import type { VersusRun } from '../components/VersusPanel';
@@ -216,7 +217,7 @@ export function useExecution({
     practiceJob(lang, '', async (runtime, params) => {
       const results: ExecutionResult[] = [];
       for (const [index, { code, stdin }] of snippets.entries()) {
-        const result = await runtime.runCode({ ...params, code, files: { [params.filename]: code }, stdin });
+        const result = await runtime.runCode({ ...params, ...snippetFiles(code, params.filename), stdin });
         if (result.terminatedReason === 'user') break;
         results.push(result);
         if (until?.(result, index)) break;
@@ -256,7 +257,9 @@ export function useExecution({
       const canAsk = kind !== 'tests' && canWaitForInput();
       const asks = canAsk && (!stdin || askInput);
       if (asks) params.stdin = '';
-      const usedStdin = canAsk && !asks && /\b(?:input|scanf|fscanf|getchar|getc|fgetc|fgets|fread|getline)\s*\(|\bstdin\b/.test(activeFile.content);
+      const reads = (code: string) => /\b(?:input|scanf|fscanf|getchar|getc|fgetc|fgets|fread|getline)\s*\(|\bstdin\b/.test(code);
+      const inputNote = ({ linked }: { linked?: string[] }) => canAsk && !asks
+        && [activeFile.content, ...(linked ?? []).map(name => project.contents[name] ?? '')].some(reads) ? { usedStdin: true } : {};
       const withInputs = <T extends { stdout: string; terminatedReason?: ExecutionResult['terminatedReason'] }>(result: T, session: ReturnType<typeof listen>) =>
         !session.inputs.length ? {} : { inputs: session.inputs, ...(result.terminatedReason === 'timeout' ? { stdout: session.stdout } : {}) };
 
@@ -284,7 +287,8 @@ export function useExecution({
           diagnostics: (res.diagnostics ?? []).map(project.locate), exitCode: res.exitCode ?? null,
           executionTimeMs: res.executionTimeMs, truncatedOutput: res.truncatedOutput,
           terminatedReason: res.terminatedReason, stdoutTruncated: res.stdoutTruncated,
-          ...withInputs(res, session), ...(usedStdin ? { usedStdin } : {}),
+          ...withInputs(res, session), ...inputNote(res),
+          ...(res.linked ? { linked: res.linked, startedIn: res.startedIn } : {}),
         });
         if (!res.ok) {
           setBottomCollapsed(false);
@@ -299,7 +303,7 @@ export function useExecution({
         const session = listen(job);
         const res = await runtime.runCode({ ...params, ...(asks ? { onInput: session.onInput } : {}) });
         if (currentJob.current !== job) return;
-        setExecResult({ ...res, ...withInputs(res, session), ...(usedStdin ? { usedStdin } : {}), diagnostics: res.diagnostics.map(project.locate) });
+        setExecResult({ ...res, ...withInputs(res, session), ...inputNote(res), diagnostics: res.diagnostics.map(project.locate) });
         if (!res.ok && res.diagnostics.length && res.terminatedReason === 'compile_error') {
           setBottomTab('problems');
         }

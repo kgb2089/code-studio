@@ -1,0 +1,10 @@
+/* 네 가지 색은 어두운 배경과 밝은 배경에서 이웃한 색끼리 구분되는지 따로 확인해 골랐다. */
+.efficiency { --line-1: #338ced; --line-2: #e76624; --line-3: #00a888; --line-4: #d28e05; }
+html.light .efficiency { --line-1: #257de0; --line-2: #f47230; --line-3: #00b894; --line-4: #f2a600; }
+.efficiency-chart { display: block; width: 100%; touch-action: pan-y; }
+.efficiency-chart text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.efficiency-key { flex: none; width: 18px; height: 10px; }
+.efficiency-cases { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.efficiency-case { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; word-break: keep-all; }
+.efficiency-case b { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.efficiency table { font-variant-numeric: tabular-nums; }

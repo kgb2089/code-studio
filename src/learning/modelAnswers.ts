@@ -3,9 +3,9 @@ import type { CodingProblem } from './problemBank';
 import { solveHere, starterCode } from './problemSolve';
 
 /** top은 import나 전역 배열처럼 입력을 읽기 전에 둘 코드, body는 시작 코드의 풀이 자리에 들어갈 코드다. */
-interface Part { top?: string; body: string }
+export interface AnswerPart { top?: string; body: string }
 
-const answers: Record<string, Record<Language, Part>> = {
+const answers: Record<string, Record<Language, AnswerPart>> = {
   'CS-101': {
     python: { body: `answer = 0
 for day, temp in enumerate(temps, 1):
@@ -600,7 +600,7 @@ printf("%d\\n", grid[r - 1][c - 1]);` },
 
 /** 시작 코드와 같은 방법으로 입력을 읽는 완성된 프로그램 */
 export function modelAnswer(problem: CodingProblem, lang: Language): string {
-  const { top, body } = answers[problem.id][lang];
+  const { top, body } = (problem.pack?.answers ?? answers[problem.id])[lang];
   const lines = starterCode(problem, lang).split('\n');
   const at = lines.findIndex(line => line.includes(solveHere));
   const indent = lang === 'c' ? '    ' : '';

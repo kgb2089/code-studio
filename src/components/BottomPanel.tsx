@@ -318,6 +318,12 @@ export function BottomPanel({
 
               {result && (
                 <>
+                  {!!result.linked?.length && (
+                    <p className="font-sans text-xs text-[var(--text-secondary)] break-words">
+                      {result.startedIn && <>이 파일에는 main 함수가 없어 {result.startedIn}의 main에서 시작했습니다. </>}
+                      함께 컴파일한 파일 · {result.linked.join(', ')}
+                    </p>
+                  )}
                   {result.usedStdin && !askInput && !!stdin && onAskInput && (
                     <p className="flex flex-wrap items-center gap-x-2 font-sans text-xs text-[var(--text-secondary)]">
                       표준 입력에 적어 둔 값을 사용했습니다.

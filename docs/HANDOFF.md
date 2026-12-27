@@ -1,14 +1,14 @@
 # Code Studio 인수인계
 
-2026-12-26 한국 시간 기준 · 소스 v1.0.0 · 3차 개발 63단계 완료 · 60단계까지 배포 완료 · 61~63단계는 배포 전
+2026-12-27 한국 시간 기준 · 소스 v1.0.0 · 4차 개발 81단계 완료 · 63단계까지 배포 완료 · 64~81단계는 배포 전
 
-> **이 ZIP이 63단계 기준본이다.** 직전 전달본 CodeStudio-Stage62.zip을 기준으로 작업했다. 공개 main은 60단계 커밋 [4242573](https://github.com/kgb2089/code-studio/commit/42425731a6a76d1d7fa20bb27b3be6976a4bb0f6)이다. 61~63단계 변경은 공개 저장소에 없으므로 GitHub의 파일로 덮어쓰지 않는다. 실제 iPad 검증은 보류 중이다.
+> **이 ZIP이 81단계 기준본이다.** 직전 전달본 CodeStudio-Stage80.zip을 기준으로 작업했다. 공개 main은 63단계 커밋 [d1c6305](https://github.com/kgb2089/code-studio/commit/d1c6305542c9ad26f8d630f4cbb59692442b7f62)이다. 64~81단계 변경은 공개 저장소에 없으므로 GitHub의 파일로 덮어쓰지 않는다. 실제 iPad 검증은 보류 중이다.
 
 [전체 문서 24개](../README.md) · [공통 작업 지침](../AGENTS.md) · [Claude Code 지침](../CLAUDE.md) · [할 일](../TODO.md) · [검증 기록](developer/TESTING.md)
 
 ## 1. 새 대화에서 바로 사용할 요청문
 
-> Code Studio 1차 개발 1~37단계와 2차 개발 38~58단계, 3차 개발 59~63단계를 완료했어. 60단계까지 커밋 4242573으로 GitHub 반영과 배포를 마쳤고 61~63단계는 배포 전이야. CodeStudio-Stage63.zip을 최신 개발본으로 사용하고 README.md, AGENTS.md, CLAUDE.md, docs/HANDOFF.md, docs/DEVELOPMENT_LOG.md, TODO.md, ROADMAP.md를 먼저 읽어 줘. 3차 개발은 79단계까지, 4차 개발은 80~88단계 계획이야. 64단계 C17 변수와 자료형, printf와 scanf, 연산자와 형 변환 개발을 진행해 줘. 편집 중인 파일과 풀이 파일, 표준 입력과 내 테스트 케이스, 학습 데이터, 진도, 대시보드, 오답 노트, 복습 추천, 목표와 일별 기록, 문제은행 24문제와 숨겨진 테스트, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 심화 실습, 실행 중 입력, 문법 학습 기록, 백업 v1·v2 호환성을 유지해 줘. 기존 94개 파일 3,827건을 유지하고 새 테스트를 추가해 전체 자동 테스트와 빌드를 검증해 줘. 개발 기록과 인수인계, 로드맵을 갱신하고 전체 소스 ZIP을 제공해 줘. GitHub 추가 배포는 별도로 요청할 때 진행해 줘.
+> Code Studio 1차 개발 1~37단계와 2차 개발 38~58단계, 3차 개발 59~79단계, 4차 개발 80~81단계를 완료했어. 63단계까지 커밋 d1c6305로 GitHub 반영과 배포를 마쳤고 64~81단계는 배포 전이야. CodeStudio-Stage81.zip을 최신 개발본으로 사용하고 README.md, AGENTS.md, CLAUDE.md, docs/HANDOFF.md, docs/DEVELOPMENT_LOG.md, TODO.md, ROADMAP.md를 먼저 읽어 줘. 3차 개발은 79단계까지, 4차 개발은 80~88단계 계획이야. 82단계 나만의 문제 만들기 개발을 진행해 줘. 편집 중인 파일과 풀이 파일, 표준 입력과 내 테스트 케이스, 학습 데이터, 진도, 대시보드, 오답 노트, 복습 추천, 목표와 일별 기록, 문제은행 24문제와 숨겨진 테스트, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 심화 실습, 실행 중 입력, 문법 학습 기록, 백업 v1·v2 호환성을 유지해 줘. 기존 110개 파일 5,379건을 유지하고 새 테스트를 추가해 전체 자동 테스트와 빌드를 검증해 줘. 개발 기록과 인수인계, 로드맵을 갱신하고 전체 소스 ZIP을 제공해 줘. GitHub 추가 배포는 별도로 요청할 때 진행해 줘.
 
 새 대화에는 이 문서와 최신 소스 ZIP을 함께 첨부한다. 아래 공개 저장소에는 미배포 변경이 없을 수 있다. ZIP의 경우 압축을 풀어 package.json이 있는 폴더에서 작업한다. GitHub 다운로드 ZIP에는 보통 Git 이력이 없으므로 변경 이력이 필요하면 저장소를 복제한다.
 
@@ -39,7 +39,7 @@
 | 백업 | src/storage/backup.ts, backupState.ts, src/components/RestoreDialog.tsx | 단일 프로젝트 가져오기와 작업 공간 전체 교체가 다르다. 전체 ZIP의 핵심 파일은 code-studio-workspace.json이다. |
 | 오프라인과 업데이트 | src/utils/pwa.ts, public/sw.js, src/engines/engineManager.ts | 앱 화면과 언어별 엔진 캐시를 분리한다. 최신 버전 새로고침은 새 워커가 있으면 활성화를 기다린 뒤 다시 연다. |
 
-기존 설계 문서는 [시스템 설계](developer/ARCHITECTURE.md)와 [설계 결정](developer/DECISIONS.md)으로 옮겼다. README의 저장 설명은 이중 저장 구현에 맞춰 갱신했다. 여러 .c 파일의 자동 링크, 외부 Python 패키지 관리는 향후 검토 대상이다.
+기존 설계 문서는 [시스템 설계](developer/ARCHITECTURE.md)와 [설계 결정](developer/DECISIONS.md)으로 옮겼다. README의 저장 설명은 이중 저장 구현에 맞춰 갱신했다. 외부 Python 패키지 관리는 향후 검토 대상이다. 여러 .c 파일의 연결은 67단계에서 만들었다.
 
 ## 3. 실제 개발 이력
 
@@ -58,7 +58,7 @@
 
 ## 4. 검증 기준과 한계
 
-63단계 검증 환경은 Linux, Node.js 22.24.0, npm 10.9.9다. 배포 환경도 Node.js 22다. 새 환경에서는 잠금 파일을 유지하고 다음 순서로 재검증한다.
+81단계 검증 환경은 Linux, Node.js 22.24.0, npm 10.9.9다. 배포 환경도 Node.js 22다. 새 환경에서는 잠금 파일을 유지하고 다음 순서로 재검증한다.
 
 ```sh
 npm ci
@@ -70,14 +70,14 @@ npm run preview
 
 Node.js 24와 26에서는 내장 저장소와 jsdom 충돌을 피하기 위해 테스트 명령 앞에 `NODE_OPTIONS=--no-experimental-webstorage`를 붙인다. 빌드가 엔진 복사와 오프라인 목록 생성을 포함한다. `npm run preview`는 브라우저 확인용이다. [자동 테스트와 재현 절차](developer/TESTING.md)에서 각 단계의 기록을 확인할 수 있다.
 
-| 구분 | 63단계 완료 시점의 근거와 남은 범위 |
+| 구분 | 81단계 완료 시점의 근거와 남은 범위 |
 |---|---|
-| 자동 검증 | 94개 파일 3,827건 통과. TypeScript와 Vite 빌드, 모의 오프라인 응답 31개와 두 언어의 실행·추적 확인 |
+| 자동 검증 | 110개 파일 5,379건 통과. TypeScript와 Vite 빌드, 모의 오프라인 응답 31개와 두 언어의 실행·추적 확인 |
 | 사용한 환경 | Linux 개발 환경, jsdom과 모의 IndexedDB, CodeMirror와 실제 Pyodide·Clang/WASM. 워커 메시지와 다운로드를 모의함 |
 | 미해결·한계 | 다중 창의 같은 파일 편집, 복잡한 C 구문 추적, 기기별 경로·저장 용량 한계. [알려진 문제](developer/KNOWN_ISSUES.md) 참고 |
 | 추가 검증 | 로컬 Chromium의 1024px, 390px, 320px 창에서 풀이 시작, 예시와 숨겨진 테스트 채점, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 43단계 빌드에서 업데이트한 뒤 데이터 유지와 오프라인 채점 확인. 확대, 실기기 입력과 실제 ZIP 다운로드는 추가 확인 필요 |
-| 보류 | iPad Safari·홈 화면 앱의 장시간 사용, 비행기 모드, 업데이트와 저장 유지 검증. 61단계 이후의 GitHub 반영과 배포는 별도 요청 시 진행 |
-| 다음 개발 | 64단계 C17 변수와 자료형, printf와 scanf, 연산자와 형 변환. 세 주제의 설명과 30문제를 만든다. 변수와 자료형의 4문제는 59단계에서 만들었다. C17은 초기화하지 않은 값처럼 결과가 정해지지 않는 코드를 출력 맞히기에 쓰지 않는다. |
+| 보류 | iPad Safari·홈 화면 앱의 장시간 사용, 비행기 모드, 업데이트와 저장 유지 검증. 64단계 이후의 GitHub 반영과 배포는 별도 요청 시 진행 |
+| 다음 개발 | 82단계 나만의 문제 만들기. 지문, 예시와 숨겨진 테스트를 적어 문제를 만들고 파일로 주고받는다. 저장 형식, 받은 파일을 검사하는 방법과 전체 백업에 포함하는 방법을 먼저 정한다. |
 
 ## 5. 3단계 완료 · S1과 S2
 
@@ -107,7 +107,7 @@ Node.js 24와 26에서는 내장 저장소와 jsdom 충돌을 피하기 위해 �
 - 엔진 준비와 실행 제한을 나눴다. 선택한 언어의 캐시가 준비됐으면 한 개만 미리 초기화한다. 전체 전송량이나 기기별 초기화 속도가 개선됐다고 단정하지 않는다.
 - [오프라인 설계](developer/PWA.md)에 따라 이전 엔진을 검증해 옮기고 앱 필수 파일을 함께 설치한다. 실기기 검사는 보류했다.
 
-## 6. 6~63단계 완료와 다음 후보
+## 6. 6~81단계 완료와 다음 후보
 
 | 항목 | 변경 전 | 현재 확인 기준 |
 |---|---|---|
@@ -435,7 +435,131 @@ Python에서 `print([7][1])`, C17에서 `int main(void){ return missing; }`을 �
 - 오류 글은 Python 판마다 조금씩 다르다. 0으로 나누기처럼 글이 바뀐 적이 있는 오류는 이름만 적는다. 지금 엔진은 Pyodide 314다.
 - 61~63단계는 저장 형식과 화면을 바꾸지 않았다. 내용 파일, 주제 목록과 검사만 더했다.
 - C17은 59단계의 [C 변수와 자료형](../src/learning/grammar/c/variables.ts)을 본으로 삼는다. 컴파일 경고가 나는 예제는 내용 검사가 거부한다.
-- [다음 작업](../TODO.md)은 64단계 C17 변수와 자료형, printf와 scanf, 연산자와 형 변환이다.
+
+### 64단계 · E128~E130 · C17 변수와 자료형, printf와 scanf, 연산자와 형 변환
+
+- [printf와 scanf](../src/learning/grammar/c/inputOutput.ts)와 [연산자와 형 변환](../src/learning/grammar/c/operators.ts)을 열었다.
+- C 코드는 [program](../src/learning/grammar/c/program.ts)으로 적는다. main 안의 코드만 쓰면 전체 코드가 된다. 앞에 함수가 없으면 첫 줄은 전체의 4번째 줄이므로 `lines`를 정할 때 주의한다.
+- 앱의 실행 환경에서는 `long`과 포인터가 4바이트다. 크기에 따라 답이 달라지는 문제를 만들지 않고 큰 수에는 `long long`을 쓴다.
+- `&`를 빠뜨린 scanf, 초기화하지 않은 값, 범위 밖 접근, int 넘침은 앱에서 그럴듯한 값이 나와도 표준에서 정해진 결과가 아니다. 문제의 출력으로 쓰지 않는다.
+- `13 <= age <= 19`는 이 컴파일러에서 오류다. 다른 컴파일러에서는 경고일 수 있다.
+
+### 65단계 · E131~E133 · C17 조건문, 반복문, 함수
+
+- [조건문](../src/learning/grammar/c/conditions.ts), [반복문](../src/learning/grammar/c/loops.ts), [함수](../src/learning/grammar/c/functions.ts)를 열었다.
+- 경고가 나는 틀린 코드(조건 안의 =, if 뒤의 세미콜론)는 틀린 곳 찾기에 쓴다. 실행 결과가 표준에서 정해져 있는 것만 골랐다.
+- 같은 변수를 쓰는 겹친 반복은 안쪽과 바깥쪽 가운데 어느 줄을 고쳐도 되므로 두 줄을 모두 인정한다.
+- C의 문자열은 66단계에서 배우므로 이 단계의 문제에는 `%s`와 글자 배열을 쓰지 않았다.
+
+### 66단계 · E134~E136 · C17 배열, 문자열, 포인터
+
+- [배열](../src/learning/grammar/c/arrays.ts), [문자열](../src/learning/grammar/c/strings.ts), [포인터](../src/learning/grammar/c/pointers.ts)를 열었다. C17의 남은 주제는 구조체, 동적 메모리, 헤더와 파일 나누기다.
+- 주소 자체를 출력하는 문제는 만들지 않았다. 실행할 때마다 달라질 수 있다.
+- 빈칸의 `variants`는 우연히 맞는 답을 가려낼 값으로 정한다. 숫자 세기에서 1223과 21만 넣으면 `n % 5`도 통과해 678을 더했다. 길이 세기는 홀수 길이를 넣어야 두 칸씩 건너뛰는 답을 가려낸다.
+- 없는 칸이나 정하지 않은 포인터를 쓰는 오답은 결과가 정해지지 않으므로 검사 표에 넣지 않는다.
+- 67단계는 문제가 아니라 기능이다. 68단계의 헤더와 파일 나누기를 실습하려면 먼저 필요하다.
+
+### 67단계 · E137~E139 · 여러 C 소스 파일 컴파일과 연결
+
+- [cSources.ts](../src/engines/cSources.ts)가 파일을 고르고 링크 오류의 자리를 찾는다. [c.worker.ts](../src/workers/c.worker.ts)는 먼저 연 파일만 컴파일한다. 링커가 찾지 못한 이름이 있을 때만 그 이름을 정의한 파일을 더해 다시 컴파일한다. 지금까지 되던 프로그램은 한 번만 컴파일하고 결과도 같다.
+- main이 있는 다른 .c는 절대 섞지 않는다. 한 프로젝트에 풀이 파일이 여러 개 있어도 서로 영향을 주지 않는다.
+- 같은 이름의 함수가 여러 파일에 있으면 이미 고른 파일과 같은 폴더의 것을 쓴다. 그래도 하나로 정할 수 없으면 고르지 않고 자리를 알려 준다.
+- 추적은 연 파일만 기록한다. 다른 파일 안은 실행하지만 단계로 남지 않으며 화면에 그렇게 알려 준다.
+- YoWASP의 가상 파일 시스템은 경로의 `..`를 무시한다. 위 폴더의 파일을 포함하는 줄만 컴파일 직전에 맨 위에서 시작하는 경로로 바꾸고 진단의 경로는 되돌린다. 사용자 파일은 바꾸지 않는다.
+
+### 68단계 · E140~E143 · C17 구조체, 동적 메모리, 헤더와 파일 나누기
+
+- [구조체](../src/learning/grammar/c/structs.ts), [동적 메모리](../src/learning/grammar/c/memory.ts), [헤더와 파일 나누기](../src/learning/grammar/c/headers.ts)를 열어 문법 24개 주제 240문제를 마쳤다.
+- 여러 파일로 된 코드는 `// ── main.c ──` 줄로 파일을 나눈 글 하나로 적는다. [listing.ts](../src/learning/grammar/listing.ts)가 나누고 잇는다. 한 파일 문제의 형식, 답 확인과 기록은 그대로다. 고칠 줄의 번호는 글 전체에서 센 값이고 화면에는 파일마다 새로 센 번호를 보인다.
+- 여러 파일로 푸는 문제는 맨 위에 문제 번호와 같은 폴더를 만든다. 채점할 때는 그 폴더의 .c와 .h를 모두 넘긴다. 이미 있는 폴더는 덮어쓰지 않는다.
+- 돌려준 자리를 읽거나 두 번 돌려주는 코드는 결과가 정해지지 않아 문제로 내지 않고 설명과 자주 하는 실수에서 다룬다.
+- 검사에 쓰는 [snippetRunner](../tests/fixtures/snippetRunner.ts)가 여러 파일을 함께 넘기도록 고쳤다. 기존 테스트 파일은 고치지 않았다.
+
+### 69단계 · E144~E146 · 개념 설명 보강 · 자료구조 13개 주제
+
+- 설명은 [guides](../src/learning/guides/index.ts)에 주제마다 파일 하나로 있고 주제를 열 때 불러온다. 화면은 [ConceptGuide.tsx](../src/components/ConceptGuide.tsx)다. `guideLoaders`에 없는 주제는 기존 개념만 보여 준다.
+- 따라가기의 `rows`는 단계 그림의 단계 번호, 하는 일, 그때의 상태다. [stepState.ts](../tests/fixtures/stepState.ts)가 그림의 자료를 같은 형식의 글로 바꾸고, 다르면 [concept-guides](../tests/concept-guides.test.ts)가 실패한다. 단계를 만드는 [generators.ts](../src/learning/generators.ts)를 고치면 함께 확인된다.
+- 확인 문제는 기록하지 않는다. 진도, 일별 기록과 오답 노트에 영향을 주지 않는다.
+- 기존의 요약, 개념과 복잡도, 단계 실습, 예제 코드, 연습 문제는 그대로 두었다.
+
+### 70단계 · E147~E149 · 개념 설명 보강 · 알고리즘 15개 주제
+
+- [guides](../src/learning/guides/index.ts)에 알고리즘 15개 주제를 더했다. 화면과 검사는 69단계의 것을 그대로 쓴다.
+- 정렬의 견준 횟수와 바꾼 횟수, 퀸을 놓은 횟수처럼 글에 적은 수는 [concept-guide-algorithms](../tests/concept-guide-algorithms.test.ts)가 단계 그림에서 세어 견준다.
+- DFS와 BFS의 설명은 작은 번호부터 간다. **그림**을 누르면 큰 번호부터 보던 설정을 작은 번호부터로 되돌린다.
+- 71단계부터는 문제은행에 문제를 더한다. [problemBank.ts](../src/learning/problemBank.ts), 숨겨진 테스트, 힌트, 예시 풀이의 관계를 먼저 확인한다.
+
+### 71단계 · E150~E152 · 배열, 문자열, 연결 리스트 문제
+
+- 주제별 문제는 [topicProblems](../src/learning/topicProblems/index.ts)에 주제마다 파일 하나로 있고 주제를 고르거나 풀이 파일을 열 때 불러온다. 번호는 `DS-0104`처럼 주제 두 자리와 문제 두 자리다. 정한 번호는 바꾸지 않는다.
+- [spec.ts](../src/learning/topicProblems/spec.ts)의 `InputSpec` 하나로 입력 설명, 시작 코드, 형식 확인과 작은 입력을 만든다. 지문의 범위와 실제 검사가 어긋나지 않는다.
+- 대표 문제 24개는 [problemBank.ts](../src/learning/problemBank.ts)에 그대로 있다. 주제별 문제는 `pack`에 숨겨진 테스트, 힌트와 예시 풀이를 함께 담고, 채점과 힌트는 같은 함수를 쓴다.
+- 새 문제를 더하면 [topic-problems](../tests/topic-problems.test.ts)가 저절로 검사한다. [느린 계산과 틀린 풀이](../tests/fixtures/topicProblems/reference.ts)를 문제마다 하나씩 적어야 한다.
+- 이 앱의 Python은 노드 객체가 수천 개 넘게 이어지면 정리하다 멈출 수 있다. 연결 리스트 문제는 1,000칸까지로 정했다.
+
+### 72단계 · E153~E155 · 이중 연결 리스트, 스택, 큐 문제
+
+- 이중 연결 리스트는 [doublyLinkedList.ts](../src/learning/topicProblems/doublyLinkedList.ts), 스택은 [stack.ts](../src/learning/topicProblems/stack.ts), 큐는 [queue.ts](../src/learning/topicProblems/queue.ts)에 있다. 번호는 DS-04, DS-05, DS-06으로 시작한다.
+- 칸이 많은 이중 연결 리스트 문제는 노드 객체 대신 왼쪽과 오른쪽 번호를 담은 배열로 푼다. 71단계에서 정한 노드 1,000칸 제한은 그대로다.
+- 출력은 언어마다 512 kB에서 잘린다. 줄이 길어지는 문제는 N을 20,000까지로 줄였다. 새 문제도 가장 큰 답이 이 크기를 넘지 않아야 한다.
+- `InputSpec`의 `extra`는 이제 설명, 확인, 작은 입력 맞추기 가운데 필요한 것만 적어도 된다.
+
+### 73단계 · E156~E158 · 원형 큐, 덱, 해시 테이블 문제
+
+- 원형 큐는 [circularQueue.ts](../src/learning/topicProblems/circularQueue.ts), 덱은 [deque.ts](../src/learning/topicProblems/deque.ts), 해시 테이블은 [hashTable.ts](../src/learning/topicProblems/hashTable.ts)에 있다. 번호는 DS-07, DS-08, DS-09로 시작한다.
+- C17에는 해시 테이블이 없으므로 번호가 작은 문제는 표시 배열로, 큰 문제는 선형 조사로 만든 표로 푼다. 표의 칸은 262,144개이고 가장 많은 자료의 두 배가 넘는다.
+- 주제별 문제는 모두 78개다. 자료구조에서는 힙, 이진 트리, 이진 탐색 트리, 그래프가, 알고리즘에서는 모든 주제가 남아 있다.
+
+### 74단계 · E159~E161 · 힙, 이진 트리, 이진 탐색 트리 문제
+
+- 힙은 [heap.ts](../src/learning/topicProblems/heap.ts), 이진 트리는 [binaryTree.ts](../src/learning/topicProblems/binaryTree.ts), 이진 탐색 트리는 [searchTree.ts](../src/learning/topicProblems/searchTree.ts)에 있다. 번호는 DS-10, DS-11, DS-12로 시작한다.
+- 트리 입력은 [treeInput.ts](../src/learning/topicProblems/treeInput.ts)에 있다. i번째 줄에 i번 노드의 두 자식을 적고, 1번이 뿌리다. 깊이는 100칸까지로 정해 두 언어에서 재귀로 풀어도 안전하다. 작은 입력은 번호를 섞어 만든다.
+- 이진 탐색 트리는 값을 넣는 순서로 입력을 받는다. 한 줄로 1,000칸까지 길어질 수 있으므로 예시 풀이는 반복문과 스택을 쓴다.
+- 힙 문제의 C17 예시 풀이는 같은 넣기와 꺼내기 함수를 쓴다. 자료구조에서는 그래프 9문제만 남았고 78단계에 한다.
+
+### 75단계 · E162~E164 · 선형 탐색, 이진 탐색, 버블 정렬 문제
+
+- 알고리즘 문제의 번호는 `AL-0101`처럼 정했다. 앞의 두 자리는 학습 화면의 알고리즘 순서다. 풀이 파일 이름과 채점 연결은 자료구조와 똑같이 움직인다.
+- 선형 탐색은 [linearSearch.ts](../src/learning/topicProblems/linearSearch.ts), 이진 탐색은 [binarySearch.ts](../src/learning/topicProblems/binarySearch.ts), 버블 정렬은 [bubbleSort.ts](../src/learning/topicProblems/bubbleSort.ts)에 있다.
+- 정렬 문제는 과정을 묻는다. 한 바퀴, 멈추는 때, 같은 값의 순서를 지문에 모두 정해 두어 `sorted`만으로는 풀리지 않게 했다.
+
+### 76단계 · E165~E167 · 선택 정렬, 삽입 정렬, 병합 정렬 문제
+
+- 선택 정렬은 [selectionSort.ts](../src/learning/topicProblems/selectionSort.ts), 삽입 정렬은 [insertionSort.ts](../src/learning/topicProblems/insertionSort.ts), 병합 정렬은 [mergeSort.ts](../src/learning/topicProblems/mergeSort.ts)에 있다. 번호는 AL-04, AL-05, AL-06으로 시작한다.
+- 71~76단계에서 더한 주제별 문제는 모두 162개다. 남은 주제는 자료구조의 그래프와 알고리즘의 재귀, 퀵 정렬, 힙 정렬, DFS, BFS, 다익스트라, 동적 계획법, 그리디, 백트래킹이다.
+- 작은 입력의 느린 계산에는 가능한 모든 줄을 찾아보는 방법을 쓴 문제가 있다. 입력이 커지면 아주 느려지므로 `small`의 범위를 늘릴 때 주의한다.
+
+### 77단계 · E168~E170 · 재귀, 퀵 정렬, 힙 정렬 문제
+
+- 퀵 정렬은 [quickSort.ts](../src/learning/topicProblems/quickSort.ts), 힙 정렬은 [heapSort.ts](../src/learning/topicProblems/heapSort.ts), 재귀는 [recursion.ts](../src/learning/topicProblems/recursion.ts)에 있다. 번호는 학습 화면의 순서대로 퀵 정렬이 AL-07, 힙 정렬이 AL-08, 재귀가 AL-09다.
+- `InputSpec`의 목록에 `width`를 적으면 칸의 범위가 모두 같은 표가 된다. 열 수는 첫 줄의 값에서 읽는다. 78단계의 격자 문제도 이것을 쓴다.
+- 재귀 문제는 깊이가 100번 안팎을 넘지 않는다. 퀵 정렬에서 정렬된 긴 줄을 나누는 문제는 Python 예시 풀이가 재귀 대신 목록을 쓴다.
+
+### 78단계 · E171~E173 · 그래프, DFS, BFS 문제
+
+- 그래프는 [graph.ts](../src/learning/topicProblems/graph.ts), DFS는 [depthFirst.ts](../src/learning/topicProblems/depthFirst.ts), BFS는 [breadthFirst.ts](../src/learning/topicProblems/breadthFirst.ts)에 있다. 번호는 DS-13, AL-10, AL-11이다.
+- 그래프 입력은 [graphInput.ts](../src/learning/topicProblems/graphInput.ts)의 `graphSpec` 하나로 만든다. 정점과 간선의 이름, 방향, 가중치, 모두 이어져 있는지를 적으면 입력 설명과 형식 확인, 작은 입력이 함께 나온다. 제 자신으로 가는 간선과 겹치는 간선은 언제나 거부한다.
+- 깊이 들어가는 문제는 정점이 300개를 넘지 않는다. 격자 문제는 재귀 대신 스택이나 큐를 쓴다. 이 크기는 브라우저의 두 엔진에서 채점과 추적이 모두 되는 크기다.
+
+### 79단계 · E174~E177 · 다익스트라, 동적 계획법, 그리디, 백트래킹 문제
+
+- 다익스트라는 [dijkstra.ts](../src/learning/topicProblems/dijkstra.ts), 동적 계획법은 [dynamic.ts](../src/learning/topicProblems/dynamic.ts), 그리디는 [greedy.ts](../src/learning/topicProblems/greedy.ts), 백트래킹은 [backtracking.ts](../src/learning/topicProblems/backtracking.ts)에 있다. 번호는 AL-12~AL-15다.
+- 다익스트라 문제의 두 언어 예시 풀이는 같은 앞부분을 나눠 쓴다. 앞부분을 고치면 아홉 문제가 함께 바뀐다. `busier`는 작은 입력에 길을 더 놓아 고를 길이 여럿인 때를 늘린다.
+- 3차 개발은 여기서 끝난다. 문법 24개 주제의 240문제와 자료구조·알고리즘 28개 주제의 새 문제 256개를 만들었다. 문제를 고치거나 더할 때는 주제 파일과 `tests/fixtures/topicProblems`의 느린 계산을 함께 고친다.
+
+### 80단계 · E178~E180 · 알고리즘 효율 분석
+
+- 횟수 자료는 [efficiency](../src/learning/efficiency/index.ts)에 있다. 주제마다 크기, 세는 것, 방법, 이론의 모양과 설명을 적고 `count`가 화면의 횟수를, `code`가 같은 횟수를 출력하는 Python과 C17 프로그램을 만든다. 셋 중 하나를 고치면 나머지도 고쳐야 하며 검사가 어긋난 줄을 알려 준다.
+- 화면은 [EfficiencyLab.tsx](../src/components/EfficiencyLab.tsx)다. [EfficiencySection.tsx](../src/components/EfficiencySection.tsx)가 열었을 때만 받아 오므로 첫 화면의 묶음은 약 2 kB만 늘었다.
+- 보고 있던 크기와 예측은 저장하지 않는다. 진도, 일별 기록과 백업 형식은 그대로다.
+
+### 81단계 · E181~E184 · 모의시험 모드
+
+- 시험의 상태는 [records.ts](../src/learning/exam/records.ts)의 순수 함수로만 바꾼다. 치르는 중인 시험은 `current`, 끝난 시험은 `results`에 있다. 제출하는 순간의 코드를 `handed.codes`에 거두고 채점은 이 코드로만 한다.
+- 문제는 [draw.ts](../src/learning/exam/draw.ts)가 고르고 [grade.ts](../src/learning/exam/grade.ts)가 채점한다. 화면은 [ExamDialog.tsx](../src/components/ExamDialog.tsx), 위쪽 줄은 [ExamBar.tsx](../src/components/ExamBar.tsx), 시간과 채점의 흐름은 [useExam.ts](../src/components/useExam.ts)에 있다.
+- 시험에 나온 문제는 채점이 끝날 때까지 문제은행과 채점 화면에서 힌트, 해설, 예시 풀이와 숨겨진 테스트가 닫힌다. 다른 문제에는 영향이 없다.
+- 시험의 풀이는 `AL-1201_exam3.py`처럼 시험 번호가 붙은 새 파일이다. 시험이 끝난 뒤에는 보통의 풀이 파일처럼 쓸 수 있다.
+- [다음 작업](../TODO.md)은 82단계 나만의 문제 만들기다.
 
 ## 7. 기존 앱을 유지하면서 업데이트하는 법
 
@@ -453,4 +577,4 @@ Python에서 `print([7][1])`, C17에서 `int main(void){ return missing; }`을 �
 - 실기기에서 확인한 범위와 남은 위험
 - 커밋·배포 여부와 다음 작업 한 가지
 
-**현재 기록** — 63단계 전체 소스 ZIP이며 앱 버전은 v1.0.0이다. 공개 앱은 60단계이며 배포 커밋은 [4242573](https://github.com/kgb2089/code-studio/commit/42425731a6a76d1d7fa20bb27b3be6976a4bb0f6)이다. 61~63단계는 배포하지 않았다. 다음 작업은 64단계 C17 변수와 자료형, printf와 scanf, 연산자와 형 변환이다.
+**현재 기록** — 81단계 전체 소스 ZIP이며 앱 버전은 v1.0.0이다. 공개 앱은 63단계이며 배포 커밋은 [d1c6305](https://github.com/kgb2089/code-studio/commit/d1c6305542c9ad26f8d630f4cbb59692442b7f62)이다. 64~81단계는 배포하지 않았다. 다음 작업은 82단계 나만의 문제 만들기다.

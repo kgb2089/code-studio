@@ -21,6 +21,8 @@ export interface SolutionActions {
   onCompare(input: string): void;
   onSearch(): void;
   onSaveCase(input: string, expected: string): void;
+  /** 치르는 중인 모의시험의 문제. 제출할 때까지 숨겨진 테스트와 힌트를 닫아 둔다. */
+  exam?: boolean;
 }
 
 const boxed = 'selectable-text m-0 min-h-[30px] overflow-x-auto rounded-md p-1.5 font-mono text-xs bg-[var(--bg-root)]/70 border border-[var(--border-subtle)] text-[var(--text-primary)]';
@@ -35,7 +37,7 @@ function Verdict({ result }: { result?: TestCaseRunResult }) {
 }
 
 /** 풀이 파일을 편집할 때만 나온다. 예시는 문제에서 읽으며 내 테스트 케이스에 섞지 않는다. */
-export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, onOtherLanguage, onUseInput, hints, comparison, stdin, onCompare, onSearch, onSaveCase, busy, running }: SolutionActions & {
+export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, onOtherLanguage, onUseInput, hints, comparison, stdin, onCompare, onSearch, onSaveCase, exam, busy, running }: SolutionActions & {
   busy: boolean;
   running: boolean;
 }) {
@@ -56,9 +58,9 @@ export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, o
         <button type="button" className={plain + ' flex items-center gap-1'} onClick={onShowProblem}>
           <BookOpen className="h-3.5 w-3.5" aria-hidden />문제 보기
         </button>
-        <button type="button" className={plain} disabled={busy} onClick={onOtherLanguage}>
+        {!exam && <button type="button" className={plain} disabled={busy} onClick={onOtherLanguage}>
           {languageLabel(otherLanguage(language))} 풀이 열기
-        </button>
+        </button>}
         <button type="button" disabled={busy} onClick={onGrade}
           className="flex items-center gap-1 rounded-md bg-emerald-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50">
           <FlaskConical className="h-3.5 w-3.5" aria-hidden />{running && !comparison.progress ? '채점 중...' : '예시 채점'}
@@ -68,6 +70,7 @@ export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, o
     <p role="status" className="m-0 text-[11px] text-[var(--text-secondary)]">
       {running && progress ? `채점 중 · ${progress.total}개 가운데 ${progress.done}개 완료`
         : edited ? '채점한 뒤 코드가 바뀌었습니다. 다시 채점하세요.'
+        : samplesPassed && exam ? '예시를 모두 통과했습니다. 예시에 없는 입력도 생각해 본 뒤 다음 문제로 넘어가세요.'
         : samplesPassed && hiddenPassed === hidden.length ? '예시와 숨겨진 테스트를 모두 통과했습니다. 다른 언어로도 풀어 보세요.'
         : samplesPassed && hiddenRun ? '예시를 모두 통과했습니다. 숨겨진 테스트에서 놓친 조건을 확인하세요.'
         : samplesPassed ? '예시를 모두 통과했습니다. 숨겨진 테스트까지 채점해 보세요.'
@@ -95,6 +98,7 @@ export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, o
         </div>}
       </div>;
     })}
+    {exam ? <p className="m-0 border-t border-[var(--border-subtle)] pt-2 text-[11px] text-[var(--text-secondary)]">모의시험을 치르는 중입니다. 숨겨진 테스트 {hidden.length}개, 힌트와 해설은 제출한 뒤에 열립니다.</p> : <>
     <div role="group" aria-label="숨겨진 테스트" className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-1 text-xs font-bold text-[var(--text-primary)]">
@@ -130,6 +134,6 @@ export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, o
         solved={samplesPassed && hiddenPassed === hidden.length} />
     </div>
     {hints.level(problem.id) >= explanationLevel && <AnswerCompare key={problem.id} problem={problem} comparison={comparison} stdin={stdin}
-      busy={busy} onCompare={onCompare} onSearch={onSearch} onSave={onSaveCase} onUseInput={onUseInput} />}
+      busy={busy} onCompare={onCompare} onSearch={onSearch} onSave={onSaveCase} onUseInput={onUseInput} />}</>}
   </section>;
 }

@@ -1,7 +1,9 @@
 import { readDaily } from '../learning/daily';
+import { readExams, restoreExams } from '../learning/exam/records';
 import { readGrammar } from '../learning/grammar/records';
 import { readNotebook } from '../learning/review';
-import { findNamed } from '../learning/problemSolve';
+import { findFolder, findNamed } from '../learning/problemSolve';
+import type { SourceFile } from '../learning/grammar/listing';
 import { readProgress } from '../learning/progress';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { AppSettings, FileNode, Language, LayoutState, Project, TestCase } from '../types/ide';
@@ -50,6 +52,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   const [dailyLog, setDailyLog] = useState(() => readDaily(initialData.session.dailyLog));
   const [notebook, setNotebook] = useState(() => readNotebook(initialData.session.notebook));
   const [grammar, setGrammar] = useState(() => readGrammar(initialData.session.grammar));
+  const [exams, setExams] = useState(() => readExams(initialData.session.exams));
   const [learningProgress, setLearningProgress] = useState(() => readProgress(initialData.session.learningProgress));
   const [selectedTopicId, setSelectedTopicId] = useState(learningProgress.lastTopicId ?? 'algo-bubble-sort');
   const [stdin, setStdin] = useState(initialData.session.stdin);
@@ -89,6 +92,9 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   }, [epoch]);
   const updateGrammar = useCallback((change: Parameters<typeof setGrammar>[0]) => {
     if (epoch === workspaceEpoch.current && !restoreLock.current) setGrammar(change);
+  }, [epoch]);
+  const updateExams = useCallback((change: Parameters<typeof setExams>[0]) => {
+    if (epoch === workspaceEpoch.current && !restoreLock.current) setExams(change);
   }, [epoch]);
   const updateProgress = useCallback((change: Parameters<typeof setLearningProgress>[0]) => {
     if (epoch === workspaceEpoch.current && !restoreLock.current) setLearningProgress(change);
@@ -135,6 +141,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
         setDailyLog(readDaily(data.session.dailyLog));
         setNotebook(readNotebook(data.session.notebook));
         setGrammar(readGrammar(data.session.grammar));
+        setExams(readExams(data.session.exams));
         const progress = readProgress(data.session.learningProgress);
         setLearningProgress(progress);
         setSelectedTopicId(progress.lastTopicId ?? 'algo-bubble-sort');
@@ -174,8 +181,8 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   // 파일 내용만 바뀌면 세션과 배치의 참조를 유지해야 큰 사본의 편집 기록을 사용할 수 있다.
   const session = useMemo(() => ({
     activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook,
-    ...(grammar ? { grammar } : {}),
-  }), [activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook, grammar]);
+    ...(grammar ? { grammar } : {}), ...(exams ? { exams } : {}),
+  }), [activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook, grammar, exams]);
   const layout = useMemo(() => ({
     sidebarWidth, rightPanelWidth, bottomHeight, portraitVizHeight, sidebarOpen, rightPanelOpen, bottomCollapsed,
   }), [sidebarWidth, rightPanelWidth, bottomHeight, portraitVizHeight, sidebarOpen, rightPanelOpen, bottomCollapsed]);
@@ -563,7 +570,8 @@ export function useWorkspace(showToast: (message: string | null) => void) {
         const dailyLog = imported.extras?.session.dailyLog ?? current.session.dailyLog;
         // 문법 기록이 없는 백업은 이전 버전에서 만들었거나 문법을 풀지 않은 것이다. 지금 기록을 지우지 않는다.
         const grammar = imported.extras?.session.grammar ?? current.session.grammar;
-        const nextSession = { ...restoredSession, learningProgress, notebook, dailyLog, ...(grammar ? { grammar } : {}) };
+        const exams = restoreExams(imported.extras?.session.exams, current.session.exams);
+        const nextSession = { ...restoredSession, learningProgress, notebook, dailyLog, ...(grammar ? { grammar } : {}), ...(exams ? { exams } : {}) };
         const nextSettings = imported.extras?.settings ?? current.settings;
         const nextLayout = imported.extras
           ? fitLayout(imported.extras.layout, window.innerWidth, window.innerHeight) : current.layout;
@@ -595,6 +603,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
           setDailyLog(dailyLog);
           setNotebook(notebook);
           setGrammar(grammar);
+          setExams(exams);
           setLearningProgress(learningProgress);
           setSelectedTopicId(learningProgress.lastTopicId ?? 'algo-bubble-sort');
           setTestCases(nextSession.testCases);
@@ -707,6 +716,46 @@ export function useWorkspace(showToast: (message: string | null) => void) {
     return restoreLock.current || epoch !== workspaceEpoch.current ? undefined : 'created';
   }, [activeProjectId, projects, hydrated, monitor, selectFile, showToast]);
 
+  /** 여러 파일을 맨 위의 폴더 하나에 넣고 open을 연다. replace가 아니면 이미 있는 폴더는 그대로 연다. */
+  const openFolder = useCallback(async (name: string, sources: readonly SourceFile[], open: string, replace: boolean): Promise<'opened' | 'created' | undefined> => {
+    if (restoreLock.current || !hydrated) return;
+    const old = findFolder(filesRef.current, activeProjectId, name);
+    const project = projects.find(p => old ? p.id === old.projectId : !p.isExample) || projects[0];
+    if (!project) return;
+    const inside = (file: string) => old && filesRef.current.find(f => f.parentId === old.id && f.name === file);
+    if (old && !replace) {
+      const target = inside(open) ?? filesRef.current.find(f => f.parentId === old.id && f.type === 'file');
+      if (!target) showToast(`주의 · ${name} 폴더가 비어 있습니다. 폴더를 지우고 다시 여세요.`);
+      return target && selectFile(target.id) ? 'opened' : undefined;
+    }
+    if (!old && nameTaken(filesRef.current, project.id, null, name)) {
+      showToast(`주의 · ${name}과 이름이 같은 파일이 있습니다. 파일 이름을 바꾼 뒤 다시 시도하세요.`);
+      return;
+    }
+    const now = Date.now(), id = () => `file_${now}_${Math.random().toString(36).slice(2, 9)}`;
+    const base = { projectId: project.id, content: '', createdAt: now, updatedAt: now };
+    const folder: FileNode = old ?? { ...base, id: id(), parentId: null, name, type: 'folder' };
+    const nodes = sources.map((source): FileNode => {
+      const before = inside(source.name);
+      if (before?.type !== 'file') return { ...base, id: id(), parentId: folder.id, name: source.name, type: 'file', content: source.code };
+      remember(before, source.code); discardPending(before.id);
+      return { ...before, content: source.code, updatedAt: now };
+    });
+    const changed = old ? nodes : [folder, ...nodes], ids = new Set(changed.map(node => node.id));
+    const merge = (list: FileNode[]) => [...list.map(node => changed.find(next => next.id === node.id) ?? node), ...changed.filter(next => !list.some(node => node.id === next.id))];
+    filesRef.current = merge(filesRef.current);
+    setFiles(merge);
+    const target = nodes.find(node => node.name === open) ?? nodes[0];
+    setActiveProjectId(project.id);
+    setActiveFileId(target.id);
+    setOpenFileIds(prev => prev.includes(target.id) ? prev : [...prev, target.id]);
+    setRecentFileIds(prev => [target.id, ...prev.filter(each => each !== target.id)].slice(0, 10));
+    setLanguage('c');
+    const epoch = workspaceEpoch.current;
+    await monitor.track([...ids].map(each => fileKey(each)), saveFileNodes(changed));
+    return restoreLock.current || epoch !== workspaceEpoch.current ? undefined : old ? 'opened' : 'created';
+  }, [activeProjectId, projects, hydrated, monitor, selectFile, showToast, remember, discardPending]);
+
   const settingsChanged = useRef(false);
   const handleUpdateSettings = useCallback((patch: Partial<AppSettings>) => {
     settingsChanged.current = true;
@@ -719,11 +768,11 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   }, [settings, hydrated, monitor]);
 
   return {
-    dailyLog, setDailyLog: updateDaily, notebook, setNotebook: updateNotebook, grammar, setGrammar: updateGrammar, learningProgress, setLearningProgress: updateProgress, selectedTopicId, setSelectedTopicId,
+    dailyLog, setDailyLog: updateDaily, notebook, setNotebook: updateNotebook, grammar, setGrammar: updateGrammar, exams, setExams: updateExams, learningProgress, setLearningProgress: updateProgress, selectedTopicId, setSelectedTopicId,
     recoverCopy, saveStatus, hydrated, restoring, restoreLock, editorKey: workspaceEpoch.current, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject,
-    exportBackup, prepareImport, saveLearningFile, openSolution, handleSave, handleUpdateSettings, handleCloseTab,
+    exportBackup, prepareImport, saveLearningFile, openSolution, openFolder, handleSave, handleUpdateSettings, handleCloseTab,
     handleSelectLanguage, handleCreateNode, handleRenameNode, handleMoveNode, handleDeleteNode,
     handleRenameProject, handleDeleteProject, handleImportFiles,
     layout: {

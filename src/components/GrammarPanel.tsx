@@ -4,7 +4,7 @@ import type { Language } from '../types/ide';
 import { grammarLoaders, grammarTopics, languageOf, topicOf } from '../learning/grammar/topics';
 import { emptyGrammar, markRead, recordAnswer, solvedIn, toReview, visitTopic, type GrammarBook } from '../learning/grammar/records';
 import { formNames, type GrammarContent, type GrammarTopic } from '../learning/grammar/types';
-import { codeStyle, GrammarQuestion, grammarButtons, InputText, Proof, Prose, type Draft, type GrammarTools } from './GrammarQuestion';
+import { codeStyle, CodeView, GrammarQuestion, grammarButtons, InputText, Proof, Prose, type Draft, type GrammarTools } from './GrammarQuestion';
 
 /** 보고 있던 자리. 다른 화면에 다녀와도 이어지게 앱이 기억하고 저장하지 않는다. */
 export interface GrammarView { language?: Language; topicId?: string; questionId?: string; tab: 'lesson' | 'questions'; only: 'all' | 'left' | 'wrong' }
@@ -122,7 +122,7 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
           {content.parts.map((part, i) => <section key={part.title} className={card + ' space-y-2'}>
             <h3 className="text-sm font-bold">{i + 1}. {part.title}</h3>
             {part.text.map(line => <p key={line} className="text-sm leading-relaxed"><Prose text={line} /></p>)}
-            {part.code && <pre className={codeStyle} tabIndex={0}>{part.code}</pre>}
+            {part.code && <CodeView code={part.code} />}
             <InputText text={part.input} />
             {part.output !== undefined && <><p className="text-xs text-[var(--text-secondary)]">출력</p><pre className={codeStyle}>{part.output}</pre></>}
             {part.code && <div className="flex flex-wrap items-start gap-2">

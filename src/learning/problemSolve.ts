@@ -1,4 +1,5 @@
 import type { FileNode, Language, TestCase } from '../types/ide';
+import { loadedProblems } from './topicProblems';
 import { problemBank, type CodingProblem } from './problemBank';
 
 // 입력 모양만 기록한다. 시작 코드와 읽기 규칙은 여기서 두 언어로 만든다.
@@ -13,10 +14,12 @@ interface Part {
   /** 열의 뜻을 시작 코드에 적는다. */
   label?: string;
 }
-interface Shape {
+export interface Shape {
   head: string[];
   parts: Part[];
   text?: { name: string; max: number };
+  /** 낱말을 두 줄에 하나씩 읽을 때 */
+  texts?: { name: string; max: number }[];
   output: 'one' | 'line' | 'lines';
 }
 
@@ -64,11 +67,12 @@ export const otherLanguage = (lang: Language): Language => lang === 'python' ? '
 export const solveHere = '여기에 풀이를 작성하세요.';
 
 export function starterCode(problem: CodingProblem, lang: Language): string {
-  const { head, parts, text: str } = shapes[problem.id];
+  const shape = problem.pack?.shape ?? shapes[problem.id], { head, parts } = shape;
+  const words = shape.texts ?? (shape.text ? [shape.text] : []);
   const out: string[] = [];
   if (lang === 'python') {
     out.push(`# ${problem.id} · ${problem.title}`);
-    if (str) out.push(`${str.name} = input()`);
+    for (const { name } of words) out.push(`${name} = input()`);
     if (head.length === 1) out.push(`${head[0]} = int(input())`);
     else if (head.length) out.push(`${head.join(', ')} = map(int, input().split())`);
     for (const part of parts) {
@@ -80,14 +84,14 @@ export function starterCode(problem: CodingProblem, lang: Language): string {
     return out.join('\n');
   }
   out.push(`// ${problem.id} · ${problem.title}`, '#include <stdio.h>', '#include <stdlib.h>', '');
-  if (str) out.push(`char ${str.name}[${str.max + 1}];`, '');
+  if (words.length) out.push(...words.map(({ name, max }) => `char ${name}[${max + 1}];`), '');
   for (const { name, max, cols, maxCols, label } of parts) {
     if (label) out.push(`// ${name}[i] = {${label}}`);
     out.push(`int ${name}[${max}]${cols === undefined ? '' : `[${maxCols ?? cols}]`};`);
   }
   if (parts.length) out.push('');
   out.push('int main(void) {');
-  if (str) out.push(`    scanf("%${str.max}s", ${str.name});`);
+  for (const { name, max } of words) out.push(`    scanf("%${max}s", ${name});`);
   if (head.length) {
     out.push(`    int ${head.join(', ')};`,
       `    scanf("${head.map(() => '%d').join(' ')}", ${head.map(v => '&' + v).join(', ')});`);
@@ -110,13 +114,15 @@ export function starterCode(problem: CodingProblem, lang: Language): string {
 export interface IoRules { input: string[]; output: string[] }
 
 export function ioRules(problem: CodingProblem, lang: Language): IoRules {
-  const { head, parts, text: str, output } = shapes[problem.id];
+  const shape = problem.pack?.shape ?? shapes[problem.id], { head, parts, output } = shape;
+  const str = shape.text ?? shape.texts?.[0];
   const python = lang === 'python';
   const repeated = parts.some(p => p.cols !== undefined);
   const input: string[] = [];
   if (str) {
     input.push(python ? 'input()은 한 줄을 문자열로 읽고 줄 끝의 줄바꿈을 뺍니다.'
       : `문자열 끝에 \\0이 붙으므로 최대 길이 ${str.max.toLocaleString('en-US')}보다 한 칸 큰 배열에 읽습니다.`);
+    if (head.length) input.push(python ? '다음 줄의 숫자는 int()로 바꿉니다.' : '숫자는 scanf의 %d로 읽고 변수 앞에 &를 붙입니다.');
   } else if (python) {
     input.push(head.length === 1 ? 'input()은 문자열을 돌려줍니다. 숫자 하나는 int(input())으로 바꿉니다.'
       : '한 줄의 여러 숫자는 input().split()으로 나눈 뒤 map(int, ...)으로 바꿉니다.');
@@ -154,8 +160,8 @@ export const solutionName = (id: string, lang: Language) => id + (lang === 'pyth
 
 /** CS-101.py와 CS-101_다른풀이.py를 같은 문제의 풀이로 본다. 별도 기록을 저장하지 않는다. */
 export function problemOfFile(name: string): { problem: CodingProblem; language: Language } | undefined {
-  const match = /^(CS-\d{3})(?:_.*)?\.(py|c)$/.exec(name);
-  const problem = match && problemBank.find(p => p.id === match[1]);
+  const match = /^(CS-\d{3}|[A-Z]{2}-\d{4})(?:_.*)?\.(py|c)$/.exec(name);
+  const problem = match && [...problemBank, ...loadedProblems()].find(p => p.id === match[1]);
   return problem ? { problem, language: match[2] === 'py' ? 'python' : 'c' } : undefined;
 }
 
@@ -166,6 +172,12 @@ export function findSolution(files: readonly FileNode[], activeProjectId: string
 
 export function findNamed(files: readonly FileNode[], activeProjectId: string, name: string) {
   return files.filter(f => f.type === 'file' && f.name === name).sort((a, b) =>
+    Number(b.projectId === activeProjectId) - Number(a.projectId === activeProjectId) || b.updatedAt - a.updatedAt)[0];
+}
+
+/** 맨 위에 있는 같은 이름의 폴더. 현재 프로젝트를 먼저 본다. */
+export function findFolder(files: readonly FileNode[], activeProjectId: string, name: string) {
+  return files.filter(f => f.type === 'folder' && f.parentId === null && f.name === name).sort((a, b) =>
     Number(b.projectId === activeProjectId) - Number(a.projectId === activeProjectId) || b.updatedAt - a.updatedAt)[0];
 }
 

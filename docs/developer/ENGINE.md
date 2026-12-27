@@ -54,7 +54,7 @@ App은 선택한 파일이 실제로 열린 뒤 줄을 이동한다. EditorPane�
 
 ## C17
 
-[c.worker.ts](../../src/workers/c.worker.ts)의 컴파일 인자는 `clang -std=c17 -Wall -Wextra [추가 옵션] 진입파일 -lm -o main.wasm` 형태다. 프로젝트 헤더를 포함할 수 있지만 입력 인자로 여러 .c 파일을 자동 전달하지 않는다. 출력 모듈을 WebAssembly로 컴파일하고 browser_wasi_shim으로 표준 입출력 및 가상 파일을 연결한다.
+[c.worker.ts](../../src/workers/c.worker.ts)의 컴파일 인자는 `clang -std=c17 -Wall -Wextra [추가 옵션] 진입파일 -lm -o main.wasm` 형태다. 링커가 찾지 못한 함수를 정의한 .c가 프로젝트에 있으면 진입 파일 뒤에 더해 다시 컴파일한다. 출력 모듈을 WebAssembly로 컴파일하고 browser_wasi_shim으로 표준 입출력 및 가상 파일을 연결한다.
 
 | 단계 | 실패할 때 볼 자료 |
 |---|---|
@@ -276,3 +276,9 @@ gradeWith는 execute('tests')에 예시용 채점 함수를 전달한다. 워커
 ## 58단계 · 실행 중 입력
 
 요청에 interactive가 있으면 워커는 먼저 `__cs_input/ready`로 통로를 확인한다. 응답에 X-Code-Studio-Input이 없으면 빈 표준 입력으로 실행한다. Python은 _CSInput이 sys.stdin을 대신하며 모자랄 때마다 한 번씩 묻는다. C17은 파일 번호 0을 AskStdin으로 바꾸고 묻기 전에 `fflush(0)`을 부른다. 이때만 `-Wl,--undefined=fflush`와 `-Wl,--export-if-defined=fflush`를 더한다. 기다린 시간은 실행 시간에서 뺀다. 한 번 입력이 끝나면 다시 묻지 않는다. 통로가 끊겨 20번 이어서 실패하면 입력이 끝난 것으로 본다.
+
+## 여러 C 소스와 경로
+
+입력 인자는 연 파일 하나로 시작하고, 필요한 .c를 뒤에 더한다. YoWASP 22의 가상 파일 시스템은 경로의 `..`를 건너뛰므로 `src/main.c`의 `../calc.h`가 `src/calc.h`로 읽힌다. 포함할 파일이 프로젝트에 있으면 컴파일에 넘기는 사본에서만 `"/calc.h"`로 바꾸고, 진단에 나온 경로는 `calc.h`로 되돌린다. 줄 수는 같고 `..`가 있는 줄의 열만 달라질 수 있다.
+
+main이 없는 프로그램도 이 링커에서는 만들어지고 시작하자마자 멈춘다. 이때 `undefined symbol: main` 진단을 붙여 해설한다.

@@ -1,10 +1,11 @@
 /// <reference lib="webworker" />
 import { ConsoleStdout, Fd, File, OpenFile, PreopenDirectory, WASI, wasi as wasiDefs } from '@bjorn3/browser_wasi_shim';
 import { breakDepthNote, breakLimitNote, breakTrapNote, findBadConditions, mergeChecks, readConditions } from '../engines/breakpoints';
+import { findMains, headerNotes, lacksMain, linkDiagnostics, linkNames, pickSources, projectPaths, rootIncludes } from '../engines/cSources';
 import { instrumentCCode, parseCStops, parseCTraceJsonl } from '../engines/cInstrumenter';
 import { parseClangDiagnostics } from '../engines/diagnostics';
 import { openInput, type InputChannel } from '../engines/inputChannel';
-import type { ExecutionResult } from '../types/ide';
+import type { Diagnostic, ExecutionResult } from '../types/ide';
 import type { TraceResult } from '../types/trace';
 
 interface CWorkerRequest {
@@ -69,7 +70,7 @@ async function ensureClang(baseUrl: string) {
 
 async function compileC(
   clangMod: any,
-  entryFilename: string,
+  sources: readonly string[],
   virtualFiles: Record<string, string | Uint8Array>,
   extraFlags: string[] = []
 ): Promise<{
@@ -88,7 +89,7 @@ async function compileC(
     '-Wall',
     '-Wextra',
     ...extraFlags,
-    entryFilename,
+    ...sources,
     '-lm',
     '-o',
     'main.wasm',
@@ -296,8 +297,30 @@ self.onmessage = async (event: MessageEvent<CWorkerRequest>) => {
 
     // 추적 헤더가 빠진 include를 대신하거나 원본 진단의 위치를 바꾸지 않도록 먼저 검증한다.
     const input = openInput(msg);
-    const original = await compileC(clangMod, entryFilename, buildVirtualFsTree(rawFiles), input ? askFlags : []);
-    const diagnostics = parseClangDiagnostics(original.compileOutput);
+    const flags = input ? askFlags : [];
+    // main이 없는 파일이면 그 파일을 쓰는 main에서 시작한다. 하나로 정할 수 없으면 까닭을 알린다.
+    const mainless = entryFilename.endsWith('.c') && lacksMain(rawFiles, entryFilename);
+    const mains = mainless ? findMains(rawFiles, entryFilename) : [];
+    const sources = mains.length === 1 ? [mains[0], entryFilename] : [entryFilename];
+    let notes: Diagnostic[] = mains.length < 2 ? [] : mains.map(file => ({ file, line: 1, column: 1, severity: 'info' as const,
+      message: '이 파일의 main도 지금 파일을 씁니다. 실행할 main이 있는 파일을 열고 실행하세요.', raw: '' }));
+    const compile = async (files: Record<string, string>, extra: string[]) => {
+      const done = await compileC(clangMod, sources, buildVirtualFsTree(rootIncludes(files)), extra);
+      return { ...done, compileOutput: projectPaths(done.compileOutput, files) };
+    };
+    const original = await compile(rawFiles, flags);
+    // 한 파일로 연결되지 않을 때만, 링커가 찾지 못한 이름을 정의한 파일을 더한다.
+    while (!original.ok) {
+      const picked = pickSources(rawFiles, sources, linkNames(original.compileOutput, 'undefined symbol'));
+      notes = picked.notes.length ? picked.notes : notes;
+      if (!picked.add.length) break;
+      sources.push(...picked.add);
+      const next = await compile(rawFiles, flags);
+      Object.assign(original, { wasmBytes: undefined }, next, { compileTimeMs: original.compileTimeMs + next.compileTimeMs });
+    }
+    const compilerDiagnostics = parseClangDiagnostics(original.compileOutput);
+    const diagnostics = [...compilerDiagnostics, ...linkDiagnostics(original.compileOutput, rawFiles, sources), ...headerNotes(rawFiles, compilerDiagnostics), ...notes];
+    const linked = sources.filter(name => name !== entryFilename);
     const maxSteps = msg.maxSteps || 400;
     let compiled = original;
     let inst: ReturnType<typeof instrumentCCode> | undefined;
@@ -323,11 +346,10 @@ self.onmessage = async (event: MessageEvent<CWorkerRequest>) => {
           [entryFilename]: inst.instrumentedCode,
           [directory + headerName]: inst.traceHeader,
         };
-        const vfs = buildVirtualFsTree(traceFiles);
         // 계측 시 미사용 경고로 방해되지 않도록 -Wno-unused-function 추가
-        compiled = await compileC(clangMod, entryFilename, vfs, ['-Wno-unused-function', '-D__CS_CAPTURE_STDOUT',
+        compiled = await compile(traceFiles, ['-Wno-unused-function', '-D__CS_CAPTURE_STDOUT',
           // 기록용 지역 변수 때문에 원래 되던 깊이의 재귀가 실패하지 않게 한다.
-          '-Wl,-z,stack-size=262144', ...(input ? askFlags : [])]);
+          '-Wl,-z,stack-size=262144', ...flags]);
         instrumentTimeMs += compiled.compileTimeMs;
         const bad = compiled.ok || !tests.size ? undefined : findBadConditions(compiled.compileOutput);
         if (!bad?.size) break;
@@ -338,6 +360,7 @@ self.onmessage = async (event: MessageEvent<CWorkerRequest>) => {
     const common = {
       language: 'c' as const, preparationTimeMs, compileTimeMs, diagnostics,
       compileOutput: compiled.ok ? original.compileOutput : compiled.compileOutput,
+      ...(linked.length ? { linked, ...(mains.length === 1 ? { startedIn: mains[0] } : {}) } : {}),
     };
     if (!compiled.ok || !compiled.wasmBytes) {
       const result: ExecutionResult = {
@@ -365,6 +388,8 @@ self.onmessage = async (event: MessageEvent<CWorkerRequest>) => {
         const at = (exports.__cs_checks as () => number)() >>> 0;
         counts = [...new Uint32Array((exports.memory as WebAssembly.Memory).buffer, at, tests.size * 2)];
       });
+    // main이 없어도 연결은 되고, 시작하자마자 멈춘다.
+    if (mainless && mains.length !== 1 && !execRes.ok && execRes.runtimeError) diagnostics.unshift({ file: entryFilename, line: 1, column: 1, severity: 'error', message: 'undefined symbol: main', raw: '' });
     const result: ExecutionResult = {
       ...common, ok: execRes.ok, compiled: true, stdout: execRes.stdout, stderr: execRes.stderr,
       exitCode: execRes.exitCode, executionTimeMs: execRes.executionTimeMs,
@@ -380,6 +405,7 @@ self.onmessage = async (event: MessageEvent<CWorkerRequest>) => {
     const parsed = stopping ? parseCStops(execRes.traceJsonl || '', execRes.stdout)
       : { ...parseCTraceJsonl(execRes.traceJsonl || '', execRes.stdout), missed: false };
     const warnings = [...inst.warnings];
+    if (linked.length) warnings.push(`${linked.join(', ')} 안은 기록하지 않았습니다. 보려면 그 파일을 열고 실행 추적을 누르세요.`);
     if (!execRes.ok && execRes.runtimeError && tests.size) warnings.push(breakTrapNote);
     if (parsed.missed) warnings.push(breakDepthNote);
     if (execRes.truncated) warnings.push('출력 크기 제한을 초과하여 뒷부분이 잘렸습니다.');

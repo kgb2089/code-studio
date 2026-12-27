@@ -432,7 +432,7 @@ const guides: Record<string, ProblemGuide> = {
   },
 };
 
-export const guideOf = (problem: CodingProblem): ProblemGuide => guides[problem.id];
+export const guideOf = (problem: CodingProblem): ProblemGuide => problem.pack?.guide ?? guides[problem.id];
 /** 세 힌트를 모두 연 다음 단계 */
 export const explanationLevel = 4;
 /** 해설을 읽은 뒤 예시 풀이의 코드까지 연 단계 */
@@ -441,5 +441,5 @@ export const answerLevel = 5;
 /** 틀린 숨겨진 테스트의 번호를 조건 이름과 확인할 점으로 바꾼다. */
 export function trapsFor(problem: CodingProblem, failed: readonly string[]) {
   return hiddenTests(problem).flatMap(({ id, label }, i) => failed.includes(id)
-    ? [{ id, label, tip: guides[problem.id].traps.find(([tests]) => tests.includes(i + 1))![1] }] : []);
+    ? [{ id, label, tip: guideOf(problem).traps.find(([tests]) => tests.includes(i + 1))![1] }] : []);
 }

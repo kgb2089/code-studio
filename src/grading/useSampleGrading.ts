@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FileNode, TestCaseRunResult } from '../types/ide';
 import { hiddenTests } from '../learning/hiddenCases';
+import { loadTopic, topicOfProblem } from '../learning/topicProblems';
 import { problemOfFile, sampleCases } from '../learning/problemSolve';
 import { gradeCases, type Grade } from './grading';
 
@@ -14,7 +15,16 @@ interface Graded {
 // 예시와 숨겨진 테스트는 문제 자료에서 바로 읽고 판정은 화면에만 둔다. 저장하는 테스트 케이스와 백업에 섞지 않는다.
 export function useSampleGrading(activeFile: FileNode | null, showToast: (message: string) => void) {
   const name = activeFile?.type === 'file' ? activeFile.name : '';
-  const solution = useMemo(() => problemOfFile(name), [name]);
+  // 주제별 문제의 풀이 파일을 열면 그 주제의 문제를 불러온 뒤 연결한다.
+  const [arrived, setArrived] = useState('');
+  const solution = useMemo(() => problemOfFile(name), [name, arrived]);
+  useEffect(() => {
+    const topicId = solution ? undefined : topicOfProblem(name);
+    if (!topicId) return;
+    let current = true;
+    loadTopic(topicId).then(() => { if (current) setArrived(name); }, () => {});
+    return () => { current = false; };
+  }, [name, solution]);
   const cases = useMemo(() => solution ? sampleCases(solution.problem) : [], [solution]);
   const hidden = useMemo(() => solution ? hiddenTests(solution.problem) : [], [solution]);
   const [graded, setGraded] = useState<Graded>();

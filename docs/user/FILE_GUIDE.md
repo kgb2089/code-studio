@@ -170,3 +170,23 @@
 [Python 리스트와 튜플](../../src/learning/grammar/python/lists.ts), [딕셔너리와 집합](../../src/learning/grammar/python/dicts.ts), [함수와 변수의 범위](../../src/learning/grammar/python/functions.ts)가 더해졌습니다. [다른 풀이와 흔한 오답 검사](../../tests/grammar-python-data.test.ts)가 있습니다.
 
 [Python 컴프리헨션](../../src/learning/grammar/python/comprehensions.ts), [예외 처리](../../src/learning/grammar/python/exceptions.ts), [클래스](../../src/learning/grammar/python/classes.ts)가 더해졌습니다. [다른 풀이와 흔한 오답 검사](../../tests/grammar-python-classes.test.ts)가 있습니다.
+
+[C17 printf와 scanf](../../src/learning/grammar/c/inputOutput.ts), [연산자와 형 변환](../../src/learning/grammar/c/operators.ts)과 [C 코드 틀](../../src/learning/grammar/c/program.ts)이 더해졌습니다. [다른 풀이와 흔한 오답 검사](../../tests/grammar-c-basics.test.ts)가 있습니다.
+
+[C17 조건문](../../src/learning/grammar/c/conditions.ts), [반복문](../../src/learning/grammar/c/loops.ts), [함수](../../src/learning/grammar/c/functions.ts)가 더해졌습니다. [다른 풀이와 흔한 오답 검사](../../tests/grammar-c-flow.test.ts)가 있습니다.
+
+[C17 배열](../../src/learning/grammar/c/arrays.ts), [문자열](../../src/learning/grammar/c/strings.ts), [포인터](../../src/learning/grammar/c/pointers.ts)가 더해졌습니다. [다른 풀이와 흔한 오답 검사](../../tests/grammar-c-memory.test.ts)가 있습니다.
+
+[cSources.ts](../../src/engines/cSources.ts)가 함께 컴파일할 C 파일을 고릅니다. 검사는 [c-linking](../../tests/c-linking.test.ts)과 [c-linking-ui](../../tests/c-linking-ui.test.ts)에 있습니다.
+
+[구조체](../../src/learning/grammar/c/structs.ts), [동적 메모리](../../src/learning/grammar/c/memory.ts), [헤더와 파일 나누기](../../src/learning/grammar/c/headers.ts)와 여러 파일로 된 코드를 다루는 [listing.ts](../../src/learning/grammar/listing.ts)가 더해졌습니다. 검사는 [grammar-c-files](../../tests/grammar-c-files.test.ts)와 [grammar-files-ui](../../tests/grammar-files-ui.test.ts)에 있습니다.
+
+[guides](../../src/learning/guides/index.ts)에 주제별 쉬운 설명이, [ConceptGuide.tsx](../../src/components/ConceptGuide.tsx)에 화면이 있습니다. 검사는 [concept-guides](../../tests/concept-guides.test.ts)와 [concept-guide-ui](../../tests/concept-guide-ui.test.ts)에 있습니다.
+
+알고리즘 15개 주제의 설명은 [guides](../../src/learning/guides/index.ts)에, 횟수 검사는 [concept-guide-algorithms](../../tests/concept-guide-algorithms.test.ts)에 있습니다.
+
+주제별 문제는 [topicProblems](../../src/learning/topicProblems/index.ts)에 주제마다 파일 하나로 있습니다. 검사는 [topic-problems](../../tests/topic-problems.test.ts)와 [topic-problems-ui](../../tests/topic-problems-ui.test.ts)에 있습니다.
+
+[efficiency](../../src/learning/efficiency/index.ts)에 알고리즘 주제별 횟수 자료와 프로그램이, [EfficiencyLab.tsx](../../src/components/EfficiencyLab.tsx)에 화면이 있습니다. 검사는 [efficiency](../../tests/efficiency.test.ts)와 [efficiency-ui](../../tests/efficiency-ui.test.ts)에 있습니다.
+
+[exam](../../src/learning/exam/records.ts)에 모의시험의 기록과 규칙이, [ExamDialog.tsx](../../src/components/ExamDialog.tsx)에 화면이 있습니다. 검사는 [exam](../../tests/exam.test.ts)과 [exam-ui](../../tests/exam-ui.test.ts)에 있습니다.
