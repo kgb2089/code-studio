@@ -204,3 +204,5 @@
 [ink](../../src/textbook/ink.ts)에 필기의 형식과 지우개가, [lesson](../../src/textbook/lesson.ts)에 학습 화면을 담는 방법이, [InkBoard.tsx](../../src/components/InkBoard.tsx)에 필기 화면이 있습니다. 검사는 [ink](../../tests/ink.test.ts)와 [ink-ui](../../tests/ink-ui.test.ts)에 있습니다.
 
 [backups](../../tests/fixtures/backups)에 배포했던 앱에서 내려받은 백업 여섯 개가 있습니다. 검사는 [compat](../../tests/compat.test.ts)과 [ink-fit](../../tests/ink-fit.test.ts)에 있습니다. 실제 기기에서 볼 항목은 [iPad 확인표](IPAD_CHECK.md)에 있습니다.
+
+합치는 규칙은 [files](../../src/storage/merge/files.ts), [records](../../src/storage/merge/records.ts), [plan](../../src/storage/merge/plan.ts)에 있습니다. 화면은 [MergeDialog](../../src/components/MergeDialog.tsx)이고, 달라진 줄은 변경 이력과 함께 쓰는 [LineDiff](../../src/components/LineDiff.tsx)가 그립니다. 검사는 [merge](../../tests/merge.test.ts)와 [merge-ui](../../tests/merge-ui.test.ts)에 있습니다.

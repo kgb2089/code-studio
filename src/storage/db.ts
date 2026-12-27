@@ -245,8 +245,9 @@ async function writeFullStateToIDB(
     if (before) {
       ops.push(meta.put(before, 'beforeRestore'));
       // 교재와 SQL 실습 자료는 따로 저장되어 있으므로, 바꾸기 전의 것을 같은 작업 안에서 사본에 옮긴다.
-      if (books || bases) ops.push(Promise.all([books ? meta.getAll(bookRange()) : [], bases ? meta.getAll(baseRange()) : []]).then(([oldBooks, oldBases]) => oldBooks.length || oldBases.length
-        ? meta.put({ ...before, ...(oldBooks.length ? { books: oldBooks } : {}), ...(oldBases.length ? { bases: oldBases } : {}) }, 'beforeRestore') : undefined));
+      // 하나도 없었다는 것도 남겨야 되돌릴 때 새로 들어온 것을 뺄 수 있다.
+      if (books || bases) ops.push(Promise.all([books ? meta.getAll(bookRange()) : [], bases ? meta.getAll(baseRange()) : []]).then(([oldBooks, oldBases]) =>
+        meta.put({ ...before, ...(books ? { books: oldBooks } : {}), ...(bases ? { bases: oldBases } : {}) }, 'beforeRestore')));
     }
     const range = IDBKeyRange.bound('recovery:', 'recovery;', false, true);
     if (state.resetRecovery) ops.push(meta.delete(range));
@@ -704,7 +705,7 @@ export async function readBeforeRestore(): Promise<string | null> {
   if (!prior && unreadable) throw new Error('복원 전 사본을 확인할 수 없습니다. 저장 권한과 공간을 확인하세요.');
   const books = prior?.books?.map(item => readBook(item)).filter(Boolean);
   const bases = prior?.bases?.map(item => readBase(item)).filter(Boolean);
-  return prior && (books?.length || bases?.length) ? JSON.stringify({ ...JSON.parse(prior.raw), ...(books?.length ? { textbooks: books } : {}), ...(bases?.length ? { databases: bases } : {}) }) : prior?.raw ?? null;
+  return prior && (books || bases) ? JSON.stringify({ ...JSON.parse(prior.raw), ...(books ? { textbooks: books } : {}), ...(bases ? { databases: bases } : {}) }) : prior?.raw ?? null;
 }
 
 // DB 교체가 실패했을 때만 동기 저장소에도 사본 공간을 사용한다.

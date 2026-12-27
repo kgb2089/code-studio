@@ -41,6 +41,9 @@ import {
   compactSnapshot,
 } from './db';
 import { createInitialData, DEFAULT_SETTINGS } from './defaults';
+import type { Choice } from './merge/files';
+import type { SqlBase } from '../sql/records';
+import type { Textbook } from '../textbook/records';
 
 export function useWorkspace(showToast: (message: string | null) => void) {
   const { status: saveStatus, monitor } = useSaveStatus();
@@ -551,6 +554,65 @@ export function useWorkspace(showToast: (message: string | null) => void) {
     return exportAllProjectsAsZip(state.projects, state.files, state, loadBooks, loadBases);
   }, []);
 
+  type Snapshot = typeof snapshot;
+  /** 작업 공간을 통째로 바꾼다. 바꾸기 전의 작업은 복원 전 사본으로 남긴다. */
+  const replaceWith = useCallback(async (current: Snapshot, next: Pick<Snapshot, 'projects' | 'files' | 'session' | 'settings' | 'layout'> & { textbooks?: readonly Textbook[]; databases?: readonly SqlBase[] }, what: '복원' | '합치기', done: string) => {
+    const { session, textbooks, databases } = next;
+    restoreLock.current = true;
+    setRestoring(true);
+    pause();
+    try {
+      // 아직 없던 기록은 비어 있었다고 적는다. 그래야 되돌릴 때 합쳐 들어온 기록이 남지 않는다.
+      const blank = { grammar: { version: 1 as const, read: {}, answers: {} }, sql: { version: 1 as const, read: {}, answers: {} }, exams: { version: 1 as const, count: 0, results: [] }, ownProblems: { version: 1 as const, count: 0, problems: [] } };
+      const old = Object.fromEntries(Object.entries(current.session).filter(([, value]) => value !== undefined)) as Snapshot['session'];
+      const previous = serializeBackup(current.projects, current.files, what === '합치기' ? { ...current, session: { ...blank, ...old } } : current);
+      const apart: [books?: typeof textbooks, bases?: typeof databases] = databases ? [textbooks, databases] : textbooks ? [textbooks] : [];
+      const result = await replaceWorkspaceInDB(next.projects, next.files,
+        next.settings, next.session, next.layout, previous, ...apart);
+      if (!result.localStorage && !result.indexedDB) {
+        showToast(what + ' 실패 · 사본과 새 작업을 저장하지 못해 기존 작업을 유지했습니다. 저장 공간과 권한을 확인하세요.');
+        return;
+      }
+      clear();
+      originals.current.clear();
+      attempted.current.clear();
+      monitor.reset(result);
+      workspaceEpoch.current += 1;
+      setProjects(next.projects);
+      setFiles(next.files);
+      setActiveProjectId(session.activeProjectId);
+      setActiveFileId(session.activeFileId);
+      setOpenFileIds(session.openFileIds);
+      setRecentFileIds(session.recentFileIds);
+      setLanguage(session.language);
+      setSettings(next.settings);
+      setStdin(session.stdin);
+      setDailyLog(session.dailyLog);
+      setNotebook(session.notebook);
+      setGrammar(session.grammar);
+      setSql(session.sql);
+      setExams(session.exams);
+      setOwnProblems(session.ownProblems);
+      setLearningProgress(session.learningProgress);
+      setSelectedTopicId(session.learningProgress.lastTopicId ?? 'algo-bubble-sort');
+      setTestCases(session.testCases);
+      applyLayout(next.layout);
+      if (result.localStorage && result.indexedDB) {
+        showToast(done);
+      } else {
+        const saved = result.localStorage ? 'localStorage' : 'IndexedDB';
+        showToast(`주의 · ${saved}에만 ${what === '복원' ? '복원했습니다' : '합쳤습니다'}. ${!result.indexedDB && apart.length ? [textbooks && '교재', databases && 'SQL 실습 자료'].filter(Boolean).join('와 ') + `는 ${what === '복원' ? '복원' : '저장'}하지 못했습니다. ` : ''}원본 ZIP을 보관하고 저장 공간을 확인하세요.`);
+      }
+      return true;
+    } catch (error) {
+      showToast(what + ' 실패 · 기존 작업을 유지했습니다. ' + (error instanceof Error ? error.message : '다시 시도하세요.'));
+    } finally {
+      restoreLock.current = false;
+      setRestoring(false);
+      flushPendingSave();
+    }
+  }, [showToast, monitor, applyLayout, pause, clear, flushPendingSave]);
+
   // 확인 전에는 읽기만 한다. 자동 사본도 ZIP과 동일한 파서로 검사한다.
   const prepareImport = useCallback(async (file?: File) => {
     if (!hydrated || restoreLock.current) return;
@@ -594,59 +656,34 @@ export function useWorkspace(showToast: (message: string | null) => void) {
         const nextSettings = imported.extras?.settings ?? current.settings;
         const nextLayout = imported.extras
           ? fitLayout(imported.extras.layout, window.innerWidth, window.innerHeight) : current.layout;
-        restoreLock.current = true;
-        setRestoring(true);
-        pause();
-        try {
-          const previous = serializeBackup(current.projects, current.files, current);
-          const { textbooks, databases } = imported.extras ?? {};
-          const apart: [books?: typeof textbooks, bases?: typeof databases] = databases ? [textbooks, databases] : textbooks ? [textbooks] : [];
-          const result = await replaceWorkspaceInDB(imported.projects, imported.files,
-            nextSettings, nextSession, nextLayout, previous, ...apart);
-          if (!result.localStorage && !result.indexedDB) {
-            showToast('복원 실패 · 사본과 새 작업을 저장하지 못해 기존 작업을 유지했습니다. 저장 공간과 권한을 확인하세요.');
-            return;
-          }
-          clear();
-          originals.current.clear();
-          attempted.current.clear();
-          monitor.reset(result);
-          workspaceEpoch.current += 1;
-          setProjects(imported.projects);
-          setFiles(imported.files);
-          setActiveProjectId(nextSession.activeProjectId);
-          setActiveFileId(nextSession.activeFileId);
-          setOpenFileIds(nextSession.openFileIds);
-          setRecentFileIds(nextSession.recentFileIds);
-          setLanguage(nextSession.language);
-          setSettings(nextSettings);
-          setStdin(nextSession.stdin);
-          setDailyLog(dailyLog);
-          setNotebook(notebook);
-          setGrammar(grammar);
-          setSql(sql);
-          setExams(exams);
-          setOwnProblems(ownProblems);
-          setLearningProgress(learningProgress);
-          setSelectedTopicId(learningProgress.lastTopicId ?? 'algo-bubble-sort');
-          setTestCases(nextSession.testCases);
-          applyLayout(nextLayout);
-          if (result.localStorage && result.indexedDB) {
-            showToast(`전체 백업 복원 완료! (프로젝트 ${imported.projects.length}개, 파일 ${fileCount}개)`);
-          } else {
-            const saved = result.localStorage ? 'localStorage' : 'IndexedDB';
-            showToast(`주의 · ${saved}에만 복원했습니다. ${!result.indexedDB && apart.length ? [textbooks && '교재', databases && 'SQL 실습 자료'].filter(Boolean).join('와 ') + '는 복원하지 못했습니다. ' : ''}원본 ZIP을 보관하고 저장 공간을 확인하세요.`);
-          }
-          return true;
-        } catch (error) {
-          showToast('복원 실패 · 기존 작업을 유지했습니다. ' + (error instanceof Error ? error.message : '다시 시도하세요.'));
-        } finally {
-          restoreLock.current = false;
-          setRestoring(false);
-          flushPendingSave();
-        }
+        const { textbooks, databases } = imported.extras ?? {};
+        return replaceWith(current, { projects: imported.projects, files: imported.files, session: nextSession, settings: nextSettings, layout: nextLayout, textbooks, databases }, '복원', `전체 백업 복원 완료! (프로젝트 ${imported.projects.length}개, 파일 ${fileCount}개)`);
       };
-      return { imported, restore, previous: !file };
+      /** 이 기기의 작업에 백업을 더한 결과. 저장하지 않는다. */
+      const mine = async () => { const [textbooks, databases] = await Promise.all([loadBooks(), loadBases()]); return { textbooks, databases }; };
+      const theirs = { projects: imported.projects, files: imported.files, session: imported.extras?.session, textbooks: imported.extras?.textbooks ?? [], databases: imported.extras?.databases ?? [] };
+      const planMerge = async () => {
+        const [{ mergeWorkspace }, apart] = await Promise.all([import('./merge/plan'), mine()]), now = Date.now();
+        return (choices?: Readonly<Record<string, Choice>>) => { const { projects, files, session } = currentSnapshot.current; return mergeWorkspace({ projects, files, session, ...apart }, theirs, choices, now); };
+      };
+      const merge = async (choices: Readonly<Record<string, Choice>>) => {
+        if (restoreLock.current || epoch !== workspaceEpoch.current) return;
+        let plan: Awaited<ReturnType<typeof planMerge>>;
+        try { plan = await planMerge(); } catch { showToast('합치기 실패 · 이 기기의 교재와 SQL 자료를 읽지 못해 그대로 두었습니다. 다시 시도하세요.'); return; }
+        if (restoreLock.current || epoch !== workspaceEpoch.current) return;
+        const current = currentSnapshot.current, merged = plan(choices);
+        const ok = await replaceWith(current, { projects: merged.projects, files: merged.files, session: { ...current.session, ...merged.session, testCases: merged.session.testCases ?? [] }, settings: current.settings, layout: current.layout, textbooks: merged.textbooks, databases: merged.databases },
+          '합치기', '백업을 합쳤습니다. 합치기 전으로 돌아가려면 설정에서 ‘복원 전 사본 열기’를 누르세요.');
+        if (!ok) return;
+        // 고르지 않은 내용도 변경 이력에서 찾을 수 있게 한다. 남기지 못해도 합친 결과는 그대로다.
+        for (const id of new Set([...merged.dropped.keys(), ...merged.touched])) {
+          const lost = new Map(merged.dropped.get(id)?.map(file => [file.id, file.content]));
+          if (lost.size) await captureVersion(id, 'restore', '합칠 때 고르지 않은 백업 내용', current.files.map(file => lost.has(file.id) ? { ...file, content: lost.get(file.id)! } : file));
+          await captureVersion(id, 'restore', '백업을 합치기 전', current.files);
+        }
+        return true;
+      };
+      return { imported, restore, previous: !file, planMerge, merge };
     }
 
     const { project, files: importedFiles } = imported;
@@ -666,7 +703,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
       return true;
     };
     return { imported, restore, previous: false };
-  }, [hydrated, showToast, pause, clear, flushPendingSave, monitor, applyLayout]);
+  }, [hydrated, showToast, replaceWith, captureVersion]);
 
   const saveLearningFile = useCallback(
     async (code: string, lang: Language, filename: string) => {

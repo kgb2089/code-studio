@@ -25,8 +25,8 @@ function fileList(files: FileNode[]) {
   return groups;
 }
 
-export function RestoreDialog({ imported, previous, onClose, onConfirm }: {
-  imported: Imported; previous: boolean; onClose(): void; onConfirm(): void;
+export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge }: {
+  imported: Imported; previous: boolean; onClose(): void; onConfirm(): void; onMerge?(): void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [selected, select] = useState<string | null>(null);
@@ -64,6 +64,9 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm }: {
           {all && <span className="text-[var(--text-secondary)]">{extras ? 'v2' : 'v1'}
             {imported.exportedAt && ' · ' + new Date(imported.exportedAt).toLocaleString('ko-KR')}</span>}
         </div>
+        {all && onMerge && <p className="rounded-lg bg-blue-500/10 text-[var(--text-primary)] p-3 break-keep">
+          <strong>다른 기기에서 쓴 것을 더하려면 ‘이 기기에 합치기’를 누르세요.</strong> 이 기기의 파일과 기록을 지우지 않습니다. 아래는 복원할 때 바뀌는 것입니다.
+        </p>}
         <p className="text-[var(--text-secondary)] break-keep">
           {extras ? `설정, 표준 입력, 테스트 케이스 ${extras.session.testCases.length}개, 열린 탭과 화면 배치도 복원합니다.`
             : all ? '현재 설정, 표준 입력, 테스트 케이스와 화면 배치는 유지합니다.'
@@ -136,8 +139,9 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm }: {
           현재 작업을 이 기기에 한 번 보관합니다. 이전 자동 사본과 파일별 복구 지점은 사라집니다.
         </p>}
       </div>
-      <footer className="sticky bottom-0 flex justify-end gap-2 px-4 pb-4 pt-2 text-sm font-semibold bg-[var(--bg-panel)]">
+      <footer className="sticky bottom-0 flex flex-wrap justify-end gap-2 px-4 pb-4 pt-2 text-sm font-semibold bg-[var(--bg-panel)]">
         <button onClick={onClose} className="px-4 py-2.5 rounded-lg bg-[var(--bg-elevated)]">취소</button>
+        {all && onMerge && <button onClick={onMerge} className="px-4 py-2.5 rounded-lg text-white bg-blue-600">이 기기에 합치기</button>}
         <button onClick={onConfirm} className={`px-4 py-2.5 rounded-lg text-white ${all ? 'bg-rose-600' : 'bg-blue-600'}`}>
           {all ? '복원하기' : '프로젝트 추가'}
         </button>

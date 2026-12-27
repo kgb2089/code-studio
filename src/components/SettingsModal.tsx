@@ -313,7 +313,7 @@ export function SettingsModal({
               <p className="text-[11px] text-[var(--text-secondary)] m-0 leading-relaxed">
                 모든 코드는 기기 내부에만 저장됩니다. iPadOS 정책상 <strong>Safari</strong>와{' '}
                 <strong>홈 화면 웹앱</strong>의 저장소는 서로 분리되어 있으므로, 웹앱을 새로 추가하거나 기기를 옮길 때{' '}
-                <strong>전체 백업 (ZIP)</strong>으로 저장한 뒤 <strong>백업 불러오기 (ZIP)</strong>로 복원하세요.
+                <strong>전체 백업 (ZIP)</strong>으로 저장한 뒤 <strong>백업 불러오기 (ZIP)</strong>로 복원하세요. 두 기기에서 따로 쓴 작업은 불러올 때 <strong>이 기기에 합치기</strong>를 고르면 더할 수 있습니다.
                 전체 ZIP에는 설정, 표준 입력, 테스트 케이스, 열린 탭, 화면 배치, 학습 진도, 오답 노트, 학습 목표와 일별 기록, 문법 학습 기록, 모의시험 결과, 내 문제, 교재와 SQL 실습 자료도 들어갑니다. 받은 패키지와 변경 이력은 넣지 않습니다. 공유 전에 학습 입력과 완료 날짜, 이전 오답을 확인하세요.
                 전체 복원 직전의 작업 사본 한 개를 이 기기에서 다시 열 수 있습니다.
               </p>

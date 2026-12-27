@@ -1,0 +1,14 @@
+.merge-item { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; border: 1px solid var(--border-subtle); border-radius: 11px; background: var(--bg-root); }
+.merge-item > div:first-child { overflow-wrap: anywhere; }
+.merge-item small { display: block; font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+.merge-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
+.study-board .merge-choices .exam-button { padding: 6px 8px; background: var(--bg-surface); word-break: keep-all; }
+.study-board .merge-choices .exam-button[aria-pressed=true] { background: var(--learning-action); }
+.merge-choices [aria-pressed=true] small { color: inherit; }
+.merge-item summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; }
+.merge-item summary::before { content: '▸'; margin-right: 6px; }
+.merge-item [open] > summary::before { content: '▾'; }
+.merge-group span { overflow-wrap: anywhere; }
+.merge-records { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; line-height: 1.6; }
+.merge-foot { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; padding: 10px var(--study-gap) calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-subtle); }
+.merge-foot p { flex: 1 1 220px; margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-secondary); word-break: keep-all; }

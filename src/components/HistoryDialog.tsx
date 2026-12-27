@@ -2,10 +2,11 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { ArrowLeft, ChevronRight, History as HistoryIcon, X } from 'lucide-react';
 import { formatBytes } from '../engines/engineManager';
 import { changeHistory, loadHistory } from '../storage/db';
-import { countRows, diffLines, foldRows } from '../storage/history/lineDiff';
+import { countRows, diffLines } from '../storage/history/lineDiff';
 import { compareStates, day, limits, nameVersion, reasonText, removeVersion, sizeOf, stateOf, versionState, type FileChange, type FileState, type History, type Version } from '../storage/history/records';
 import type { CaptureVersion } from '../storage/useHistory';
 import type { FileNode, Project } from '../types/ide';
+import { LineDiff } from './LineDiff';
 import './learningDashboard.css';
 import './problemBank.css';
 import './exam.css';
@@ -39,16 +40,6 @@ function when(at: number, now = Date.now()) {
 }
 const summary = (changes: readonly FileChange[]) => !changes.length ? '바뀐 파일 없음' : `${changes[0].path}${changes.length > 1 ? ` 외 ${changes.length - 1}개` : ''}`;
 
-function Diff({ change }: { change: FileChange }) {
-  const { blocks, tail } = useMemo(() => foldRows(diffLines(change.before, change.after)), [change.before, change.after]);
-  if (!blocks.length) return <p className="exam-note">{change.kind === 'moved' ? '내용은 같습니다.' : '줄 끝의 표시만 다르거나 빈 파일입니다.'}</p>;
-  const skip = (count: number) => count > 0 && <p className="diff-skip">같은 줄 {count}개</p>;
-  return <div className="diff" tabIndex={0} role="group" aria-label={change.path + '에서 달라진 줄'}>
-    {blocks.map((block, i) => <div key={i}>{skip(block.skipped)}
-      {block.rows.map(row => <div key={`${row.before}-${row.after}`} className="diff-row" data-kind={row.kind}>
-        <span className="diff-no">{row.before}</span><span className="diff-no">{row.after}</span><span className="diff-sign" role={row.kind === 'same' ? undefined : 'img'} aria-label={row.kind === 'removed' ? '전에 있던 줄' : row.kind === 'added' ? '새로 생긴 줄' : undefined}>{row.kind === 'removed' ? '−' : row.kind === 'added' ? '+' : ''}</span><code>{row.text || ' '}</code></div>)}</div>)}
-    {skip(tail)}</div>;
-}
 function ChangeTitle({ change }: { change: FileChange }) {
   const { added, removed } = useMemo(() => countRows(diffLines(change.before, change.after)), [change.before, change.after]);
   return <><b>{change.path}</b><small>{changeText[change.kind]}{change.from && ` · 전에는 ${change.from}`}{added > 0 && ` · +${added}줄`}{removed > 0 && ` · −${removed}줄`}</small></>;
@@ -132,7 +123,7 @@ export function HistoryDialog({ close, project, files, running, capture, restore
         <p role="status">{changes.length ? `${before}에서 ${after}까지 파일 ${changes.length}개가 바뀌었습니다. − 줄은 ${before}에, + 줄은 ${after}에 있습니다.` : `${before}와(과) ${after}의 파일이 모두 같습니다.`}</p></section>
       {changes.map(change => { const file = mine.find(each => each.id === change.id || each.path === change.path || each.path === change.from);
         const live = file && files.find(each => each.id === file.id && each.type === 'file');
-        return <details key={change.path + change.kind} className="history-file" open={changes.length === 1 || undefined}><summary><ChangeTitle change={change} /></summary><Diff change={change} />
+        return <details key={change.path + change.kind} className="history-file" open={changes.length === 1 || undefined}><summary><ChangeTitle change={change} /></summary><LineDiff before={change.before} after={change.after} label={change.path + '에서 달라진 줄'} same={change.kind === 'moved' ? '내용은 같습니다.' : undefined} />
           {file && <div className="exam-row">{!target && change.kind !== 'moved' && <button type="button" className={main} disabled={busy || running} onClick={() => void restore(file)}>{change.kind === 'deleted' ? '이 파일 다시 만들기' : `#${item.no}의 내용으로 되돌리기`}</button>}
             {live && /\.(py|c)$/.test(live.name) && live.content !== file.content && <button type="button" className={plain} onClick={() => { pin(live.id, file.content); showToast(`#${item.no}의 ${live.name}을(를) 수정 전 코드로 정했습니다. 실행 추적의 '수정 전후 비교'에서 실행하세요.`); }}>실행 비교의 수정 전으로 쓰기</button>}</div>}</details>; })}
       {mine.length > touched.size && changes.length > 0 && <p className="exam-note">그대로인 파일 · {mine.filter(file => !touched.has(file.path)).map(file => file.path).slice(0, 12).join(', ') || '없음'}</p>}

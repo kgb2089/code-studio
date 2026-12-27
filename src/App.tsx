@@ -68,6 +68,8 @@ const BookDialog = lazy(() => import('./components/BookDialog').then(module => (
   <LoadFailed name="내 교재" close={close}>교재 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 만든 교재는 저장되어 있습니다.</LoadFailed> })));
 const SqlDialog = lazy(() => import('./components/SqlDialog').then(module => ({ default: module.SqlDialog }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="SQL 실습" close={close}>SQL 실습 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 만든 데이터베이스는 저장되어 있습니다.</LoadFailed> })));
+const MergeDialog = lazy(() => import('./components/MergeDialog').then(module => ({ default: module.MergeDialog }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="백업 합치기" close={close}>합치기 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 바뀐 것은 없습니다.</LoadFailed> })));
 const HistoryDialog = lazy(() => import('./components/HistoryDialog').then(module => ({ default: module.HistoryDialog }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="변경 이력" close={close}>변경 이력 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 남긴 버전은 그대로 있습니다.</LoadFailed> })));
 const noStops: BreakStop[] = [];
@@ -120,6 +122,7 @@ export function App() {
   const [saveOpen, setSaveOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [preview, setPreview] = useState<Awaited<ReturnType<typeof prepareImport>>>();
+  const [merging, setMerging] = useState(false);
   const readingBackup = useRef(false);
   const [dialog, setDialog] = useState<DialogRequest | null>(null);
   const [shownProblem, setShownProblem] = useState<CodingProblem>();
@@ -269,7 +272,7 @@ export function App() {
     readingBackup.current = true;
     try {
       const imported = await prepareImport(file);
-      if (imported) setPreview(imported);
+      if (imported) { setMerging(false); setPreview(imported); }
     } catch (err) {
       const message = err instanceof Error ? err.message : '알 수 없는 오류';
       showToast(file ? 'ZIP 복원 실패 · ' + message : '주의 · ' + message);
@@ -278,14 +281,14 @@ export function App() {
     }
   }, [prepareImport, showToast]);
 
-  const confirmRestore = async () => {
+  const confirmRestore = async (choices?: Parameters<NonNullable<NonNullable<typeof preview>['merge']>>[0]) => {
     if (!preview || restoreLock.current) return;
     setPreview(undefined);
     if (getJobKind()) {
-      showToast('실행이나 채점을 중단한 뒤 다시 복원해 주세요.');
+      showToast(`실행이나 채점을 중단한 뒤 다시 ${choices ? '합쳐' : '복원해'} 주세요.`);
       return;
     }
-    if (!(await preview.restore())) return;
+    if (!(await (choices ? preview.merge?.(choices) : preview.restore()))) return;
     clearTrace();
     clearOutput();
     setBreakpoints({});
@@ -1064,8 +1067,11 @@ export function App() {
         onOpenDialog={setDialog}
       />
 
-      {preview && <RestoreDialog imported={preview.imported} previous={preview.previous}
-        onClose={() => setPreview(undefined)} onConfirm={confirmRestore} />}
+      {preview && !(merging && preview.planMerge) && <RestoreDialog imported={preview.imported} previous={preview.previous}
+        onClose={() => setPreview(undefined)} onConfirm={() => void confirmRestore()} onMerge={preview.planMerge && (() => setMerging(true))} />}
+      {preview?.planMerge && merging && <div className="learning-panel"><Suspense fallback={null}>
+        <MergeDialog exportedAt={preview.imported.kind === 'all' ? preview.imported.exportedAt : undefined} planMerge={preview.planMerge} back={() => setMerging(false)} close={() => setPreview(undefined)} onMerge={choices => void confirmRestore(choices)} />
+      </Suspense></div>}
 
       {/* 풀이 중에는 학습 패널을 열지 않고도 문제를 다시 읽는다. */}
       {shownProblem && <div className="learning-panel">
