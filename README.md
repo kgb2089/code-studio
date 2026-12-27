@@ -4,7 +4,7 @@
 
 **[앱 열기](https://kgb2089.github.io/code-studio/) · [첫 프로그램 실행](docs/user/USER_MANUAL.md) · [개발 인수인계](docs/HANDOFF.md)**
 
-앱 v1.0.0 · 4차 개발 87단계 완료 · 84단계까지 배포 완료([175bab2](https://github.com/kgb2089/code-studio/commit/175bab2c9065440d9975c0e94f8769ad4954b358)) · 85~87단계는 배포 전 · 문서 갱신 2026-12-27
+앱 v1.0.0 · 4차 개발 88단계 완료 · 87단계까지 배포 완료([e1ad3d6](https://github.com/kgb2089/code-studio/commit/e1ad3d69450fc649810e51884d1e85705766e7e3)) · 88단계는 배포 전 · 문서 갱신 2026-12-27
 
 ## 사용하기 전에
 
@@ -14,9 +14,14 @@
 
 **중요한 파일은 설정 → 전체 백업 (ZIP)으로 따로 보관하세요.** 프로젝트는 기기의 IndexedDB와 localStorage에 저장됩니다. 이 소스의 전체 복원은 ZIP과 프로젝트 구조를 검사하고 저장 후 목록을 교체합니다. 한 곳만 성공하면 경고하며 양쪽 실패 시 기존 편집을 유지합니다. 위 앱 링크는 기존 배포본입니다. 8단계부터 전체 백업은 표준 입력과 테스트 케이스도 포함하므로 다른 사람에게 전달하기 전에 내용을 확인하세요.
 
-### 87단계 · Apple Pencil 필기
+### 88단계 · 통합 검증과 안정화
 
-**CodeStudio-Stage87.zip**은 앱을 빌드하는 전체 소스입니다. 개인 작업을 옮길 때는 앱 설정에서 만든 **전체 백업 (ZIP)**을 사용하세요. 공개 앱에는 84단계까지 적용되어 있습니다.
+**CodeStudio-Stage88.zip**은 앱을 빌드하는 전체 소스입니다. 개인 작업을 옮길 때는 앱 설정에서 만든 **전체 백업 (ZIP)**을 사용하세요. 공개 앱에는 87단계까지 적용되어 있습니다.
+
+- 배포했던 여덟 버전에서 쓰던 파일과 학습 기록이 최신 버전으로 그대로 이어지는 것을 실제 브라우저에서 확인했습니다. 그때의 백업 파일은 자동 테스트로 계속 확인합니다.
+- 폭이 좁은 화면에서 필기 종이가 필요 없이 옆으로 밀리던 문제를 고쳤습니다. 실제 iPad에서 볼 항목은 [iPad 확인표](docs/user/IPAD_CHECK.md)에 모았습니다. [실습 방법](docs/user/USER_MANUAL.md)
+
+### 87단계 · Apple Pencil 필기
 
 - 코드, 자료구조 그림과 설명 위에 **Apple Pencil로 필기**할 수 있습니다. 펜은 쓰고 손가락은 화면을 넘깁니다. 펜이 없으면 마우스나 손가락으로도 씁니다.
 - 필기는 **내 교재**에 저장되어 전체 백업과 HTML 내보내기, 인쇄에 함께 들어갑니다. 빈 필기장도 만들 수 있습니다. [실습 방법](docs/user/USER_MANUAL.md)
@@ -253,7 +258,7 @@
 - 깊은 폴더의 동명 파일을 실행·추적·채점하거나 단일 프로젝트 ZIP으로 옮길 때 최상위 폴더까지 보존합니다. 같은 위치에서 이름이 겹치면 [경로 문제 해결](docs/user/TROUBLESHOOTING.md)을 확인하세요.
 - **검증 완료** · Python·C17과 백업 v1·v2 조합, 빌드, 전체 자동 테스트와 모의 오프라인 검사를 마쳤습니다. [검증 기록](docs/developer/TESTING.md)
 - **확인할 사항** · 실제 기기의 터치, 저장 및 업데이트 동작은 추가 확인이 필요합니다. iPad Safari와 홈 화면 앱에서는 아직 검증하지 않았습니다. [알려진 문제](docs/developer/KNOWN_ISSUES.md)
-- **다음 개발 계획** · 3차 개발 59~79단계에서 Python·C17 문법을 더하고 52개 주제마다 10문제를 갖췄습니다. 다음 작업은 88단계 통합 검증과 안정화입니다. 80~88단계는 도구와 기능을 확장하는 4차 개발입니다. 자세한 계획은 [로드맵](ROADMAP.md)에 정리했습니다.
+- **다음 개발 계획** · 3차 개발 59~79단계에서 Python·C17 문법을 더하고 52개 주제마다 10문제를 갖췄습니다. 계획한 88단계를 모두 마쳤고, 다음에는 iPad 확인 결과를 반영하고 후보를 고릅니다. 80~88단계는 도구와 기능을 확장하는 4차 개발입니다. 자세한 계획은 [로드맵](ROADMAP.md)에 정리했습니다.
 
 ### 36단계에서 달라진 점
 
@@ -407,7 +412,7 @@ C17 함수 전체를 한 줄에 써도 초기화한 2차원 지역 배열의 생
 |---|---|
 | 처음 사용하거나 구조 이해하기 | [프로젝트 안내](docs/user/PROJECT_GUIDE.md) · [파일 안내](docs/user/FILE_GUIDE.md) · [동작 원리](docs/user/HOW_IT_WORKS.md) |
 | 기기에서 연습하기 | [사용 설명서](docs/user/USER_MANUAL.md) · [문제 해결](docs/user/TROUBLESHOOTING.md) |
-| 수정본 적용하기 | [GitHub 관리](docs/user/GITHUB_GUIDE.md) · [아이패드 업데이트](docs/user/UPDATE_GUIDE.md) |
+| 수정본 적용하기 | [GitHub 관리](docs/user/GITHUB_GUIDE.md) · [아이패드 업데이트](docs/user/UPDATE_GUIDE.md) · [iPad 확인표](docs/user/IPAD_CHECK.md) |
 
 ## 개발자용 · 9개
 
@@ -447,7 +452,7 @@ npm run preview
 
 predev와 prebuild가 실행 엔진을 복사합니다. 별도 복사는 `npm run setup:engines`, 아이콘 재생성은 `npm run setup:icons`입니다. 생성된 의존성, 엔진, 배포 폴더는 소스 ZIP에 포함하지 않습니다.
 
-87단계 빌드와 자동 테스트 122개 파일 5,488건이 통과했습니다. 기존 5,472건을 유지하고 16건을 추가했습니다. Node.js 22에서 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`으로 확인했습니다. Node.js 24와 26에서는 앞에 `NODE_OPTIONS=--no-experimental-webstorage`를 붙입니다. 로컬 Chromium에서 공개된 43단계 소스의 빌드를 58단계로 업데이트한 뒤 파일과 학습 기록이 유지되는지, 서버를 끈 상태에서 수정 전후를 비교할 수 있는지 확인했습니다. [검증 기록](docs/developer/TESTING.md)에 범위를 정리했습니다. iPad 실기기 검증은 보류했습니다. [배포 워크플로](.github/workflows/deploy.yml)는 main에 변경이 올라오면 빌드한 dist를 Pages에 게시합니다. 문서만 고쳐도 배포가 실행되므로 병합 전 변경 범위를 확인하세요.
+88단계 빌드와 자동 테스트 124개 파일 5,506건이 통과했습니다. 기존 5,488건을 유지하고 18건을 추가했습니다. Node.js 22에서 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`으로 확인했습니다. Node.js 24와 26에서는 앞에 `NODE_OPTIONS=--no-experimental-webstorage`를 붙입니다. 로컬 Chromium에서 공개된 43단계 소스의 빌드를 58단계로 업데이트한 뒤 파일과 학습 기록이 유지되는지, 서버를 끈 상태에서 수정 전후를 비교할 수 있는지 확인했습니다. [검증 기록](docs/developer/TESTING.md)에 범위를 정리했습니다. iPad 실기기 검증은 보류했습니다. [배포 워크플로](.github/workflows/deploy.yml)는 main에 변경이 올라오면 빌드한 dist를 Pages에 게시합니다. 문서만 고쳐도 배포가 실행되므로 병합 전 변경 범위를 확인하세요.
 
 ## 주요 의존성과 라이선스
 

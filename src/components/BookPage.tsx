@@ -25,8 +25,9 @@ export const SheetView = memo(function SheetView({ block, writing }: { block: Bl
     watch.observe(frame.current!); watch.observe(page.current!);
     return () => watch.disconnect();
   }, []);
-  return <div ref={frame} className="bk-inked ink-frame" style={size.height ? { height: Math.ceil(size.height * size.scale) } : undefined}>
+  // 종이는 크기를 바꾸기 전의 폭으로 자리를 차지한다. 줄인 크기의 틀로 감싸 빈 곳까지 밀리지 않게 한다.
+  return <div ref={frame} className="bk-inked ink-frame"><div className="ink-fit" style={size.height ? { width: paperWidth * size.scale, height: Math.ceil(size.height * size.scale) } : undefined}>
     <div ref={page} className="ink-scale" data-ink={writing ? block.id : undefined} style={{ width: paperWidth, transform: size.scale === 1 ? undefined : `scale(${size.scale})` }}>
-      {draw(sheetNode(block), 0)}{writing && <svg className="bk-ink" aria-hidden><path data-live="" /></svg>}</div></div>;
+      {draw(sheetNode(block), 0)}{writing && <svg className="bk-ink" aria-hidden><path data-live="" /></svg>}</div></div></div>;
 });
 export const BlockView = ({ block }: { block: Block }) => block.ink?.length || block.type === 'sheet' ? <SheetView block={block} /> : <>{draw(blockNode(block), 0)}</>;
