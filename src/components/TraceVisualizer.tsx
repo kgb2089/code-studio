@@ -40,6 +40,7 @@ import { createDictTracker, type DictStep } from './pythonDictSteps';
 import { listId } from '../engines/pythonValues';
 import { createListTracker, is2DArray, type ListStep } from './pythonListSteps';
 import { matchArrayPointers, type PointerTargets } from './arrayPointers';
+import type { SceneSource } from '../textbook/scene';
 import type { Language } from '../types/ide';
 import type { TraceResult, TraceStep, TraceValue, TraceVariable } from '../types/trace';
 
@@ -58,6 +59,8 @@ interface TraceVisualizerProps {
   watch?: WatchActions;
   search?: SearchActions;
   versus?: VersusActions;
+  /** 지금 보는 단계를 교재에 담는다. */
+  onCapture?: (source: SceneSource) => void;
 }
 
 type ArrayViewMode = 'auto' | 'bars' | 'cells' | 'stack' | 'queue';
@@ -999,6 +1002,7 @@ export function TraceVisualizer({
   watch,
   search,
   versus,
+  onCapture,
 }: TraceVisualizerProps) {
   const [memoryFirst, setMemoryFirst] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -1421,6 +1425,8 @@ export function TraceVisualizer({
                 <span className="min-w-0 break-words text-xs font-bold text-[var(--text-primary)]">
                   {current.narrative}
                 </span>
+                {onCapture && <button type="button" className="min-h-9 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                  onClick={() => { setPlaying(false); onCapture({ step: current.step, previous: rawSteps[current.rawIndex - 1], total: rawSteps.length, text: current.narrative, tree: current.tree, linked: current.linked, language: traceLanguage }); }}>이 장면 교재에 담기</button>}
                 {!stopRun && <div className="flex items-center gap-1.5 text-[10px] font-mono">
                   {current.comparisonsSoFar > 0 && (
                     <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">

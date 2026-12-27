@@ -142,6 +142,8 @@ export interface WorkspaceSession {
   /** 모의시험을 처음 시작할 때부터 생긴다. */
   exams?: import('../learning/exam/records').ExamBook;
   /** 문제를 처음 만들거나 받을 때부터 생긴다. */
+  /** SQL 실습의 문제 기록. 문법 기록과 모양이 같다. */
+  sql?: import('../learning/grammar/records').GrammarBook;
   ownProblems?: import('../learning/own/records').OwnBook;
   learningProgress?: import('../learning/progress').LearningProgress;
   activeProjectId: string;

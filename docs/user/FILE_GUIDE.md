@@ -196,3 +196,9 @@
 [packages](../../src/engines/packages/catalog.ts)에 패키지 목록, 받기와 불러오기가, [PackageDialog.tsx](../../src/components/PackageDialog.tsx)와 [Figures.tsx](../../src/components/Figures.tsx)에 화면이 있습니다. 목록은 [update-packages.mjs](../../scripts/update-packages.mjs)로 다시 만듭니다. 검사는 [packages](../../tests/packages.test.ts)와 [packages-ui](../../tests/packages-ui.test.ts)에 있습니다.
 
 [history](../../src/storage/history/records.ts)에 변경 이력의 기록과 줄 견주기가, [useHistory.ts](../../src/storage/useHistory.ts)에 저절로 남기는 규칙이, [HistoryDialog.tsx](../../src/components/HistoryDialog.tsx)에 화면이 있습니다. 검사는 [history](../../tests/history.test.ts)와 [history-ui](../../tests/history-ui.test.ts)에 있습니다.
+
+[textbook](../../src/textbook/records.ts)에 교재의 기록, 화면 조각, 장면 담기와 HTML 내보내기가, [BookDialog.tsx](../../src/components/BookDialog.tsx)와 [BookPage.tsx](../../src/components/BookPage.tsx)에 화면이 있습니다. 검사는 [textbook](../../tests/textbook.test.ts)과 [textbook-ui](../../tests/textbook-ui.test.ts)에 있습니다.
+
+[sql](../../src/sql/runner.ts)에 실행, 과정 나누기, 채점, 실습 자료와 문제가, [SqlDialog.tsx](../../src/components/SqlDialog.tsx), [SqlStudy.tsx](../../src/components/SqlStudy.tsx)와 [SqlViews.tsx](../../src/components/SqlViews.tsx)에 화면이 있습니다. 검사는 [sql](../../tests/sql.test.ts)과 [sql-ui](../../tests/sql-ui.test.ts)에 있습니다.
+
+[ink](../../src/textbook/ink.ts)에 필기의 형식과 지우개가, [lesson](../../src/textbook/lesson.ts)에 학습 화면을 담는 방법이, [InkBoard.tsx](../../src/components/InkBoard.tsx)에 필기 화면이 있습니다. 검사는 [ink](../../tests/ink.test.ts)와 [ink-ui](../../tests/ink-ui.test.ts)에 있습니다.

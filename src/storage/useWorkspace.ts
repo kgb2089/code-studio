@@ -21,6 +21,8 @@ import type { FileState } from './history/records';
 import {
   deleteFileNodes,
   deleteProjectFromDB,
+  loadBases,
+  loadBooks,
   loadWorkspaceSnapshotSync,
   loadWorkspaceState,
   readBeforeRestore,
@@ -55,6 +57,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   const [dailyLog, setDailyLog] = useState(() => readDaily(initialData.session.dailyLog));
   const [notebook, setNotebook] = useState(() => readNotebook(initialData.session.notebook));
   const [grammar, setGrammar] = useState(() => readGrammar(initialData.session.grammar));
+  const [sql, setSql] = useState(() => readGrammar(initialData.session.sql, false, 'sql'));
   const [exams, setExams] = useState(() => readExams(initialData.session.exams));
   const [ownProblems, setOwnProblems] = useState(() => readOwn(initialData.session.ownProblems));
   const [learningProgress, setLearningProgress] = useState(() => readProgress(initialData.session.learningProgress));
@@ -96,6 +99,9 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   }, [epoch]);
   const updateGrammar = useCallback((change: Parameters<typeof setGrammar>[0]) => {
     if (epoch === workspaceEpoch.current && !restoreLock.current) setGrammar(change);
+  }, [epoch]);
+  const updateSql = useCallback((change: Parameters<typeof setSql>[0]) => {
+    if (epoch === workspaceEpoch.current && !restoreLock.current) setSql(change);
   }, [epoch]);
   const updateExams = useCallback((change: Parameters<typeof setExams>[0]) => {
     if (epoch === workspaceEpoch.current && !restoreLock.current) setExams(change);
@@ -150,6 +156,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
         setDailyLog(readDaily(data.session.dailyLog));
         setNotebook(readNotebook(data.session.notebook));
         setGrammar(readGrammar(data.session.grammar));
+        setSql(readGrammar(data.session.sql, false, 'sql'));
         setExams(readExams(data.session.exams));
         setOwnProblems(readOwn(data.session.ownProblems));
         const progress = readProgress(data.session.learningProgress);
@@ -191,8 +198,8 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   // 파일 내용만 바뀌면 세션과 배치의 참조를 유지해야 큰 사본의 편집 기록을 사용할 수 있다.
   const session = useMemo(() => ({
     activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook,
-    ...(grammar ? { grammar } : {}), ...(exams ? { exams } : {}), ...(ownProblems ? { ownProblems } : {}),
-  }), [activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook, grammar, exams, ownProblems]);
+    ...(grammar ? { grammar } : {}), ...(sql ? { sql } : {}), ...(exams ? { exams } : {}), ...(ownProblems ? { ownProblems } : {}),
+  }), [activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook, grammar, sql, exams, ownProblems]);
   const layout = useMemo(() => ({
     sidebarWidth, rightPanelWidth, bottomHeight, portraitVizHeight, sidebarOpen, rightPanelOpen, bottomCollapsed,
   }), [sidebarWidth, rightPanelWidth, bottomHeight, portraitVizHeight, sidebarOpen, rightPanelOpen, bottomCollapsed]);
@@ -541,7 +548,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
 
   const exportBackup = useCallback(() => {
     const state = currentSnapshot.current;
-    return exportAllProjectsAsZip(state.projects, state.files, state);
+    return exportAllProjectsAsZip(state.projects, state.files, state, loadBooks, loadBases);
   }, []);
 
   // 확인 전에는 읽기만 한다. 자동 사본도 ZIP과 동일한 파서로 검사한다.
@@ -580,9 +587,10 @@ export function useWorkspace(showToast: (message: string | null) => void) {
         const dailyLog = imported.extras?.session.dailyLog ?? current.session.dailyLog;
         // 문법 기록이 없는 백업은 이전 버전에서 만들었거나 문법을 풀지 않은 것이다. 지금 기록을 지우지 않는다.
         const grammar = imported.extras?.session.grammar ?? current.session.grammar;
+        const sql = imported.extras?.session.sql ?? current.session.sql;
         const exams = restoreExams(imported.extras?.session.exams, current.session.exams);
         const ownProblems = restoreOwn(imported.extras?.session.ownProblems, current.session.ownProblems);
-        const nextSession = { ...restoredSession, learningProgress, notebook, dailyLog, ...(grammar ? { grammar } : {}), ...(exams ? { exams } : {}), ...(ownProblems ? { ownProblems } : {}) };
+        const nextSession = { ...restoredSession, learningProgress, notebook, dailyLog, ...(grammar ? { grammar } : {}), ...(sql ? { sql } : {}), ...(exams ? { exams } : {}), ...(ownProblems ? { ownProblems } : {}) };
         const nextSettings = imported.extras?.settings ?? current.settings;
         const nextLayout = imported.extras
           ? fitLayout(imported.extras.layout, window.innerWidth, window.innerHeight) : current.layout;
@@ -591,8 +599,10 @@ export function useWorkspace(showToast: (message: string | null) => void) {
         pause();
         try {
           const previous = serializeBackup(current.projects, current.files, current);
+          const { textbooks, databases } = imported.extras ?? {};
+          const apart: [books?: typeof textbooks, bases?: typeof databases] = databases ? [textbooks, databases] : textbooks ? [textbooks] : [];
           const result = await replaceWorkspaceInDB(imported.projects, imported.files,
-            nextSettings, nextSession, nextLayout, previous);
+            nextSettings, nextSession, nextLayout, previous, ...apart);
           if (!result.localStorage && !result.indexedDB) {
             showToast('복원 실패 · 사본과 새 작업을 저장하지 못해 기존 작업을 유지했습니다. 저장 공간과 권한을 확인하세요.');
             return;
@@ -614,6 +624,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
           setDailyLog(dailyLog);
           setNotebook(notebook);
           setGrammar(grammar);
+          setSql(sql);
           setExams(exams);
           setOwnProblems(ownProblems);
           setLearningProgress(learningProgress);
@@ -624,7 +635,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
             showToast(`전체 백업 복원 완료! (프로젝트 ${imported.projects.length}개, 파일 ${fileCount}개)`);
           } else {
             const saved = result.localStorage ? 'localStorage' : 'IndexedDB';
-            showToast(`주의 · ${saved}에만 복원했습니다. 원본 ZIP을 보관하고 저장 공간을 확인하세요.`);
+            showToast(`주의 · ${saved}에만 복원했습니다. ${!result.indexedDB && apart.length ? [textbooks && '교재', databases && 'SQL 실습 자료'].filter(Boolean).join('와 ') + '는 복원하지 못했습니다. ' : ''}원본 ZIP을 보관하고 저장 공간을 확인하세요.`);
           }
           return true;
         } catch (error) {
@@ -839,7 +850,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   }, [settings, hydrated, monitor]);
 
   return {
-    dailyLog, setDailyLog: updateDaily, notebook, setNotebook: updateNotebook, grammar, setGrammar: updateGrammar, exams, setExams: updateExams, ownProblems, setOwnProblems: updateOwn, learningProgress, setLearningProgress: updateProgress, selectedTopicId, setSelectedTopicId,
+    dailyLog, setDailyLog: updateDaily, notebook, setNotebook: updateNotebook, grammar, setGrammar: updateGrammar, sql, setSql: updateSql, exams, setExams: updateExams, ownProblems, setOwnProblems: updateOwn, learningProgress, setLearningProgress: updateProgress, selectedTopicId, setSelectedTopicId,
     recoverCopy, captureVersion, restoreFile, openVersion, saveStatus, hydrated, restoring, restoreLock, editorKey: workspaceEpoch.current, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject,

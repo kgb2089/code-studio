@@ -20,6 +20,7 @@ import { SortComparisonLab } from './SortComparisonLab';
 import { sortInput, type OutputRunner } from '../learning/sortComparison';
 import { KnapsackSpaceLab } from './KnapsackSpaceLab';
 import { KnapsackLab } from './KnapsackLab';
+import { guideLoaders } from '../learning/guides';
 import { bagCode, parseBag, type BagState } from '../learning/knapsack';
 import { FibComparisonLab } from './FibComparisonLab';
 import { RecursionPrediction } from './RecursionPrediction';
@@ -31,6 +32,7 @@ import { recursionInput, recursionCode, recursionHint, type DemoFrame } from '..
 import { TreeDiagram } from './TreeDiagram';
 import {
   BookOpen,
+  PenLine,
   Code2,
   Copy,
   HelpCircle,
@@ -790,6 +792,7 @@ export function LearningPanel({
   const [codeLang, setCodeLang] = useState<Language>(saved?.language ?? 'python');
   const [showHint, setShowHint] = useState(false);
   const [openLab, setOpenLab] = useState('');
+  const [writeError, setWriteError] = useState('');
   const labRef = useRef<HTMLDetailsElement>(null);
   const [efficiencyOpen, setEfficiencyOpen] = useState(false);
   const efficiencyRef = useRef<HTMLDetailsElement>(null);
@@ -835,6 +838,7 @@ export function LearningPanel({
     setPlaying(false);
     setShowHint(false);
     setInputError(false);
+    setWriteError('');
   }, [topic.id, loadedId]);
 
   const simulationInput = loadedId === topic.id ? appliedInput : initialInput;
@@ -960,6 +964,19 @@ export function LearningPanel({
     jumpTo('steps');
   }
 
+  /** 설명이나 단계 그림을 교재에 담고 필기한다. 담는 코드는 누를 때 불러온다. */
+  async function writeOn(what: '설명' | '그림') {
+    setPlaying(false); setWriteError('');
+    try {
+      const { lessonBlocks, stepBlocks } = await import('../textbook/lesson');
+      const blocks = what === '그림' ? await stepBlocks(topic, currentStep, safeIdx, steps.length, canvas.current?.querySelector('svg'))
+        : lessonBlocks(topic, await guideLoaders[topic.id]?.().then(module => module.default, () => undefined), example, codeLang);
+      solver!.book!.write!(blocks, what);
+    } catch { setWriteError(`${what}을 담지 못했습니다. 앱을 다시 연 뒤에도 같으면 인터넷에 연결해 앱을 업데이트하세요.`); }
+  }
+  const writer = (what: '설명' | '그림') => solver?.book?.write && <button type="button" onClick={() => void writeOn(what)}
+    className="min-h-11 rounded-lg border border-[var(--border-strong)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"><PenLine className="mr-1 inline h-3.5 w-3.5" aria-hidden />이 {what}에 필기</button>;
+
   function moveTo(index: number) {
     setPlaying(false);
     setStepIdx(Math.max(0, Math.min(steps.length - 1, index)));
@@ -1044,6 +1061,8 @@ export function LearningPanel({
             const section = e.target.value;
             if (section === 'bank') openBank();
             else if (section === 'own') { setPlaying(false); solver!.own!.show(); }
+            else if (section === 'book') { setPlaying(false); solver!.book!.show(); }
+            else if (section === 'sql') { setPlaying(false); solver!.sql!.show(); }
             else if (section === 'exam') { setPlaying(false); solver!.exam!.show(); }
             else if (section === 'dashboard') openDashboard();
             else if (section === 'notes') openNotes();
@@ -1055,6 +1074,8 @@ export function LearningPanel({
           <option value="bank">문제은행</option>
           {solver?.exam && <option value="exam">모의시험</option>}
           {solver?.own && <option value="own">내 문제</option>}
+          {solver?.book && <option value="book">내 교재</option>}
+          {solver?.sql && <option value="sql">SQL 실습</option>}
           {setNotebook && <option value="notes">오답 노트</option>}
           {setProgress && <option value="dashboard">대시보드</option>}
           <option value="overview">개념</option>
@@ -1128,6 +1149,8 @@ export function LearningPanel({
               <div className="font-mono font-semibold text-purple-400">{topic.complexity.space}</div>
             </div>
           </div>
+          {writer('설명')}
+          {writeError && <p role="alert" className="m-0 text-xs font-semibold">{writeError}</p>}
         </div>
 
         <ConceptGuide key={'guide-' + topic.id} topicId={topic.id} show={showExample} open={onSelectTopic} />
@@ -1328,6 +1351,7 @@ export function LearningPanel({
               </div>
             </div>
             <p className="text-xs text-[var(--text-primary)] m-0">{currentStep.description}</p>
+            {writer('그림')}
           </div>
 
           <LearningPlayback sliderRef={sliderRef} index={safeIdx} count={steps.length} playing={playing} speed={speedMs}

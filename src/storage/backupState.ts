@@ -4,12 +4,18 @@ import { readGrammar } from '../learning/grammar/records';
 import { portableOwn, readOwn } from '../learning/own/records';
 import { readNotebook } from '../learning/review';
 import { readProgress } from '../learning/progress';
+import { readBases, type SqlBase } from '../sql/records';
+import { readBooks, type Textbook } from '../textbook/records';
 import type { AppSettings, FileNode, LayoutState, Project, TestCase, WorkspaceSession } from '../types/ide';
 
 export interface BackupExtras {
   settings: AppSettings;
   session: WorkspaceSession & { testCases: TestCase[] };
   layout: LayoutState;
+  /** 교재는 세션과 따로 저장한다. 없으면 교재가 없는 백업이다. */
+  textbooks?: Textbook[];
+  /** SQL 실습의 데이터베이스도 따로 저장한다. */
+  databases?: SqlBase[];
 }
 
 type RecordValue = Record<string, unknown>;
@@ -67,9 +73,12 @@ export function readExtras(data: RecordValue, projects: Set<string>, files: Map<
   const daily = session.dailyLog === undefined ? {} : { dailyLog: readDaily(session.dailyLog, true) };
   const notes = session.notebook === undefined ? {} : { notebook: readNotebook(session.notebook, true) };
   const grammar = session.grammar === undefined ? {} : { grammar: readGrammar(session.grammar, true) };
+  const sql = session.sql === undefined ? {} : { sql: readGrammar(session.sql, true, 'sql') };
   const exams = session.exams === undefined ? {} : { exams: readExams(session.exams, true) };
   const own = session.ownProblems === undefined ? {} : { ownProblems: readOwn(session.ownProblems, true) };
-  return { settings, layout, session: { ...daily, ...notes, ...grammar, ...exams, ...own, activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, ...progress } };
+  const books = data.textbooks === undefined ? {} : { textbooks: readBooks(data.textbooks) };
+  const bases = data.databases === undefined ? {} : { databases: readBases(data.databases) };
+  return { settings, layout, ...books, ...bases, session: { ...daily, ...notes, ...grammar, ...sql, ...exams, ...own, activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, ...progress } };
 }
 
 // 기존 세션에는 삭제한 파일이 최근 목록에 남을 수 있다. 내보낼 사본에서만 정리한다.
@@ -85,6 +94,7 @@ export function portableSession(session: WorkspaceSession, projects: Project[], 
     ...(session.dailyLog === undefined ? {} : { dailyLog: session.dailyLog }),
     ...(session.notebook === undefined ? {} : { notebook: session.notebook }),
     ...(session.grammar === undefined ? {} : { grammar: session.grammar }),
+    ...(session.sql === undefined ? {} : { sql: session.sql }),
     ...(session.exams === undefined ? {} : { exams: portableExams(session.exams) }),
     ...(session.ownProblems === undefined ? {} : { ownProblems: portableOwn(session.ownProblems) }),
     ...(session.learningProgress === undefined ? {} : { learningProgress: session.learningProgress }),

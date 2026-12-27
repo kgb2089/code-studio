@@ -1,4 +1,6 @@
 import { portableSession, readExtras, type BackupExtras } from './backupState';
+import type { SqlBase } from '../sql/records';
+import type { Textbook } from '../textbook/records';
 import JSZip from 'jszip';
 import type { FileNode, Project } from '../types/ide';
 import { createPathResolver, ProjectPathError } from './projectPaths';
@@ -81,18 +83,23 @@ export function serializeBackup(projects: Project[], files: FileNode[], extras?:
   if (!extras) return JSON.stringify({ format: 'code-studio-all-v1', exportedAt, projects, files });
   const session = portableSession(extras.session, projects, files);
   const raw = JSON.stringify({ format: 'code-studio-all-v2', exportedAt, projects, files,
-    settings: extras.settings, layout: extras.layout, session });
+    settings: extras.settings, layout: extras.layout, session, ...(extras.textbooks?.length ? { textbooks: extras.textbooks } : {}),
+    ...(extras.databases?.length ? { databases: extras.databases } : {}) });
   // 자동 사본도 실제 가져오기와 같은 검사를 통과해야 교체에 사용할 수 있다.
   parseWorkspace(raw);
   return raw;
 }
 
-export async function exportAllProjectsAsZip(projects: Project[], files: FileNode[], extras?: BackupExtras): Promise<void> {
+/** 교재와 SQL 실습 자료를 읽어 함께 담는다. 읽지 못해도 코드와 학습 기록은 백업하고, 무엇이 빠졌는지 알린다. */
+export async function exportAllProjectsAsZip(projects: Project[], files: FileNode[], extras?: BackupExtras,
+  readBooks?: () => Promise<Textbook[]>, readBases?: () => Promise<SqlBase[]>): Promise<{ missingBooks: boolean; missingBases: boolean }> {
   const zip = new JSZip();
-  zip.file('code-studio-workspace.json', serializeBackup(projects, files, extras));
+  const [textbooks, databases] = await Promise.all([readBooks?.().catch(() => undefined), readBases?.().catch(() => undefined)]);
+  zip.file('code-studio-workspace.json', serializeBackup(projects, files, extras && { ...extras, ...(textbooks ? { textbooks } : {}), ...(databases ? { databases } : {}) }));
   const blob = await zip.generateAsync({ type: 'blob' });
   const dateStr = new Date().toISOString().slice(0, 10);
   triggerDownload(blob, `CodeStudio_FullBackup_${dateStr}.zip`);
+  return { missingBooks: !!readBooks && !textbooks, missingBases: !!readBases && !databases };
 }
 
 /**

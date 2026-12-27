@@ -1,0 +1,31 @@
+.study-board .book-line { padding: 8px 12px; min-height: 56px; background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+.book-line span { min-width: 0; overflow-wrap: anywhere; }
+.book-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 6px 4px; user-select: text; -webkit-user-select: text; }
+/* 대화상자의 section 모양이 교재 본문에 겹치지 않게 한다. */
+.book-board .bk-page section { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.book-board .bk-page section.bk-card { padding: 14px; border: 1px solid var(--bk-line); border-radius: 13px; background: var(--bk-card); }
+.book-board .book-edit { margin-bottom: 10px; padding: 10px; border: 1px dashed var(--border-strong); border-radius: 13px; }
+.book-board .book-edit section { margin-bottom: 0; }
+.book-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 13px; }
+.book-tools b { margin-right: auto; }
+.book-board .book-open { margin: -8px 0 18px; }
+.book-board .book-preview { max-height: none; }
+.book-undo { align-items: center; justify-content: space-between; }
+.book-form { font-size: 14px; }
+.book-form > button { justify-self: start; }
+.ink-frame { overflow-x: auto; overflow-y: hidden; }
+.ink-scale { position: relative; transform-origin: 0 0; }
+.ink-board { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.ink-tools { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 0 var(--study-gap) 6px; }
+.ink-tools [role=group] { display: flex; flex-wrap: wrap; gap: 4px; }
+.ink-tools [role=group] button { display: grid; place-items: center; min-width: 44px; padding: 4px; }
+.study-board .ink-tools button:disabled { opacity: .4; }
+.ink-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #94a3b8; background: #1e293b; }
+.ink-dot1 { background: #dc2626; } .ink-dot2 { background: #1d4ed8; } .ink-dot3 { background: #15803d; } .ink-dot4 { border-radius: 5px; background: #fde047; } .ink-dot5 { border-radius: 5px; background: #f9a8d4; }
+.ink-line { width: 22px; border-radius: 9px; background: currentColor; }
+.ink-message { flex: none; margin: 0; padding: 0 var(--study-gap) 8px; font-size: 12px; color: var(--text-secondary); }
+.ink-page { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ink-page [data-ink] { cursor: crosshair; }
+.ink-page .bk-inked { margin-bottom: 14px; }
+/* 대화상자의 section 모양이 종이에 겹치지 않게 한다. */
+.book-board .bk-sheet { box-shadow: 0 0 0 1px var(--border-subtle); }

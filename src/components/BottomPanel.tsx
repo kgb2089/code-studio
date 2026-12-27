@@ -63,6 +63,8 @@ interface BottomPanelProps {
   onKeepInput?: (text: string) => void;
   /** 받지 않은 패키지를 받는 화면을 연다. */
   onOpenPackage?: (id: string) => void;
+  /** 실행한 코드와 출력을 교재에 담는다. */
+  onKeepResult?: () => void;
 }
 
 export function BottomPanel({
@@ -96,6 +98,7 @@ export function BottomPanel({
   onAskInput,
   onKeepInput,
   onOpenPackage,
+  onKeepResult,
 }: BottomPanelProps) {
   const diagnostics = result?.diagnostics || [];
   const errorCount = diagnostics.filter((d) => d.severity === 'error').length;
@@ -385,6 +388,9 @@ export function BottomPanel({
                     </p>
                   )}
 
+                  {!isRunning && !isTracing && onKeepResult && (
+                    <button type="button" onClick={onKeepResult} className="min-h-11 rounded-lg px-3 font-sans text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]">코드와 결과를 교재에 담기 →</button>
+                  )}
                   {result.truncatedOutput && (
                     <p className="text-amber-400 font-sans text-[11px]">
                       ⚠ 출력 크기 제한(512 KB)을 초과하여 뒷부분이 잘렸습니다.

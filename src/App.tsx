@@ -17,6 +17,10 @@ import { StatusBar } from './components/StatusBar';
 import { TopBar } from './components/TopBar';
 import { TraceVisualizer } from './components/TraceVisualizer';
 import type { RecordQuery } from './components/recordSearch';
+import type { PendingBlocks } from './components/BookDialog';
+import type { SqlMemory } from './components/SqlDialog';
+import type { SceneSource } from './textbook/scene';
+import { joinInputs } from './components/LiveInput';
 import { ExamBar, ExamLoadFailed, LoadFailed } from './components/ExamBar';
 import { useExam } from './components/useExam';
 import { ProblemBank } from './components/ProblemBank';
@@ -60,6 +64,10 @@ const OwnDialog = lazy(() => import('./components/OwnDialog').then(module => ({ 
   <LoadFailed name="내 문제" close={close}>내 문제 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 만든 문제는 저장되어 있습니다.</LoadFailed> })));
 const PackageDialog = lazy(() => import('./components/PackageDialog').then(module => ({ default: module.PackageDialog }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="Python 패키지" close={close}>패키지 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 받은 패키지는 그대로 있습니다.</LoadFailed> })));
+const BookDialog = lazy(() => import('./components/BookDialog').then(module => ({ default: module.BookDialog }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="내 교재" close={close}>교재 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 만든 교재는 저장되어 있습니다.</LoadFailed> })));
+const SqlDialog = lazy(() => import('./components/SqlDialog').then(module => ({ default: module.SqlDialog }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="SQL 실습" close={close}>SQL 실습 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 만든 데이터베이스는 저장되어 있습니다.</LoadFailed> })));
 const HistoryDialog = lazy(() => import('./components/HistoryDialog').then(module => ({ default: module.HistoryDialog }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="변경 이력" close={close}>변경 이력 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 남긴 버전은 그대로 있습니다.</LoadFailed> })));
 const noStops: BreakStop[] = [];
@@ -87,7 +95,7 @@ export function App() {
   }, [clearToastTimer]);
 
   const {
-    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, exams, setExams, ownProblems, setOwnProblems, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
+    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, sql, setSql, exams, setExams, ownProblems, setOwnProblems, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
     recoverCopy, captureVersion, restoreFile, openVersion, saveStatus, hydrated, restoring, restoreLock, editorKey, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject,
@@ -118,6 +126,8 @@ export function App() {
   const [ownView, setOwnView] = useState<{ id?: string }>();
   const [packageView, setPackageView] = useState<{ id?: string }>();
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [sqlOpen, setSqlOpen] = useState(false), sqlMemory = useRef<SqlMemory | undefined>(undefined);
+  const [bookView, setBookView] = useState<{ pending?: PendingBlocks }>();
   const activeProject = projects.find(project => project.id === activeProjectId);
   const openPackage = useCallback((id: string) => setPackageView({ id }), []);
   const own = useMemo(() => (ownProblems?.problems ?? []).map(toProblem), [ownProblems?.problems]);
@@ -130,10 +140,15 @@ export function App() {
   const [ran, setRan] = useState<Record<string, string[]>>({});
   const [pinned, setPinned] = useState<Record<string, string>>({});
   const runKey = (file: FileNode) => file.id + file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
-  const rememberRun = useCallback((file: FileNode) => setRan(old => {
-    const codes = old[runKey(file)] ?? [];
-    return codes[codes.length - 1] === file.content ? old : { ...old, [runKey(file)]: [...codes.slice(-1), file.content] };
-  }), []);
+  // 결과와 추적 기록이 어느 파일의 어떤 코드에서 나왔는지 기억한다. 교재에 담을 때 쓴다.
+  const executed = useRef<{ file?: FileNode; result?: FileNode; trace?: FileNode }>({});
+  const rememberRun = useCallback((file: FileNode) => {
+    executed.current.file = file;
+    setRan(old => {
+      const codes = old[runKey(file)] ?? [];
+      return codes[codes.length - 1] === file.content ? old : { ...old, [runKey(file)]: [...codes.slice(-1), file.content] };
+    });
+  }, []);
   // 적어 둔 표준 입력이 있어도 실행 중에 물어볼지. 앱을 여는 동안만 기억한다.
   const [askInput, setAskInput] = useState(false);
   const exitFullscreen = useCallback(() => setFullscreen('none'), []);
@@ -153,6 +168,8 @@ export function App() {
     setLanguage, setBottomTab, setBottomCollapsed, setRightPanelOpen, setRightPanelMode, showToast, onExecute: rememberRun, onAskInput: exitFullscreen,
   });
 
+  useEffect(() => { executed.current.result = executed.current.file; }, [execResult]);
+  useEffect(() => { executed.current.trace = executed.current.file; }, [traceResult]);
   const clearOutput = useCallback(() => {
     clearExecution();
     clearResults();
@@ -342,7 +359,12 @@ export function App() {
     if (draft) next[id] = draft; else delete next[id];
     return next;
   }), []);
-  const solvedDays = useMemo(() => solvedByDay(grammar), [grammar]);
+  // 문법과 SQL 실습에서 처음 맞힌 문제를 날마다 함께 센다.
+  const solvedDays = useMemo(() => {
+    const days = { ...solvedByDay(grammar) };
+    for (const [day, count] of Object.entries(solvedByDay(sql))) days[day] = (days[day] ?? 0) + count;
+    return days;
+  }, [grammar, sql]);
   const openGrammarFile = useCallback(async (name: string, lang: Language, code: string) => {
     if (getJobKind()) {
       showToast('실행이나 채점이 끝난 뒤 파일을 열어 주세요.');
@@ -384,7 +406,41 @@ export function App() {
     language, find: (id, lang) => findSolution(files, activeProjectId, id, lang), open: handleOpenSolution, hints,
     exam: { show: () => showExam(), locked: examLocked },
     own: { show: () => setOwnView({}) },
+    book: { show: () => setBookView({}), write: (blocks, what) => setBookView({ pending: { blocks, what, ink: true } }) },
+    sql: { show: () => setSqlOpen(true) },
   }), [language, files, activeProjectId, handleOpenSolution, hints, showExam, examLocked]);
+
+  const keepResult = () => {
+    const file = executed.current.result;
+    if (!file || !execResult) return;
+    const { stdout, stderr, compileOutput, compiled, inputs, usedStdin, figures = [] } = execResult;
+    const input = inputs ? joinInputs(inputs) : usedStdin ? stdin : '';
+    setBookView({ pending: { what: figures.length ? '코드, 결과와 그림' : '코드와 결과', blocks: [
+      { type: 'code', language: execResult.language, name: file.name, code: file.content, ...(input ? { input } : {}), output: [stdout, compiled === false ? compileOutput : stderr].filter(Boolean).join('\n').trimEnd() },
+      ...figures.map(image => ({ type: 'figure' as const, image, caption: '' })),
+    ] } });
+  };
+  /** 편집기의 코드를 교재에 담고 그 위에 필기한다. 원래 파일은 바꾸지 않는다. */
+  const writeOnCode = () => {
+    if (!activeFile || activeFile.type !== 'file' || !/\.(py|c|h)$/i.test(activeFile.name)) { showToast('필기할 Python이나 C 파일을 먼저 여세요.'); return; }
+    if (!activeFile.content.trim()) { showToast('파일이 비어 있습니다. 빈 종이는 내 교재의 빈 필기장으로 만드세요.'); return; }
+    setBookView({ pending: { ink: true, what: '코드', blocks: [{ type: 'code', language: /\.py$/i.test(activeFile.name) ? 'python' : 'c', name: activeFile.name, code: activeFile.content }] } });
+  };
+  const keepScene = async (source: SceneSource) => {
+    const file = executed.current.trace;
+    try {
+      const { captureScene } = await import('./textbook/scene');
+      setBookView({ pending: { what: '실행 장면', blocks: [{ type: 'scene', caption: '', scene: captureScene(source, file?.content ?? '', file?.name ?? '') }] } });
+    } catch { showToast('장면을 담지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요.'); }
+  };
+  /** 교재의 코드를 새 파일로 연다. 같은 이름의 파일이 있으면 번호를 붙여 지금 파일을 지킨다. */
+  const openBookCode = async (name: string, lang: Language, code: string) => {
+    if (getJobKind()) { showToast('실행이나 채점이 끝난 뒤 파일을 열어 주세요.'); return false; }
+    const ext = lang === 'python' ? '.py' : '.c', stem = (name.replace(/\.(py|c)$/i, '').replace(/[\\/\0]+/g, '_').trim() || '교재') + '_교재';
+    let free = stem + ext;
+    for (let i = 2; files.some(file => file.name === free); i++) free = `${stem}${i}${ext}`;
+    return openSolution(free, lang, code).then(opened => { if (opened) { clearTrace(); setFullscreen('none'); showToast(`${free}을(를) 새로 만들었습니다.`); } return !!opened; });
+  };
 
   // 직접 적은 표준 입력은 확인한 뒤에만 바꾼다. 예시끼리는 바로 바꾼다.
   const handleUseSampleInput = (input: string, typed = false) => {
@@ -525,8 +581,9 @@ export function App() {
 
   const handleBackup = async () => {
     try {
-      await exportBackup();
-      showToast('전체 백업 ZIP 다운로드를 요청했습니다. 파일을 확인하세요.');
+      const result = await exportBackup();
+      const missing = [result?.missingBooks && '교재', result?.missingBases && 'SQL 실습 자료'].filter(Boolean).join('와 ');
+      showToast(!missing ? '전체 백업 ZIP 다운로드를 요청했습니다. 파일을 확인하세요.' : `주의 · ${missing}를 읽지 못해 빼고 백업했습니다. 저장 상태를 확인한 뒤 다시 백업하세요.`);
     } catch {
       showToast('주의 · ZIP을 만들지 못했습니다. 중요한 파일은 개별로 내보내세요.');
     }
@@ -611,6 +668,9 @@ export function App() {
             >
               <Sidebar
                 onOpenHistory={() => setHistoryOpen(true)}
+                onOpenBooks={() => setBookView({})}
+                onOpenSql={() => setSqlOpen(true)}
+                onWriteCode={writeOnCode}
                 tab={sidebarTab}
                 language={language}
                 projects={projects}
@@ -776,6 +836,7 @@ export function App() {
                     askInput={askInput}
                     onAskInput={setAskInput}
                     onOpenPackage={openPackage}
+                    onKeepResult={execResult && executed.current.file ? keepResult : undefined}
                     onKeepInput={input => handleUseSampleInput(input, true)}
                     solution={samples.solution && {
                       grading: samples,
@@ -860,6 +921,7 @@ export function App() {
                   currentStepIndex={traceStepIdx}
                   isFullscreen={fullscreen === 'visualizer'}
                   onChangeStep={setTraceStepIdx}
+                  onCapture={source => void keepScene(source)}
                   onRunTrace={handleTrace}
                   breakpoints={activeFile && /\.(py|c)$/i.test(activeFile.name) ? {
                     language: /\.c$/i.test(activeFile.name) ? 'c' : 'python', stops: activeStops, onRun: runBreakpoints, onChange: stops => changeBreakpoints(activeFile.id, stops),
@@ -1015,6 +1077,14 @@ export function App() {
           stop={exam.grading && jobKind === 'practice' ? handleStop : undefined} review={problem => { exam.close(); setShownProblem(problem); }} />
       </Suspense></div>}
 
+      {bookView && <div className="learning-panel"><Suspense fallback={null}>
+        <BookDialog close={() => setBookView(undefined)} pending={bookView.pending} suggestion={`${activeProject?.name ?? '코드'} 정리`}
+          current={activeFile ?? undefined} run={runSnippets} busy={!!jobKind} stop={jobKind === 'practice' ? handleStop : undefined} openCode={openBookCode} showToast={showToast} />
+      </Suspense></div>}
+      {sqlOpen && <div className="learning-panel"><Suspense fallback={null}>
+        <SqlDialog close={() => setSqlOpen(false)} memory={sqlMemory} run={runSnippets} busy={!!jobKind} stop={jobKind === 'practice' ? handleStop : undefined}
+          book={sql} setBook={hydrated && !restoring ? setSql : undefined} showToast={showToast} />
+      </Suspense></div>}
       {historyOpen && activeProject && <div className="learning-panel"><Suspense fallback={null}>
         <HistoryDialog key={activeProject.id} close={() => setHistoryOpen(false)} project={activeProject} files={files} running={!!jobKind}
           capture={captureVersion} restoreFile={restoreFile} openVersion={openVersion} changed={() => { clearTrace(); clearOutput(); }} showToast={showToast}

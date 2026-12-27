@@ -3,10 +3,13 @@ import { moveTargets, nameError, nameTaken } from '../storage/projectPaths';
 import {
   Archive,
   BookOpen,
+  Database,
   ChevronDown,
   ChevronRight,
   Clock,
   History,
+  NotebookText,
+  PenLine,
   Download,
   Edit3,
   FileCode2,
@@ -55,6 +58,9 @@ interface SidebarProps {
   onSelectLearningTopic: (topicId: string) => void;
   onOpenDialog: (dialog: DialogRequest) => void;
   onOpenHistory: () => void;
+  onOpenBooks: () => void;
+  onOpenSql: () => void;
+  onWriteCode: () => void;
 }
 
 export function Sidebar({
@@ -85,6 +91,9 @@ export function Sidebar({
   onSelectLearningTopic,
   onOpenDialog,
   onOpenHistory,
+  onOpenBooks,
+  onOpenSql,
+  onWriteCode,
 }: SidebarProps) {
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set(['folder-ex-py', 'folder-ex-c']));
   const [selection, setSelectedFolderId] = useState<string | null>(null);
@@ -525,10 +534,34 @@ export function Sidebar({
             <button
               type="button"
               onClick={onOpenHistory}
-              className="col-span-2 flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
+              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
             >
               <History className="w-3.5 h-3.5 text-violet-400" />
               <span>변경 이력</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenBooks}
+              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
+            >
+              <NotebookText className="w-3.5 h-3.5 text-amber-400" />
+              <span>내 교재</span>
+            </button>
+            <button
+              type="button"
+              onClick={onWriteCode}
+              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
+            >
+              <PenLine className="w-3.5 h-3.5 text-rose-400" />
+              <span>코드에 필기</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSql}
+              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
+            >
+              <Database className="w-3.5 h-3.5 text-cyan-400" />
+              <span>SQL 실습</span>
             </button>
           </div>
 

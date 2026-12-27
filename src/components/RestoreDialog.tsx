@@ -99,6 +99,16 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm }: {
             ? '내 문제를 백업의 ' + extras.session.ownProblems.problems.length + '문제로 교체합니다. 지금 쓰던 문제는 그대로 둡니다.'
             : '내 문제가 없는 백업이므로 현재 문제를 유지합니다.'}
         </p>}
+        {all && <p className="text-[var(--text-secondary)]">
+          {extras?.textbooks
+            ? '교재를 백업의 ' + extras.textbooks.length + '권으로 교체합니다.'
+            : '교재가 없는 백업이므로 현재 교재를 유지합니다.'}
+        </p>}
+        {all && <p className="text-[var(--text-secondary)]">
+          {extras?.databases || extras?.session.sql
+            ? 'SQL 실습은 백업의 ' + [extras.session.sql && '문제 기록 ' + Object.keys(extras.session.sql.answers).length + '문제', extras.databases && '데이터베이스 ' + extras.databases.length + '개'].filter(Boolean).join('와 ') + '로 교체합니다.'
+            : 'SQL 실습 기록이 없는 백업이므로 현재 기록과 데이터베이스를 유지합니다.'}
+        </p>}
         <input value={query} onChange={event => search(event.target.value)} aria-label="백업 파일 검색"
           placeholder="프로젝트 이름 또는 파일 경로 검색" type="search"
           className="w-full rounded-lg bg-[var(--bg-surface)] px-3 py-2.5 border border-[var(--border-strong)]" />

@@ -3,6 +3,8 @@ import type { AppSettings, FileNode, LayoutState, Project, WorkspaceSession } fr
 import { fileKey, projectKey, type SaveKey } from './saveKeys';
 import { MAX_RECOVERY_LENGTH, recoveryKey, validPoint, type RecoveryPoint } from './recovery';
 import { historyKey, readHistory, type History } from './history/records';
+import { readBase, sqlKey, type SqlBase } from '../sql/records';
+import { bookKey, readBook, type Textbook } from '../textbook/records';
 import { createInitialData, DEFAULT_SETTINGS } from './defaults';
 
 interface CodeStudioDB extends DBSchema {
@@ -218,10 +220,15 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   });
 }
 
+const bookRange = () => IDBKeyRange.bound('book:', 'book;', false, true);
+const baseRange = () => IDBKeyRange.bound('sql:', 'sql;', false, true);
+
 async function writeFullStateToIDB(
   db: IDBPDatabase<CodeStudioDB>,
   state: WorkspaceData & { savedAt: number },
   before?: BeforeRestore,
+  books?: readonly Textbook[],
+  bases?: readonly SqlBase[],
 ): Promise<void> {
   const tx = db.transaction(['projects', 'files', 'meta'], 'readwrite');
   // 대기만 끝내면 늦은 커밋이 작업 공간을 바꿀 수 있다. 중단이 불가능하면 실제 결과를 기다린다.
@@ -235,7 +242,12 @@ async function writeFullStateToIDB(
     const files = tx.objectStore('files');
     const meta = tx.objectStore('meta');
     // 사본 보관과 본문 교체는 함께 커밋하거나 모두 되돌린다.
-    if (before) ops.push(meta.put(before, 'beforeRestore'));
+    if (before) {
+      ops.push(meta.put(before, 'beforeRestore'));
+      // 교재와 SQL 실습 자료는 따로 저장되어 있으므로, 바꾸기 전의 것을 같은 작업 안에서 사본에 옮긴다.
+      if (books || bases) ops.push(Promise.all([books ? meta.getAll(bookRange()) : [], bases ? meta.getAll(baseRange()) : []]).then(([oldBooks, oldBases]) => oldBooks.length || oldBases.length
+        ? meta.put({ ...before, ...(oldBooks.length ? { books: oldBooks } : {}), ...(oldBases.length ? { bases: oldBases } : {}) }, 'beforeRestore') : undefined));
+    }
     const range = IDBKeyRange.bound('recovery:', 'recovery;', false, true);
     if (state.resetRecovery) ops.push(meta.delete(range));
     else {
@@ -243,6 +255,15 @@ async function writeFullStateToIDB(
       const keep = new Set(state.files.map(file => recoveryKey(file.id)));
       ops.push(meta.getAllKeys(range).then(keys =>
         Promise.all(keys.filter(key => !keep.has(key)).map(async key => meta.delete(key)))));
+    }
+    // 교재가 없는 백업이면 지금 교재를 그대로 둔다.
+    if (books) {
+      ops.push(meta.delete(bookRange()));
+      for (const book of books) ops.push(meta.put(book, bookKey(book.id)));
+    }
+    if (bases) {
+      ops.push(meta.delete(baseRange()));
+      for (const base of bases) ops.push(meta.put(base, sqlKey(base.id)));
     }
     // 변경 이력은 같은 프로젝트가 남아 있을 때만 지킨다. 전체 복원 뒤에도 복원 전의 버전을 볼 수 있다.
     const kept = new Set(state.projects.map(project => historyKey(project.id)));
@@ -587,6 +608,48 @@ export async function changeHistory(project: Project, change: (old: History | un
   }
 }
 
+/** 저장한 교재를 최근에 고친 것부터 돌려준다. 읽을 수 없는 조각은 빼고 연다. */
+export async function loadBooks(): Promise<Textbook[]> {
+  const db = await withTimeout(getDB(), 5000, '교재 열기');
+  const raw = await withTimeout(db.getAll('meta', bookRange()), 5000, '교재 읽기');
+  return raw.map(item => readBook(item)).filter((book): book is Textbook => !!book).sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+/** meta의 항목 하나를 읽고 고치는 일을 한 번에 처리한다. change가 undefined면 쓰지 않고, null이면 지운다. */
+async function changeItem<T>(key: string, read: (raw: unknown) => T | undefined, change: (old: T | undefined) => T | null | undefined): Promise<boolean> {
+  if (replacing || needsFullSync) return false;
+  const started = generation;
+  try {
+    const db = await withTimeout(getDB(), 5000, '저장소 열기');
+    if (started !== generation || replacing || needsFullSync) return false;
+    const tx = db.transaction('meta', 'readwrite');
+    const timer = setTimeout(() => { try { tx.abort(); } catch { /* 이미 종료됨 */ } }, 5000);
+    try {
+      const next = change(read(await tx.store.get(key)));
+      if (next) await tx.store.put(next, key);
+      else if (next === null) await tx.store.delete(key);
+      await tx.done;
+      return true;
+    } catch {
+      await tx.done.catch(() => {});
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    return false;
+  }
+}
+export const changeBook = (id: string, change: (old: Textbook | undefined) => Textbook | null | undefined) => changeItem(bookKey(id), raw => readBook(raw), change);
+
+/** SQL 실습의 데이터베이스. 읽을 수 없는 것은 빼고 연다. */
+export async function loadBases(): Promise<SqlBase[]> {
+  const db = await withTimeout(getDB(), 5000, 'SQL 실습 자료 열기');
+  const raw = await withTimeout(db.getAll('meta', baseRange()), 5000, 'SQL 실습 자료 읽기');
+  return raw.map(item => readBase(item)).filter((base): base is SqlBase => !!base);
+}
+export const changeBase = (id: string, change: (old: SqlBase | undefined) => SqlBase | null | undefined) => changeItem(sqlKey(id), raw => readBase(raw), change);
+
 export function saveSettings(settings: AppSettings) {
   return writeChange([], (tx) => tx.objectStore('meta').put(settings, 'settings'));
 }
@@ -607,6 +670,10 @@ export interface RestoreResult {
 interface BeforeRestore {
   savedAt: number;
   raw: string;
+  /** 복원하면서 바꾼 교재 */
+  books?: unknown[];
+  /** 복원하면서 바꾼 SQL 실습 자료 */
+  bases?: unknown[];
 }
 
 const BEFORE_KEY = 'code-studio-before-restore-v1';
@@ -635,7 +702,9 @@ export async function readBeforeRestore(): Promise<string | null> {
     }
   } catch { unreadable = true; }
   if (!prior && unreadable) throw new Error('복원 전 사본을 확인할 수 없습니다. 저장 권한과 공간을 확인하세요.');
-  return prior?.raw ?? null;
+  const books = prior?.books?.map(item => readBook(item)).filter(Boolean);
+  const bases = prior?.bases?.map(item => readBase(item)).filter(Boolean);
+  return prior && (books?.length || bases?.length) ? JSON.stringify({ ...JSON.parse(prior.raw), ...(books?.length ? { textbooks: books } : {}), ...(bases?.length ? { databases: bases } : {}) }) : prior?.raw ?? null;
 }
 
 // DB 교체가 실패했을 때만 동기 저장소에도 사본 공간을 사용한다.
@@ -661,6 +730,8 @@ export async function replaceWorkspaceInDB(
   session: WorkspaceSession,
   layout?: LayoutState,
   previousRaw?: string,
+  books?: readonly Textbook[],
+  bases?: readonly SqlBase[],
 ): Promise<RestoreResult> {
   if (replacing || projects.length === 0) return { localStorage: false, indexedDB: false };
   replacing = true;
@@ -671,7 +742,7 @@ export async function replaceWorkspaceInDB(
   try {
     try {
       const db = await withTimeout(getDB(), 5000, 'IndexedDB 열기');
-      await writeFullStateToIDB(db, state, before);
+      await writeFullStateToIDB(db, state, before, books, bases);
       indexedDB = true;
     } catch (err) {
       console.warn('[DB] 전체 복원 저장 실패:', err);

@@ -52,8 +52,11 @@ export function solvedByDay(book: GrammarBook | undefined): Record<string, numbe
 const object = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const integer = (x: unknown, low: number, high = Number.MAX_SAFE_INTEGER): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= low && x <= high;
 const time = (x: unknown): x is number => integer(x, 1, 8640000000000000);
-const topicPattern = /^(?:PY|C)-(?!00)\d{2}$/;
-const questionPattern = /^(?:PY|C)-(?!00)\d{2}(?!00)\d{2}$/;
+/** 문법과 SQL 실습이 같은 모양의 기록을 쓴다. 번호의 앞 글자만 다르다. */
+const kinds = {
+  grammar: { topic: /^(?:PY|C)-(?!00)\d{2}$/, question: /^(?:PY|C)-(?!00)\d{2}(?!00)\d{2}$/, name: '문법 학습 기록' },
+  sql: { topic: /^SQL-(?!00)\d{2}$/, question: /^SQL-(?!00)\d{2}(?!00)\d{2}$/, name: 'SQL 학습 기록' },
+};
 const maxRecords = 5000;
 
 function readRecord(raw: unknown): GrammarRecord | undefined {
@@ -70,9 +73,10 @@ function readRecord(raw: unknown): GrammarRecord | undefined {
  * 번호의 모양만 확인한다. 문제가 더 많은 다음 버전의 백업을 이 버전에서 열어도 기록을 잃지 않게 하기 위해서다.
  * 기기 사본에서는 읽을 수 있는 기록을 살리고, 전체 복원에서는 손상된 자료로 교체하기 전에 중단한다.
  */
-export function readGrammar(raw: unknown, strict = false): GrammarBook | undefined {
+export function readGrammar(raw: unknown, strict = false, kind: keyof typeof kinds = 'grammar'): GrammarBook | undefined {
   if (raw === undefined) return;
-  const invalid = () => { if (strict) throw new Error('백업의 문법 학습 기록을 확인하세요.'); };
+  const { topic: topicPattern, question: questionPattern, name } = kinds[kind];
+  const invalid = () => { if (strict) throw new Error(`백업의 ${name}을 확인하세요.`); };
   if (!object(raw) || raw.version !== 1 || !object(raw.read) || !object(raw.answers)) { invalid(); return; }
   const book: GrammarBook = { version: 1, read: {}, answers: {} };
   if (raw.last !== undefined) {

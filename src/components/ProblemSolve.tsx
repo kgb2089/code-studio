@@ -16,6 +16,10 @@ export interface ProblemSolver {
   exam?: { show(): void; locked(id: string): boolean };
   /** 직접 만든 문제의 목록을 연다. */
   own?: { show(): void };
+  /** 내 교재를 연다. */
+  book?: { show(): void; /** 조각을 교재에 담고 바로 필기한다. */ write?(blocks: import('../textbook/records').NewBlock[], what: string): void };
+  /** SQL 실습을 연다. */
+  sql?: { show(): void };
 }
 
 const languages: Language[] = ['python', 'c'];
