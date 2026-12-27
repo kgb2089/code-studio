@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase, type IDBPTransaction } from '
 import type { AppSettings, FileNode, LayoutState, Project, WorkspaceSession } from '../types/ide';
 import { fileKey, projectKey, type SaveKey } from './saveKeys';
 import { MAX_RECOVERY_LENGTH, recoveryKey, validPoint, type RecoveryPoint } from './recovery';
+import { historyKey, readHistory, type History } from './history/records';
 import { createInitialData, DEFAULT_SETTINGS } from './defaults';
 
 interface CodeStudioDB extends DBSchema {
@@ -243,6 +244,10 @@ async function writeFullStateToIDB(
       ops.push(meta.getAllKeys(range).then(keys =>
         Promise.all(keys.filter(key => !keep.has(key)).map(async key => meta.delete(key)))));
     }
+    // 변경 이력은 같은 프로젝트가 남아 있을 때만 지킨다. 전체 복원 뒤에도 복원 전의 버전을 볼 수 있다.
+    const kept = new Set(state.projects.map(project => historyKey(project.id)));
+    ops.push(meta.getAllKeys(IDBKeyRange.bound('history:', 'history;', false, true)).then(keys =>
+      Promise.all(keys.filter(key => !kept.has(key)).map(async key => meta.delete(key)))));
     ops.push(projects.clear());
     ops.push(files.clear());
     for (const project of state.projects) ops.push(projects.put(project));
@@ -480,6 +485,7 @@ export function deleteProjectFromDB(projectId: string, fileIds: string[] = []) {
     const nodes = await files.index('by-project').getAll(projectId);
     await Promise.all([
       tx.objectStore('projects').delete(projectId),
+      tx.objectStore('meta').delete(historyKey(projectId)),
       ...nodes.map(async node => Promise.all([files.delete(node.id), tx.objectStore('meta').delete(recoveryKey(node.id))])),
     ]);
   }, [projectKey(projectId), ...fileIds.map(fileKey)]);
@@ -534,6 +540,40 @@ export async function saveRecoveryPoint(file: FileNode, source: RecoveryPoint['s
         };
         await meta.put(point, key);
       }
+      await tx.done;
+      return true;
+    } catch {
+      await tx.done.catch(() => {});
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch {
+    return false;
+  }
+}
+
+// 변경 이력도 본문 저장과 분리한다. 저장 시각을 바꾸지 않으므로 최신 사본을 고르는 데 영향을 주지 않는다.
+export async function loadHistory(project: Project): Promise<History | undefined> {
+  const db = await withTimeout(getDB(), 5000, '변경 이력 열기');
+  return readHistory(await withTimeout(db.get('meta', historyKey(project.id)), 5000, '변경 이력 읽기'), project);
+}
+
+/** 읽고 고치는 동안 다른 창의 변경이 끼어들지 않게 한 번에 처리한다. change가 undefined를 돌려주면 쓰지 않는다. */
+export async function changeHistory(project: Project, change: (old: History | undefined) => History | undefined): Promise<boolean> {
+  if (replacing || needsFullSync) return false;
+  const started = generation;
+  try {
+    const db = await withTimeout(getDB(), 5000, '변경 이력 열기');
+    if (started !== generation || replacing || needsFullSync) return false;
+    const tx = db.transaction(['projects', 'meta'], 'readwrite');
+    const timer = setTimeout(() => { try { tx.abort(); } catch { /* 이미 종료됨 */ } }, 5000);
+    try {
+      const meta = tx.objectStore('meta'), key = historyKey(project.id);
+      const current = await tx.objectStore('projects').get(project.id);
+      if (!current || current.createdAt !== project.createdAt) { await tx.done; return false; }
+      const next = change(readHistory(await meta.get(key), project));
+      if (next) await meta.put(next, key);
       await tx.done;
       return true;
     } catch {

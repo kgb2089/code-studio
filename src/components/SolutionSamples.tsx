@@ -71,6 +71,7 @@ export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, o
       {running && progress ? `채점 중 · ${progress.total}개 가운데 ${progress.done}개 완료`
         : edited ? '채점한 뒤 코드가 바뀌었습니다. 다시 채점하세요.'
         : samplesPassed && exam ? '예시를 모두 통과했습니다. 예시에 없는 입력도 생각해 본 뒤 다음 문제로 넘어가세요.'
+        : samplesPassed && !hidden.length ? '예시를 모두 통과했습니다. 이 문제에는 숨겨진 테스트가 없습니다.'
         : samplesPassed && hiddenPassed === hidden.length ? '예시와 숨겨진 테스트를 모두 통과했습니다. 다른 언어로도 풀어 보세요.'
         : samplesPassed && hiddenRun ? '예시를 모두 통과했습니다. 숨겨진 테스트에서 놓친 조건을 확인하세요.'
         : samplesPassed ? '예시를 모두 통과했습니다. 숨겨진 테스트까지 채점해 보세요.'
@@ -99,7 +100,7 @@ export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, o
       </div>;
     })}
     {exam ? <p className="m-0 border-t border-[var(--border-subtle)] pt-2 text-[11px] text-[var(--text-secondary)]">모의시험을 치르는 중입니다. 숨겨진 테스트 {hidden.length}개, 힌트와 해설은 제출한 뒤에 열립니다.</p> : <>
-    <div role="group" aria-label="숨겨진 테스트" className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2">
+    {hidden.length > 0 && <div role="group" aria-label="숨겨진 테스트" className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-1 text-xs font-bold text-[var(--text-primary)]">
           <EyeOff className="h-3.5 w-3.5" aria-hidden />숨겨진 테스트 {hiddenRun ? `${hiddenPassed}/${hidden.length} 통과` : `${hidden.length}개`}
@@ -107,7 +108,7 @@ export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, o
         <button type="button" className={plain} disabled={busy} onClick={onGradeAll}>숨겨진 테스트까지 채점</button>
       </div>
       {hiddenRun === 0 ? <p className="m-0 text-[11px] text-[var(--text-secondary)]">
-        예시에 없는 경계 입력과 가장 큰 입력으로 확인합니다. 채점하면 어떤 조건인지 나오고 입력과 기대 출력은 보여 주지 않습니다.
+        {problem.own ? '문제를 만들 때 적은 입력으로 확인합니다.' : '예시에 없는 경계 입력과 가장 큰 입력으로 확인합니다.'} 채점하면 어떤 조건인지 나오고 입력과 기대 출력은 보여 주지 않습니다.
       </p> : <>
         <ul className="m-0 list-none space-y-1.5 p-0">
           {hidden.map(test => {
@@ -128,12 +129,12 @@ export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, o
           통과하지 못한 조건과 비슷한 작은 입력을 직접 만들어 내 테스트 케이스에서 확인해 보세요.
         </p>}
       </>}
-    </div>
+    </div>}
     <div className="border-t border-[var(--border-subtle)] pt-2">
       <ProblemHints problem={problem} language={language} hints={hints} failed={missed}
         solved={samplesPassed && hiddenPassed === hidden.length} />
     </div>
-    {hints.level(problem.id) >= explanationLevel && <AnswerCompare key={problem.id} problem={problem} comparison={comparison} stdin={stdin}
+    {!problem.own && hints.level(problem.id) >= explanationLevel && <AnswerCompare key={problem.id} problem={problem} comparison={comparison} stdin={stdin}
       busy={busy} onCompare={onCompare} onSearch={onSearch} onSave={onSaveCase} onUseInput={onUseInput} />}</>}
   </section>;
 }

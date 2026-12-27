@@ -1,0 +1,16 @@
+.study-board .history-line { padding: 8px 12px; min-height: 56px; background: var(--bg-surface); border: 1px solid var(--border-subtle); }
+.history-line span { min-width: 0; overflow-wrap: anywhere; }
+.history-file { padding: 0 10px 10px; border: 1px solid var(--border-subtle); border-radius: 11px; background: var(--bg-surface); }
+.history-file summary { padding: 11px 0; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
+.history-file summary small { display: block; font-size: 12px; color: var(--text-secondary); }
+.history-file .exam-row { margin-top: 10px; }
+.diff { max-height: 60vh; overflow: auto; border-radius: 9px; background: var(--bg-root); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.55; user-select: text; -webkit-user-select: text; }
+.diff > div { min-width: max-content; }
+.diff-row { display: flex; }
+.diff-row code { flex: 1; padding-right: 12px; white-space: pre; font: inherit; }
+.diff-no { flex: none; width: 3.2em; padding-right: 6px; text-align: right; color: var(--text-secondary); user-select: none; -webkit-user-select: none; }
+.diff-no + .diff-no { width: 2.6em; }
+.diff-sign { flex: none; width: 1.4em; text-align: center; font-weight: 700; }
+.diff-row[data-kind=removed] { background: #f43f5e2e; }
+.diff-row[data-kind=added] { background: #10b9812e; }
+.diff-skip { margin: 0; padding: 4px 12px; font-family: inherit; font-size: 12px; color: var(--text-secondary); background: var(--bg-elevated); }

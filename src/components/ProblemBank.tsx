@@ -34,7 +34,7 @@ function Sample({ sample, index }: { sample: CodingProblem['samples'][number]; i
       </button>
     </div>
     <div className="bank-grid">
-      <div><b>입력</b><pre ref={input} tabIndex={0}>{sample.input}</pre></div>
+      <div><b>입력{!sample.input && ' 없음'}</b><pre ref={input} tabIndex={0}>{sample.input}</pre></div>
       <div><b>출력</b><pre tabIndex={0}>{sample.output}</pre></div>
     </div>
     <p role="status">{feedback}</p>
@@ -43,21 +43,21 @@ function Sample({ sample, index }: { sample: CodingProblem['samples'][number]; i
 
 /** 시험에서는 어떤 방법을 쓰는 문제인지 알려 주는 말을 뺀다. */
 export function ProblemDetail({ problem, exam }: { problem: CodingProblem; exam?: boolean }) {
-  const topic = getLearningTopicById(problem.topicId)!;
+  const topic = getLearningTopicById(problem.topicId);
   return <article className="space-y-3">
     <section className="study-totals space-y-2">
       <div>{problem.id} · {problem.level}{!exam && ' · ' + problem.concept}</div>
       <h3 className="bank-title">{problem.title}</h3>
-      <div className="leading-relaxed">{problem.statement}</div>
+      <div className="whitespace-pre-line leading-relaxed">{problem.statement}</div>
     </section>
     <section className="space-y-2 leading-relaxed">
       <h3>입력과 제약 조건</h3>
-      <p>{problem.input}</p>
+      <p className="whitespace-pre-line">{problem.input}</p>
       <h3>출력</h3>
-      <p>{problem.output}</p>
+      <p className="whitespace-pre-line">{problem.output}</p>
     </section>
     {problem.samples.map((sample, i) => <Sample key={i} sample={sample} index={i+1} />)}
-    {!exam && <section className="space-y-2">
+    {!exam && topic && <section className="space-y-2">
       <h3><BookOpen size={16} aria-hidden />관련 학습 · {topic.title}</h3>
       <p>{topic.summary}</p>
       <p className="text-xs text-[var(--text-secondary)]">{problem.tags.join(' · ')}</p>
@@ -155,6 +155,7 @@ export function ProblemBank({ close, solver, initial, initialTopic }: {
       <div className="bank-sets" role="group" aria-label="문제 묶음">
         <button type="button" aria-pressed={!topicId} onClick={() => chooseTopic()}>대표 문제</button>
         <button type="button" aria-pressed={!!topicId} onClick={() => chooseTopic(lastTopic)}>주제별 문제</button>
+        {solver?.own && <button type="button" aria-pressed={false} onClick={() => { close(); solver.own!.show(); }}>내 문제</button>}
       </div>
       <div className="study-filters" role="group" aria-label="문제 난이도">
         {[undefined, ...levels].map(value =>

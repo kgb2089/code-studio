@@ -1,3 +1,4 @@
+import { packageForModule } from '../engines/packages/catalog';
 import type { Diagnostic, DiagnosticHelp, ExecutionResult } from '../types/ide';
 
 // 진단은 편집기와 공유한다. 번역으로 덮어쓰지 않고 화면용 안내만 별도로 고른다.
@@ -133,8 +134,18 @@ const clang: Rule[] = [
     '괄호, 쉼표와 세미콜론의 위치를 확인한 뒤 첫 오류부터 다시 컴파일하세요.')],
 ];
 
+/** 받을 수 있는 패키지가 없어서 생긴 오류면 그 패키지다. */
+export function missingPackage(message: string) {
+  const module = /^ModuleNotFoundError: No module named '(\w+)'/.exec(message)?.[1];
+  return module ? packageForModule(module) : undefined;
+}
+
 export function explainDiagnostic(language: ExecutionResult['language'], d: Diagnostic): DiagnosticHelp | undefined {
   if (d.severity === 'info') return;
+  const missing = language === 'python' ? missingPackage(d.message) : undefined;
+  if (missing) return help(`${missing.name} 패키지를 받아야 쓸 수 있는 모듈입니다.`,
+    '인터넷에 연결하고 아래 단추나 설정의 Python 패키지에서 받으세요. 한 번 받으면 오프라인에서도 쓸 수 있습니다.',
+    '받은 뒤에도 같은 오류가 나면 import에 쓴 이름의 철자를 확인하세요.');
   const rules = language === 'python' ? python : clang;
   const match = rules.find(([pattern]) => pattern.test(d.message));
   if (match) return match[1];

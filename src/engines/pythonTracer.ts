@@ -91,6 +91,30 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output
     queued_links = set()
     queued_children = set()
 
+    package_folder = "/home/pyodide/packages/"
+
+    def package_of(val):
+        # 받은 패키지가 만든 값이면 그 패키지의 이름이다. 사용자가 이어받은 클래스는 사용자의 것으로 본다.
+        root = str(type(val).__module__).partition(".")[0]
+        path = getattr(sys.modules.get(root), "__file__", None)
+        return root if isinstance(path, str) and path.startswith(package_folder) else None
+
+    def package_text(val, root):
+        # 속속들이 열지 않고 크기나 식만 보여 준다.
+        name = type(val).__name__
+        try:
+            if root == "sympy":
+                return str(val)
+            if root == "networkx" and hasattr(val, "number_of_edges"):
+                return f"{name}(정점 {val.number_of_nodes()}, 간선 {val.number_of_edges()})"
+            if root == "pandas" and name in ("DataFrame", "Series"):
+                return f"{name}({len(val)}행 {val.shape[1]}열)" if name == "DataFrame" else f"{name}({len(val)}개)"
+            if isinstance(getattr(val, "shape", None), tuple):
+                return f"{name}{val.shape}"
+        except Exception:
+            pass
+        return f"<{name}>"
+
     def safe_repr(val, max_len=60, depth=0):
         # 컨테이너의 repr도 내부 객체의 사용자 코드를 실행할 수 있다.
         t = type(val)
@@ -112,7 +136,11 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output
                                deque: ("deque([", "])")}.get(t, ("{", "}"))
                 r = "set()" if t is set and not val else left + ", ".join(parts) + right
             else:
-                r = f"<{t.__name__}>"
+                root = package_of(val)
+                plain = val.item() if root == "numpy" and getattr(val, "ndim", None) == 0 else None
+                if type(plain) in (bool, int, float, complex, str):
+                    return safe_repr(plain, max_len, depth)
+                r = package_text(val, root) if root else f"<{t.__name__}>"
         except Exception:
             r = f"<{type(val).__name__}>"
         if len(r) > max_len:
@@ -135,6 +163,10 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output
             return {"kind": "null", "type": "NoneType", "display": "None", "raw": None}
         if isinstance(val, bool):
             return {"kind": "primitive", "type": "bool", "display": str(val), "raw": val}
+        root = package_of(val)
+        if root == "numpy" and getattr(val, "ndim", None) == 0 and type(val.item()) in (bool, int, float, str):
+            plain = serialize_val(val.item())
+            return {**plain, "type": type(val).__name__, "display": plain["display"] if isinstance(val, str) else str(val)}
         if type(val) in (int, float):
             # JSON에서 표현할 수 없거나 JS 정밀도를 벗어나면 표시 문자열을 보존한다.
             numeric = (math.isfinite(val) if isinstance(val, float) else abs(val) < 2**53)
@@ -145,6 +177,21 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output
             return {"kind": "string", "type": "str", "display": disp, "raw": val[:120]}
 
         obj_id = f"py_{hex(id(val))}"
+
+        # 값이 바뀌어도 같은 객체이므로 앞부분의 값을 그때마다 옮겨 담는다.
+        if root == "numpy" and getattr(val, "ndim", None) in (1, 2) and hasattr(val, "tolist"):
+            def cells(row, path):
+                shown = [cells(row[i], f"{path}_{i}") if row.ndim > 1 else serialize_val(row[i], depth + 1, seen) for i in range(min(40, len(row)))]
+                if len(row) > 40:
+                    shown.append({"kind": "primitive", "type": "ellipsis", "display": f"...(+{len(row)-40})"})
+                return {"kind": "array", "type": "ndarray", "display": safe_repr(row[:40].tolist(), 56), "items": shown, "address": path, "targetAddress": path}
+            return cells(val, obj_id)
+        if root == "sortedcontainers" and hasattr(val, "islice") and not isinstance(val, dict):
+            items = list(val.islice(0, 40))
+            shown = [serialize_val(x, depth + 1, seen | {id(val)}) for x in items]
+            if len(val) > 40:
+                shown.append({"kind": "primitive", "type": "ellipsis", "display": f"...(+{len(val)-40})"})
+            return {"kind": "array", "type": type(val).__name__, "display": safe_repr(items, 56), "items": shown, "address": obj_id, "targetAddress": obj_id}
 
         if depth > 2 or id(val) in seen:
             return {
@@ -204,7 +251,8 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output
             fields = {}
             keys = []
             size = dict.__len__(val)
-            pairs = OrderedDict.items(val) if type(val) is OrderedDict else dict.items(val)
+            ordered = type(val) is OrderedDict or root == "sortedcontainers"
+            pairs = type(val).items(val) if ordered else dict.items(val)
             for k, v in itertools.islice(pairs, 25):
                 label = safe_repr(k, 120)
                 # 문자열 '1'과 숫자 1, 같은 표시의 서로 다른 객체를 한 칸에 쓰지 않는다.
@@ -230,13 +278,17 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output
             return {
                 "kind": "object",
                 "type": "dict",
-                "display": safe_repr(val, 56),
+                "display": safe_repr(dict(itertools.islice(val.items(), 25)) if root == "sortedcontainers" else val, 56),
                 "fields": fields,
                 "dictKeys": keys,
                 "dictSize": size,
                 "address": obj_id,
                 "targetAddress": obj_id,
             }
+
+        if root:
+            text = package_text(val, root)
+            return {"kind": "primitive", "type": type(val).__name__, "display": text if len(text) <= 60 else text[:57] + "..."}
 
         # 사용자 정의 클래스 인스턴스 (Node 등 연결 리스트 / 트리 자동 감지)
         try:
@@ -375,7 +427,8 @@ def __cs_run_with_trace(code_str, filename, stdin_str, max_steps=400, max_output
     def trace_fn(frame, event, arg):
         nonlocal truncated
         if frame.f_code.co_filename != filename:
-            return trace_fn
+            # 받은 패키지 안은 줄마다 살피지 않는다. 패키지가 다시 부른 사용자 함수는 따로 기록된다.
+            return None if frame.f_code.co_filename.startswith(package_folder) else trace_fn
         if frame.f_lineno <= 0:
             return trace_fn
         if event not in ("call", "line", "return", "exception"):

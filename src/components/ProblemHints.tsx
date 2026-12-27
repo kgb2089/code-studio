@@ -17,7 +17,7 @@ export interface HintState {
 const names = ['볼 곳', '핵심 생각', '풀이 순서'];
 const action = 'min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]';
 
-export function ProblemHints({ problem, language, hints, failed = [], solved = false, onOpened }: {
+interface HintsProps {
   problem: CodingProblem;
   language: Language;
   hints: HintState;
@@ -26,7 +26,28 @@ export function ProblemHints({ problem, language, hints, failed = [], solved = f
   solved?: boolean;
   /** 예시 풀이 파일을 연 뒤 문제 창을 닫을 때 쓴다. */
   onOpened?(): void;
-}) {
+}
+/** 직접 만든 문제에는 적어 둔 힌트와 풀이만 있다. */
+export const ProblemHints = (props: HintsProps) => props.problem.own ? <OwnHints {...props} /> : <GuideHints {...props} />;
+
+function OwnHints({ problem, language, hints, onOpened }: HintsProps) {
+  const heading = useId(), { hint, answers } = problem.own!, level = hints.level(problem.id), code = answers[language];
+  return <section aria-labelledby={heading} className="problem-hints grid grid-cols-1 gap-2.5 text-xs leading-relaxed text-[var(--text-primary)]">
+    <h3 id={heading} className="m-0 flex items-center gap-1.5 text-xs font-bold"><Lightbulb size={15} aria-hidden />힌트와 풀이</h3>
+    {!hint && !code && <p className="m-0 text-[var(--text-secondary)]">이 문제에는 적어 둔 힌트와 {languageLabel(language)} 풀이가 없습니다.</p>}
+    {hint && level > 0 && <p className="m-0 whitespace-pre-line">{hint}</p>}
+    {code && level >= answerLevel && <pre tabIndex={0} aria-label={languageLabel(language) + ' 적어 둔 풀이 코드'}
+      className="selectable-text m-0 overflow-x-auto rounded-lg bg-[var(--bg-root)] p-2.5 font-mono text-xs leading-normal">{code}</pre>}
+    <div className="flex flex-wrap gap-2">
+      {hint && level === 0 && <button type="button" className={action} onClick={() => hints.setLevel(problem.id, 1)}>힌트 보기</button>}
+      {code && level < answerLevel && <button type="button" className={action} onClick={() => hints.setLevel(problem.id, answerLevel)}>적어 둔 풀이 보기</button>}
+      {code && level >= answerLevel && <button type="button" className={action} onClick={async () => { if (await hints.openAnswer(problem, language)) onOpened?.(); }}>풀이를 별도 파일로 열기</button>}
+      {level > 0 && <button type="button" className={action} onClick={() => hints.setLevel(problem.id, 0)}>모두 가리기</button>}
+    </div>
+  </section>;
+}
+
+function GuideHints({ problem, language, hints, failed = [], solved = false, onOpened }: HintsProps) {
   const heading = useId();
   const guide = guideOf(problem);
   const level = hints.level(problem.id);

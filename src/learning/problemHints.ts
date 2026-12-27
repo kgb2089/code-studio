@@ -440,6 +440,7 @@ export const answerLevel = 5;
 
 /** 틀린 숨겨진 테스트의 번호를 조건 이름과 확인할 점으로 바꾼다. */
 export function trapsFor(problem: CodingProblem, failed: readonly string[]) {
+  if (problem.own) return [];
   return hiddenTests(problem).flatMap(({ id, label }, i) => failed.includes(id)
     ? [{ id, label, tip: guideOf(problem).traps.find(([tests]) => tests.includes(i + 1))![1] }] : []);
 }

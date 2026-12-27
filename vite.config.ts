@@ -39,7 +39,7 @@ export default defineConfig({
             './src/components/RecordPanel.tsx', './src/components/recordSearch.ts', './src/components/StepRows.tsx',
             './src/components/VersusPanel.tsx', './src/components/runDiff.ts'],
           problems: ['./src/learning/problemBank.ts', './src/learning/problemSolve.ts', './src/learning/hiddenCases.ts', './src/learning/modelAnswers.ts',
-            './src/learning/problemInputs.ts', './src/learning/problemHints.ts'],
+            './src/learning/problemInputs.ts', './src/learning/problemHints.ts', './src/learning/own/records.ts', './src/learning/topicProblems/index.ts'],
           topics: ['./src/learning/index.ts', './src/learning/progress.ts', './src/learning/daily.ts', './src/learning/review.ts'],
           panels: ['./src/components/Sidebar.tsx', './src/components/SettingsModal.tsx', './src/components/RestoreDialog.tsx', './src/components/SavePanel.tsx'],
           learning: [

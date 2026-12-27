@@ -23,6 +23,7 @@ import type {
   TestCaseRunResult,
 } from '../types/ide';
 import { joinInputs, LiveInput, Transcript, type LiveRun } from './LiveInput';
+import { Figures } from './Figures';
 import { SolutionSamples, type SolutionActions } from './SolutionSamples';
 import { countResults } from '../grading/grading';
 import type { TraceResult } from '../types/trace';
@@ -60,6 +61,8 @@ interface BottomPanelProps {
   askInput?: boolean;
   onAskInput?: (ask: boolean) => void;
   onKeepInput?: (text: string) => void;
+  /** 받지 않은 패키지를 받는 화면을 연다. */
+  onOpenPackage?: (id: string) => void;
 }
 
 export function BottomPanel({
@@ -92,6 +95,7 @@ export function BottomPanel({
   askInput = false,
   onAskInput,
   onKeepInput,
+  onOpenPackage,
 }: BottomPanelProps) {
   const diagnostics = result?.diagnostics || [];
   const errorCount = diagnostics.filter((d) => d.severity === 'error').length;
@@ -331,7 +335,7 @@ export function BottomPanel({
                         className="min-h-11 rounded-lg px-2 font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]">다음부터 실행 중에 입력하기</button>
                     </p>
                   )}
-                  {!isRunning && !isTracing && <ExecutionGuide result={result} showProblems={() => onChangeTab('problems')} />}
+                  {!isRunning && !isTracing && <ExecutionGuide openPackage={onOpenPackage} result={result} showProblems={() => onChangeTab('problems')} />}
                   {result.language === 'c' && result.compiled !== false && result.compileOutput && (
                     <details className="text-[var(--text-primary)]">
                       <summary className="cursor-pointer min-h-11 py-3 font-sans font-semibold">C17 컴파일 원문</summary>
@@ -373,7 +377,9 @@ export function BottomPanel({
                     </div>
                   )}
 
-                  {!result.stdout && !result.inputs && !result.stderr && result.ok && (
+                  {!!result.figures?.length && <Figures figures={result.figures} skipped={result.skippedFigures} />}
+
+                  {!result.stdout && !result.inputs && !result.stderr && !result.figures && result.ok && (
                     <p className="text-[var(--text-muted)] font-sans">
                       (출력 내용 없이 정상 종료되었습니다. 종료 코드: {result.exitCode ?? 0})
                     </p>
@@ -559,7 +565,7 @@ export function BottomPanel({
           {/* 오류 및 경고 탭 */}
           {tab === 'problems' && (
             <div className="scroll-pane h-full p-2 space-y-1">
-              <ProblemList result={result} jump={onJumpToDiagnostic} />
+              <ProblemList openPackage={onOpenPackage} result={result} jump={onJumpToDiagnostic} />
             </div>
           )}
 

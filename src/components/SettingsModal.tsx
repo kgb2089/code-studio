@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Download,
   HardDrive,
+  Package,
   RefreshCw,
   ShieldCheck,
   Trash2,
@@ -28,6 +29,7 @@ interface SettingsModalProps {
   onExportAllBackup: () => void;
   onImportBackupZip: (file: File) => void;
   onOpenPrevious: () => void;
+  onOpenPackages: () => void;
   onRefreshApp: () => void;
   onOpenDialog: (dialog: DialogRequest) => void;
 }
@@ -57,6 +59,7 @@ export function SettingsModal({
   onExportAllBackup,
   onImportBackupZip,
   onOpenPrevious,
+  onOpenPackages,
   onRefreshApp,
   onOpenDialog,
 }: SettingsModalProps) {
@@ -205,6 +208,15 @@ export function SettingsModal({
               Python 3와 C17 코드를 컴파일·실행·추적할 수 있습니다.
             </p>
             {renderEngineCard('python', 'Python 3 (Pyodide WASM)', pythonEngine)}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+              <div className="min-w-0 flex-1 basis-52">
+                <b className="text-xs text-[var(--text-primary)]">Python 패키지</b>
+                <p className="m-0 mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">NumPy, pandas, Matplotlib처럼 필요한 것만 골라 받습니다. 패키지 파일은 공식 배포처(jsDelivr)에서 받아 이 기기에 저장하고, 작성한 코드는 보내지 않습니다.</p>
+              </div>
+              <button type="button" onClick={onOpenPackages}
+                className="flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold">
+                <Package className="h-3.5 w-3.5" /><span>패키지 관리</span></button>
+            </div>
             {renderEngineCard('c', 'C17 컴파일러 (YoWASP Clang/LLVM + WASI)', cEngine)}
           </section>
 

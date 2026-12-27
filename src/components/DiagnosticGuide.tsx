@@ -1,5 +1,5 @@
 import type { DiagnosticHelp, ExecutionResult } from '../types/ide';
-import { explainDiagnostic, explainExecution } from '../diagnostics/explain';
+import { explainDiagnostic, explainExecution, missingPackage } from '../diagnostics/explain';
 
 export function DiagnosticGuide({ guide, warning = false }: {guide?: DiagnosticHelp; warning?: boolean}) {
   if (!guide) return null;
@@ -18,12 +18,20 @@ export function DiagnosticGuide({ guide, warning = false }: {guide?: DiagnosticH
   );
 }
 
-export function ExecutionGuide({result, showProblems}: {result: ExecutionResult; showProblems: () => void}) {
+/** 받지 않은 패키지 때문에 멈췄을 때 바로 받는 화면을 연다. */
+function GetPackage({ result, open }: { result: ExecutionResult; open?(id: string): void }) {
+  const found = result.language === 'python' && !result.ok ? result.diagnostics.map(d => missingPackage(d.message)).find(Boolean) : undefined;
+  if (!found || !open) return null;
+  return <button type="button" className="min-h-11 rounded-lg bg-sky-500 px-3 text-xs font-sans font-semibold text-slate-950 hover:bg-sky-400" onClick={() => open(found.id)}>{found.name} 패키지 받기</button>;
+}
+
+export function ExecutionGuide({result, showProblems, openPackage}: {result: ExecutionResult; showProblems: () => void; openPackage?(id: string): void}) {
   const guide = explainExecution(result);
   if (!guide) return null;
   return (
     <div className="space-y-1">
       <DiagnosticGuide guide={guide} warning={result.ok} />
+      <GetPackage result={result} open={openPackage} />
       {result.diagnostics.length > 0 && (
         <button type="button" className="min-h-11 rounded-lg px-3 text-xs font-sans font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
           onClick={showProblems}>오류/경고에서 위치 확인 →</button>
@@ -32,7 +40,8 @@ export function ExecutionGuide({result, showProblems}: {result: ExecutionResult;
   );
 }
 
-export function ProblemList({result, jump}: {
+export function ProblemList({result, jump, openPackage}: {
+  openPackage?(id: string): void;
   result: ExecutionResult | null;
   jump: (d: ExecutionResult['diagnostics'][number]) => void;
 }) {
@@ -69,5 +78,6 @@ export function ProblemList({result, jump}: {
         </div>
       );
     })}
+    {result && <GetPackage result={result} open={openPackage} />}
   </>;
 }

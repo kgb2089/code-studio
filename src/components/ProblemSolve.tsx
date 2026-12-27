@@ -14,6 +14,8 @@ export interface ProblemSolver {
   open(problem: CodingProblem, language: Language): Promise<boolean>;
   hints: HintState;
   exam?: { show(): void; locked(id: string): boolean };
+  /** 직접 만든 문제의 목록을 연다. */
+  own?: { show(): void };
 }
 
 const languages: Language[] = ['python', 'c'];
@@ -65,9 +67,9 @@ export function ProblemSolve({ problem, solver, language, setLanguage, done }: {
       <pre tabIndex={0} aria-label={label + ' 시작 코드'}>{starterCode(problem, language)}</pre>
     </details>
     <p>{existing ? '작성하던 풀이 파일을 그대로 엽니다. 코드는 바뀌지 않습니다.'
-      : `입력을 읽는 코드가 담긴 ${solutionName(problem.id, language)} 파일을 새로 만듭니다.`}
+      : `${problem.own ? '풀이 자리만 있는' : '입력을 읽는 코드가 담긴'} ${solutionName(problem.id, language)} 파일을 새로 만듭니다.`}
       {' '}표준 입력과 내 테스트 케이스는 그대로 둡니다.</p>
-    <p>예시 {problem.samples.length}개와 숨겨진 테스트 {hiddenTests(problem).length}개로 채점할 수 있습니다.</p>
+    <p>예시 {problem.samples.length}개{hiddenTests(problem).length > 0 && `와 숨겨진 테스트 ${hiddenTests(problem).length}개`}로 채점할 수 있습니다.</p>
     <button type="button" className="study-action w-full px-3 font-semibold" disabled={busy} onClick={start}>
       {existing ? `${label} 풀이 이어서 하기` : `${label}${language === 'python' ? '으로' : '로'} 풀기`}
     </button>

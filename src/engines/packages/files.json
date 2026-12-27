@@ -1,0 +1,279 @@
+{
+  "numpy": {
+    "file": "pyodide/v314.0.8/full/numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+    "size": 2960568,
+    "sha256": "a292c1f5d7d8a2208cd5e94fc467604c131cabcd2fc14fed6eefde121e7fabdf",
+    "needs": [],
+    "imports": [
+      "numpy"
+    ]
+  },
+  "six": {
+    "file": "pyodide/v314.0.8/full/six-1.17.0-py2.py3-none-any.whl",
+    "size": 11050,
+    "sha256": "228c50f73aa7addf2c2ccf2979c256802a59ab69cad8152b31b9443cc8140f42",
+    "needs": [],
+    "imports": [
+      "six"
+    ]
+  },
+  "python-dateutil": {
+    "file": "pyodide/v314.0.8/full/python_dateutil-2.9.0.post0-py2.py3-none-any.whl",
+    "size": 229892,
+    "sha256": "9b13365edf9c188f570baf9c540bbb3029ada2a2dacb9694b3659941693ee9e5",
+    "needs": [
+      "six"
+    ],
+    "imports": [
+      "dateutil"
+    ]
+  },
+  "pytz": {
+    "file": "pyodide/v314.0.8/full/pytz-2026.1.post1-py2.py3-none-any.whl",
+    "size": 510489,
+    "sha256": "b8249d6450146e0b61e6d710dc02ebb35a904796c4c2f97fe87d4ac5872db36a",
+    "needs": [],
+    "imports": [
+      "pytz"
+    ]
+  },
+  "pandas": {
+    "file": "pyodide/v314.0.8/full/pandas-3.0.2-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+    "size": 4177749,
+    "sha256": "45ff57772cc2f366a8582c7d3097cc4e6676342ecd5a3c08184a43462d5a02ae",
+    "needs": [
+      "numpy",
+      "python-dateutil",
+      "pytz"
+    ],
+    "imports": [
+      "pandas"
+    ]
+  },
+  "contourpy": {
+    "file": "pyodide/v314.0.8/full/contourpy-1.3.3-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+    "size": 118874,
+    "sha256": "0ac15ebf9f820d2d1c3526388aa2818b631cb6c4aae1682efd6b4cc12c1f302c",
+    "needs": [
+      "numpy"
+    ],
+    "imports": [
+      "contourpy"
+    ]
+  },
+  "cycler": {
+    "file": "pyodide/v314.0.8/full/cycler-0.12.1-py3-none-any.whl",
+    "size": 8321,
+    "sha256": "8ee450085f15b47f78b034d60059af6a3649e98fa5dde073363437742cc0b4ea",
+    "needs": [
+      "six"
+    ],
+    "imports": [
+      "cycler"
+    ]
+  },
+  "fonttools": {
+    "file": "pyodide/v314.0.8/full/fonttools-4.62.1-py3-none-any.whl",
+    "size": 1152647,
+    "sha256": "0d1516e073fd0a8d8e6d9af46417b6a26209a42518024a18f7085e72d2599605",
+    "needs": [],
+    "imports": [
+      "fontTools"
+    ]
+  },
+  "kiwisolver": {
+    "file": "pyodide/v314.0.8/full/kiwisolver-1.5.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+    "size": 36616,
+    "sha256": "47781998156721147c128a3c74547d5703e0e3cc454d8203e629339368308a93",
+    "needs": [],
+    "imports": [
+      "kiwisolver"
+    ]
+  },
+  "packaging": {
+    "file": "pyodide/v314.0.8/full/packaging-26.1-py3-none-any.whl",
+    "size": 95852,
+    "sha256": "565acbbea54da30348b6d68b6a54373e6f777987db9f1db6966b4b3a5060d303",
+    "needs": [],
+    "imports": [
+      "packaging"
+    ]
+  },
+  "pillow": {
+    "file": "pyodide/v314.0.8/full/pillow-12.2.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+    "size": 1037806,
+    "sha256": "e29838b7a756e4ee0f27a9cfa9a387ee0dfa2e9dd44be2dd595130b9f9d93ac3",
+    "needs": [],
+    "imports": [
+      "PIL"
+    ]
+  },
+  "pyparsing": {
+    "file": "pyodide/v314.0.8/full/pyparsing-3.3.2-py3-none-any.whl",
+    "size": 122781,
+    "sha256": "f0dd8225b5f8e945980b400bd465b4b90cb0498a2eede0d9dbea98372f6110c5",
+    "needs": [],
+    "imports": [
+      "pyparsing"
+    ]
+  },
+  "matplotlib": {
+    "file": "pyodide/v314.0.8/full/matplotlib-3.10.8-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+    "size": 6982033,
+    "sha256": "722857932f8f62eac64f8439af15c94d427f9fb945f9590cd242805c983d2d54",
+    "needs": [
+      "contourpy",
+      "cycler",
+      "fonttools",
+      "kiwisolver",
+      "numpy",
+      "packaging",
+      "pillow",
+      "pyparsing",
+      "python-dateutil",
+      "pytz",
+      "nanum-gothic"
+    ],
+    "imports": [
+      "pylab",
+      "mpl_toolkits",
+      "matplotlib"
+    ]
+  },
+  "networkx": {
+    "file": "pyodide/v314.0.8/full/networkx-3.6.1-py3-none-any.whl",
+    "size": 1084840,
+    "sha256": "58b21d3717a1c7a1a32facd972b9422b28a764abc8f2ff59b4fef03d4525cb54",
+    "needs": [],
+    "imports": [
+      "networkx"
+    ]
+  },
+  "sortedcontainers": {
+    "file": "pyodide/v314.0.8/full/sortedcontainers-2.4.0-py2.py3-none-any.whl",
+    "size": 29575,
+    "sha256": "48fd2a467d25069008ff7195db0ed1767d9bad14d1d45e54cfbe95d26ff3b596",
+    "needs": [],
+    "imports": [
+      "sortedcontainers"
+    ]
+  },
+  "more-itertools": {
+    "file": "pyodide/v314.0.8/full/more_itertools-11.0.1-py3-none-any.whl",
+    "size": 72182,
+    "sha256": "f969b7b2dac6c78a527430279d5a56fc7ef61c2ccd2b4f0e817c3d79e3894ba0",
+    "needs": [],
+    "imports": [
+      "more_itertools"
+    ]
+  },
+  "mpmath": {
+    "file": "pyodide/v314.0.8/full/mpmath-1.4.1-py3-none-any.whl",
+    "size": 430985,
+    "sha256": "e5ebd537e74b9066341a5152e83b63ff2fc37a6388fa7351e766b6e4640f7eee",
+    "needs": [],
+    "imports": [
+      "mpmath"
+    ]
+  },
+  "sympy": {
+    "file": "pyodide/v314.0.8/full/sympy-1.14.0-py3-none-any.whl",
+    "size": 4185567,
+    "sha256": "61ea8bb98049ba1c702ba3ad2607acb7ab94b9af0b6f97498741f50d3249f428",
+    "needs": [
+      "mpmath"
+    ],
+    "imports": [
+      "isympy",
+      "sympy"
+    ]
+  },
+  "regex": {
+    "file": "pyodide/v314.0.8/full/regex-2026.3.32-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+    "size": 203281,
+    "sha256": "872e5bbab799991b2c0570c30e20f30404d7b0fd979dadd4f161f91645a0c1ac",
+    "needs": [],
+    "imports": [
+      "regex"
+    ]
+  },
+  "soupsieve": {
+    "file": "pyodide/v314.0.8/full/soupsieve-2.8.3-py3-none-any.whl",
+    "size": 37015,
+    "sha256": "675af05b7a3de6b5f8e0b89eb7644364a809af5f374b911b9f8c6225417c3299",
+    "needs": [],
+    "imports": [
+      "soupsieve"
+    ]
+  },
+  "typing-extensions": {
+    "file": "pyodide/v314.0.8/full/typing_extensions-4.15.0-py3-none-any.whl",
+    "size": 44613,
+    "sha256": "4fec68770a05408e668a4fa53d6bf4f0f684b9dacf820c7c5d6e97d3ad225e29",
+    "needs": [],
+    "imports": [
+      "typing_extensions"
+    ]
+  },
+  "beautifulsoup4": {
+    "file": "pyodide/v314.0.8/full/beautifulsoup4-4.14.3-py3-none-any.whl",
+    "size": 107721,
+    "sha256": "60e71fb66c245d535d80c63a9ab922ee2ab086624a04e0995bc601bfea0ef750",
+    "needs": [
+      "soupsieve",
+      "typing-extensions"
+    ],
+    "imports": [
+      "bs4"
+    ]
+  },
+  "scipy": {
+    "file": "pyodide/v314.0.8/full/scipy-1.18.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+    "size": 14029750,
+    "sha256": "17ee329a957863516d1bb6a6aaa0c60576fac027e9cd3d43de27f58b5b599b50",
+    "needs": [
+      "numpy"
+    ],
+    "imports": [
+      "scipy"
+    ]
+  },
+  "joblib": {
+    "file": "pyodide/v314.0.8/full/joblib-1.5.3-py3-none-any.whl",
+    "size": 180317,
+    "sha256": "fb2860ff70d0b6b43a3df5e3ce52d3a938ad2fcacd80a3f2f3f37e930843e607",
+    "needs": [],
+    "imports": [
+      "joblib"
+    ]
+  },
+  "threadpoolctl": {
+    "file": "pyodide/v314.0.8/full/threadpoolctl-3.6.0-py3-none-any.whl",
+    "size": 18638,
+    "sha256": "3521783ffb6bf212e03fb67ec1955af206d6ba7ea09ac21f200875077bbbe7c2",
+    "needs": [],
+    "imports": [
+      "threadpoolctl"
+    ]
+  },
+  "scikit-learn": {
+    "file": "pyodide/v314.0.8/full/scikit_learn-1.8.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+    "size": 4449204,
+    "sha256": "432f560f54c5283d13e9d7c11dddc8bdf2f15aec326cc1d7314f600786154181",
+    "needs": [
+      "scipy",
+      "joblib",
+      "threadpoolctl"
+    ],
+    "imports": [
+      "sklearn"
+    ]
+  },
+  "nanum-gothic": {
+    "file": "npm/@expo-google-fonts/nanum-gothic@0.4.0/400Regular/NanumGothic_400Regular.ttf",
+    "size": 2053328,
+    "sha256": "cf050025dcce823de644153981ff8b171d5b78d7d0ddd6e3c9f39e814fad3564",
+    "needs": [],
+    "imports": []
+  }
+}

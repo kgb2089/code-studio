@@ -1,0 +1,18 @@
+.own-field { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; min-width: 0; }
+.own-field small, .own-check small { font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+/* 16px보다 작으면 iPad가 칸을 누를 때 화면을 확대한다. */
+.own-board :is(input[type=text], textarea, select) { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--bg-root); font-size: 16px; line-height: 1.5; }
+.own-board :is(input[type=text], select) { min-height: 44px; }
+.own-board textarea { resize: vertical; }
+.own-test textarea, .own-board .own-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; overflow-x: auto; }
+.own-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; }
+.own-test { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; border: 1px solid var(--border-subtle); border-radius: 11px; }
+.own-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.own-issue { font-weight: 600; color: #fb7185; }
+html.light .own-issue { color: #be123c; }
+.own-note { font-weight: 600; }
+.own-output { margin: 6px 0 0; padding: 8px; max-height: 160px; overflow: auto; border-radius: 8px; background: var(--bg-root); font-size: 13px; }
+.own-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.own-check input { flex: none; width: 18px; height: 18px; accent-color: var(--learning-action); }
+.own-check span { min-width: 0; }
+.own-check small { display: block; }

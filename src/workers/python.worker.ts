@@ -3,6 +3,7 @@ import { breakLimitNote, mergeChecks, readConditions } from '../engines/breakpoi
 import { parsePythonDiagnostics } from '../engines/diagnostics';
 import { openInput } from '../engines/inputChannel';
 import { buildPythonTraceScript } from '../engines/pythonTracer';
+import { createPackageLoader } from '../engines/packages/load';
 import type { ExecutionResult } from '../types/ide';
 import { dictId, listId, sameItem } from '../engines/pythonValues';
 import type { TraceResult, TraceStep, TraceValue, TraceVariable } from '../types/trace';
@@ -27,6 +28,7 @@ const MAX_OUTPUT_DEFAULT = 512 * 1024;
 let pyodideInstance: any = null;
 let initPromise: Promise<any> | null = null;
 let driverLoaded = false;
+let packages: ReturnType<typeof createPackageLoader> | undefined;
 
 async function ensurePyodide(baseUrl: string) {
   if (pyodideInstance) return pyodideInstance;
@@ -102,7 +104,7 @@ function annotateStepDiffs(steps: TraceStep[]): TraceStep[] {
       }
       const listBinding = binding(listId);
       const dictBinding = binding(dictId);
-      const compareContents = listId(v.value) || dictId(v.value) || v.value.kind === 'pointer' || v.value.type === 'deque';
+      const compareContents = listId(v.value) || dictId(v.value) || v.value.kind === 'pointer' || v.value.type === 'deque' || v.value.type === 'ndarray';
       const changed = !!prev && (!!listBinding || !!dictBinding ||
         (compareContents ? !sameItem(prev, v.value) : prev.display !== v.value.display));
       nextMap.set(key, v.value);
@@ -150,11 +152,18 @@ self.onmessage = async (event: MessageEvent<RunRequest>) => {
 
     const started = performance.now();
     const py = await ensurePyodide(msg.baseUrl);
-    const preparationTimeMs = Math.round(performance.now() - started);
-    self.postMessage({ type: 'prepared', id: msg.id });
     const filename = msg.filename || 'main.py';
     const files = { ...msg.files, [filename]: msg.code ?? msg.files?.[filename] ?? '' };
     writeWorkspaceFiles(py, files);
+    packages ??= createPackageLoader(py);
+    let opened = false;
+    await packages.load(msg.baseUrl, filename, files, () => {
+      opened = true;
+      self.postMessage({ type: 'status', phase: 'initializing', message: 'Python 패키지를 불러오는 중...' });
+    });
+    if (opened) self.postMessage({ type: 'status', phase: 'ready', message: `Python ${py.version} 준비 완료` });
+    const preparationTimeMs = Math.round(performance.now() - started);
+    self.postMessage({ type: 'prepared', id: msg.id });
 
     const input = openInput(msg);
     const start = performance.now();
@@ -184,6 +193,7 @@ __cs_run_with_trace(__cs_code, __cs_filename, __cs_stdin, __cs_max_steps or None
     breakpoints=json.loads(__cs_breakpoints), conditions=json.loads(__cs_conditions), ask=__cs_ask)
 `);
     const parsed = JSON.parse(rawJson);
+    const shown = packages.finish();
     const result: ExecutionResult = {
       language: 'python', preparationTimeMs,
       ok: parsed.ok, stdout: parsed.stdout, stderr: parsed.stderr,
@@ -191,7 +201,7 @@ __cs_run_with_trace(__cs_code, __cs_filename, __cs_stdin, __cs_max_steps or None
       exitCode: parsed.exitCode,
       executionTimeMs: Math.round(performance.now() - start - (input?.waitedMs ?? 0)),
       truncatedOutput: parsed.truncatedOutput, stdoutTruncated: parsed.stdoutTruncated,
-      terminatedReason: parsed.ok ? undefined : 'runtime_error',
+      terminatedReason: parsed.ok ? undefined : 'runtime_error', ...shown,
     };
     if (msg.type === 'run') {
       self.postMessage({ type: 'run-result', id: msg.id, result });

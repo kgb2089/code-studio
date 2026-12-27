@@ -9,8 +9,9 @@ import { describeSave, saveTime } from './SaveIndicator';
 const button = 'rounded-lg border border-[var(--border-subtle)] px-3 py-2.5 font-medium hover:bg-[var(--bg-hover)] disabled:opacity-50';
 const primary = 'rounded-lg bg-blue-600 text-white px-3 py-2.5 font-semibold hover:bg-blue-700 disabled:opacity-50';
 
-export function SavePanel({ status, file, running, onClose, onSave, onBackup, onRecover }: {
+export function SavePanel({ status, file, running, onClose, onSave, onBackup, onRecover, onHistory }: {
   status: SaveStatus; file: FileNode | null; running: boolean;
+  onHistory(): void;
   onClose(): void; onSave(): Promise<void>; onBackup(): void; onRecover(point: RecoveryPoint): Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -81,6 +82,11 @@ export function SavePanel({ status, file, running, onClose, onSave, onBackup, on
         <button className={primary} disabled={busy} onClick={onSave}>{warning ? '다시 저장' : '지금 저장'}</button>
         <button className={button} onClick={() => { onClose(); onBackup(); }}>ZIP 백업</button>
       </div>
+      <section className="border-t border-[var(--border-subtle)] py-4 flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 flex-1 basis-48"><h3 className="font-semibold">변경 이력</h3>
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">프로젝트의 이전 모습을 견주고 되돌립니다.</p></div>
+        <button className={button} onClick={onHistory}>변경 이력 보기</button>
+      </section>
       <section className="border-t border-[var(--border-subtle)] pt-4 space-y-3">
         <h3 className="font-semibold break-all">복구 지점{file && ' · ' + file.name}</h3>
         {!file ? <p>복구할 파일을 먼저 열어 주세요.</p>

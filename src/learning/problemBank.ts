@@ -1,3 +1,4 @@
+import type { OwnProblem } from './own/records';
 import type { ProblemPack } from './topicProblems/spec';
 import type { PracticeProblem } from '../types/learning';
 import { getLearningTopicById } from './index';
@@ -20,6 +21,8 @@ export interface CodingProblem {
   samples: { input: string; output: string }[];
   /** 주제별 문제는 시작 코드, 숨겨진 테스트, 힌트와 예시 풀이를 함께 담아 한꺼번에 불러온다. */
   pack?: ProblemPack;
+  /** 사용자가 만든 문제. 숨겨진 테스트, 힌트와 풀이를 여기서 읽는다. */
+  own?: OwnProblem;
 }
 
 // 번호는 목록 위치와 무관하게 유지한다. 예시의 줄바꿈은 표준 입력에 그대로 쓴다.

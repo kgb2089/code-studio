@@ -1043,6 +1043,7 @@ export function LearningPanel({
           value="" onChange={e => {
             const section = e.target.value;
             if (section === 'bank') openBank();
+            else if (section === 'own') { setPlaying(false); solver!.own!.show(); }
             else if (section === 'exam') { setPlaying(false); solver!.exam!.show(); }
             else if (section === 'dashboard') openDashboard();
             else if (section === 'notes') openNotes();
@@ -1053,6 +1054,7 @@ export function LearningPanel({
           <option value="" disabled>이동</option>
           <option value="bank">문제은행</option>
           {solver?.exam && <option value="exam">모의시험</option>}
+          {solver?.own && <option value="own">내 문제</option>}
           {setNotebook && <option value="notes">오답 노트</option>}
           {setProgress && <option value="dashboard">대시보드</option>}
           <option value="overview">개념</option>

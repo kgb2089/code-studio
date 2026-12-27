@@ -44,6 +44,9 @@ export interface InputEntry {
   text: string | null;
 }
 
+/** 그림 한 장. PNG를 담은 data 주소다. */
+export type Figure = string;
+
 export interface ExecutionResult {
   language: Language;
   ok: boolean;
@@ -65,6 +68,10 @@ export interface ExecutionResult {
   linked?: string[];
   /** main이 없는 파일을 실행해 이 파일의 main에서 시작했다. */
   startedIn?: string;
+  /** plt.show()로 보인 그림 */
+  figures?: Figure[];
+  /** 너무 많아서 보내지 않은 그림의 수 */
+  skippedFigures?: number;
   inputs?: InputEntry[];
   /** 입력을 읽는 코드에 표준 입력 탭의 값을 썼다. 실행 중에 물어볼 수도 있었을 때만 남긴다. */
   usedStdin?: boolean;
@@ -134,6 +141,8 @@ export interface WorkspaceSession {
   grammar?: import('../learning/grammar/records').GrammarBook;
   /** 모의시험을 처음 시작할 때부터 생긴다. */
   exams?: import('../learning/exam/records').ExamBook;
+  /** 문제를 처음 만들거나 받을 때부터 생긴다. */
+  ownProblems?: import('../learning/own/records').OwnBook;
   learningProgress?: import('../learning/progress').LearningProgress;
   activeProjectId: string;
   activeFileId: string | null;

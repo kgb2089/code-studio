@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pause, Play, Timer } from 'lucide-react';
 import { isPaused, remaining, type ExamSheet } from '../learning/exam/records';
 import type { Exam } from './useExam';
@@ -38,8 +38,10 @@ export function ExamBar({ exam }: { exam: Exam }) {
 }
 
 /** 화면을 받지 못했을 때. 시험의 시간과 코드는 이 화면과 상관없이 저장된다. */
-export function ExamLoadFailed({ exam }: { exam: Exam }) {
-  return <div role="alertdialog" aria-label="모의시험" className="fixed inset-x-4 top-1/3 z-[70] mx-auto grid max-w-sm gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-panel)] p-4 text-sm text-[var(--text-primary)] shadow-xl">
-    <p className="m-0">모의시험 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 쓰던 풀이는 저장되어 있습니다.</p>
-    <button type="button" className={`${button} min-h-11 justify-center`} onClick={exam.close}>닫기</button></div>;
+export const ExamLoadFailed = ({ exam }: { exam: Exam }) =>
+  <LoadFailed name="모의시험" close={exam.close}>모의시험 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 쓰던 풀이는 저장되어 있습니다.</LoadFailed>;
+export function LoadFailed({ name, close, children }: { name: string; close(): void; children: ReactNode }) {
+  return <div role="alertdialog" aria-label={name} className="fixed inset-x-4 top-1/3 z-[70] mx-auto grid max-w-sm gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-panel)] p-4 text-sm text-[var(--text-primary)] shadow-xl">
+    <p className="m-0">{children}</p>
+    <button type="button" className={`${button} min-h-11 justify-center`} onClick={close}>닫기</button></div>;
 }

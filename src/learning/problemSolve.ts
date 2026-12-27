@@ -66,7 +66,13 @@ export const otherLanguage = (lang: Language): Language => lang === 'python' ? '
 /** 풀이를 적을 자리. 시작 코드마다 한 번만 나온다. */
 export const solveHere = '여기에 풀이를 작성하세요.';
 
+/** 직접 만든 문제는 입력 모양을 알 수 없어 풀이 자리만 만든다. */
+const ownStarter = ({ id, title }: CodingProblem, lang: Language) => lang === 'python'
+  ? `# ${id} · ${title}\n\n# ${solveHere} 답은 print()로 출력합니다.\n`
+  : `// ${id} · ${title}\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    // ${solveHere} 답은 printf()로 출력합니다.\n\n    return 0;\n}\n`;
+
 export function starterCode(problem: CodingProblem, lang: Language): string {
+  if (problem.own) return ownStarter(problem, lang);
   const shape = problem.pack?.shape ?? shapes[problem.id], { head, parts } = shape;
   const words = shape.texts ?? (shape.text ? [shape.text] : []);
   const out: string[] = [];
@@ -114,6 +120,13 @@ export function starterCode(problem: CodingProblem, lang: Language): string {
 export interface IoRules { input: string[]; output: string[] }
 
 export function ioRules(problem: CodingProblem, lang: Language): IoRules {
+  if (problem.own) return lang === 'python' ? {
+    input: ['input()은 한 줄을 문자열로 읽습니다. 숫자 하나는 int(input())으로 바꿉니다.', '한 줄의 여러 숫자는 map(int, input().split())으로 읽습니다.'],
+    output: ['답은 print()로 출력합니다. input("N: ")의 안내 문구도 출력에 포함됩니다.', '줄 끝의 공백과 출력 앞뒤의 빈 줄은 채점에서 무시합니다.'],
+  } : {
+    input: ['scanf의 %d는 앞에 있는 공백과 줄바꿈을 건너뛰고 정수 하나를 읽습니다. 변수 앞에 &를 붙입니다.', '큰 배열은 main 밖에 둡니다.'],
+    output: ['답은 printf()로 출력하고 끝에 \\n을 붙입니다. 입력을 안내하는 printf도 출력에 포함됩니다.', '줄 끝의 공백과 출력 앞뒤의 빈 줄은 채점에서 무시합니다.'],
+  };
   const shape = problem.pack?.shape ?? shapes[problem.id], { head, parts, output } = shape;
   const str = shape.text ?? shape.texts?.[0];
   const python = lang === 'python';
@@ -159,9 +172,9 @@ export function ioRules(problem: CodingProblem, lang: Language): IoRules {
 export const solutionName = (id: string, lang: Language) => id + (lang === 'python' ? '.py' : '.c');
 
 /** CS-101.py와 CS-101_다른풀이.py를 같은 문제의 풀이로 본다. 별도 기록을 저장하지 않는다. */
-export function problemOfFile(name: string): { problem: CodingProblem; language: Language } | undefined {
+export function problemOfFile(name: string, own: readonly CodingProblem[] = []): { problem: CodingProblem; language: Language } | undefined {
   const match = /^(CS-\d{3}|[A-Z]{2}-\d{4})(?:_.*)?\.(py|c)$/.exec(name);
-  const problem = match && [...problemBank, ...loadedProblems()].find(p => p.id === match[1]);
+  const problem = match && [...problemBank, ...loadedProblems(), ...own].find(p => p.id === match[1]);
   return problem ? { problem, language: match[2] === 'py' ? 'python' : 'c' } : undefined;
 }
 

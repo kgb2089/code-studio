@@ -143,7 +143,7 @@ export interface BreakpointRun {
 }
 
 export interface TraceResult extends Partial<Pick<ExecutionResult,
-  'compiled' | 'exitCode' | 'terminatedReason' | 'diagnostics' | 'truncatedOutput' | 'stdoutTruncated' | 'linked' | 'startedIn'>> {
+  'compiled' | 'exitCode' | 'terminatedReason' | 'diagnostics' | 'truncatedOutput' | 'stdoutTruncated' | 'linked' | 'startedIn' | 'figures' | 'skippedFigures'>> {
   language: Language;
   ok: boolean;
   /** 실제 실행 추적 여부 (학습용 애니메이션과 명확히 구분) */

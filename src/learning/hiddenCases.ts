@@ -198,7 +198,9 @@ export interface HiddenTest {
   make(): TestCase;
 }
 
-export const hiddenTests = (problem: CodingProblem): HiddenTest[] => (problem.pack?.hidden ?? rows[problem.id]).map(([label, input, output], i) => {
+const ownRows = (problem: CodingProblem): Row[] => problem.own!.hidden.map(({ label, input, output }, i) => [label || `테스트 ${i + 1}`, input, output]);
+
+export const hiddenTests = (problem: CodingProblem): HiddenTest[] => (problem.pack?.hidden ?? rows[problem.id] ?? ownRows(problem)).map(([label, input, output], i) => {
   const id = `${problem.id}-숨김-${i + 1}`;
   return { id, label, make: () => ({ id, name: `숨겨진 테스트 ${i + 1}`, input: text(input), expectedOutput: text(output) }) };
 });

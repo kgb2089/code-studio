@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  History,
   Download,
   Edit3,
   FileCode2,
@@ -53,6 +54,7 @@ interface SidebarProps {
   onImportProjectZip: (file: File) => void;
   onSelectLearningTopic: (topicId: string) => void;
   onOpenDialog: (dialog: DialogRequest) => void;
+  onOpenHistory: () => void;
 }
 
 export function Sidebar({
@@ -82,6 +84,7 @@ export function Sidebar({
   onImportProjectZip,
   onSelectLearningTopic,
   onOpenDialog,
+  onOpenHistory,
 }: SidebarProps) {
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set(['folder-ex-py', 'folder-ex-c']));
   const [selection, setSelectedFolderId] = useState<string | null>(null);
@@ -518,6 +521,14 @@ export function Sidebar({
             >
               <Upload className="w-3.5 h-3.5 text-emerald-400" />
               <span>파일 불러오기</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              className="col-span-2 flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
+            >
+              <History className="w-3.5 h-3.5 text-violet-400" />
+              <span>변경 이력</span>
             </button>
           </div>
 

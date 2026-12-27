@@ -190,3 +190,9 @@
 [efficiency](../../src/learning/efficiency/index.ts)에 알고리즘 주제별 횟수 자료와 프로그램이, [EfficiencyLab.tsx](../../src/components/EfficiencyLab.tsx)에 화면이 있습니다. 검사는 [efficiency](../../tests/efficiency.test.ts)와 [efficiency-ui](../../tests/efficiency-ui.test.ts)에 있습니다.
 
 [exam](../../src/learning/exam/records.ts)에 모의시험의 기록과 규칙이, [ExamDialog.tsx](../../src/components/ExamDialog.tsx)에 화면이 있습니다. 검사는 [exam](../../tests/exam.test.ts)과 [exam-ui](../../tests/exam-ui.test.ts)에 있습니다.
+
+[own](../../src/learning/own/records.ts)에 내 문제의 기록, 파일 검사와 풀이 확인이, [OwnDialog.tsx](../../src/components/OwnDialog.tsx)와 [OwnEditor.tsx](../../src/components/OwnEditor.tsx)에 화면이 있습니다. 검사는 [own-problems](../../tests/own-problems.test.ts)와 [own-problems-ui](../../tests/own-problems-ui.test.ts)에 있습니다.
+
+[packages](../../src/engines/packages/catalog.ts)에 패키지 목록, 받기와 불러오기가, [PackageDialog.tsx](../../src/components/PackageDialog.tsx)와 [Figures.tsx](../../src/components/Figures.tsx)에 화면이 있습니다. 목록은 [update-packages.mjs](../../scripts/update-packages.mjs)로 다시 만듭니다. 검사는 [packages](../../tests/packages.test.ts)와 [packages-ui](../../tests/packages-ui.test.ts)에 있습니다.
+
+[history](../../src/storage/history/records.ts)에 변경 이력의 기록과 줄 견주기가, [useHistory.ts](../../src/storage/useHistory.ts)에 저절로 남기는 규칙이, [HistoryDialog.tsx](../../src/components/HistoryDialog.tsx)에 화면이 있습니다. 검사는 [history](../../tests/history.test.ts)와 [history-ui](../../tests/history-ui.test.ts)에 있습니다.

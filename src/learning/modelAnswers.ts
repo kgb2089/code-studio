@@ -600,6 +600,7 @@ printf("%d\\n", grid[r - 1][c - 1]);` },
 
 /** 시작 코드와 같은 방법으로 입력을 읽는 완성된 프로그램 */
 export function modelAnswer(problem: CodingProblem, lang: Language): string {
+  if (problem.own) return problem.own.answers[lang] ?? '';
   const { top, body } = (problem.pack?.answers ?? answers[problem.id])[lang];
   const lines = starterCode(problem, lang).split('\n');
   const at = lines.findIndex(line => line.includes(solveHere));

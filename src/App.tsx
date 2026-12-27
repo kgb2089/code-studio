@@ -17,13 +17,14 @@ import { StatusBar } from './components/StatusBar';
 import { TopBar } from './components/TopBar';
 import { TraceVisualizer } from './components/TraceVisualizer';
 import type { RecordQuery } from './components/recordSearch';
-import { ExamBar, ExamLoadFailed } from './components/ExamBar';
+import { ExamBar, ExamLoadFailed, LoadFailed } from './components/ExamBar';
 import { useExam } from './components/useExam';
 import { ProblemBank } from './components/ProblemBank';
 import type { ProblemSolver } from './components/ProblemSolve';
 import type { HintState } from './components/ProblemHints';
 import { useGrading } from './grading/useGrading';
 import { useSampleGrading } from './grading/useSampleGrading';
+import { toProblem } from './learning/own/records';
 import { problemBank, type CodingProblem } from './learning/problemBank';
 import { loadedProblems } from './learning/topicProblems';
 import { useAnswerCompare } from './grading/useAnswerCompare';
@@ -55,6 +56,12 @@ import {
 } from './utils/pwa';
 
 const ExamDialog = lazy(() => import('./components/ExamDialog').then(module => ({ default: module.ExamDialog }), () => ({ default: ExamLoadFailed })));
+const OwnDialog = lazy(() => import('./components/OwnDialog').then(module => ({ default: module.OwnDialog }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="내 문제" close={close}>내 문제 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 만든 문제는 저장되어 있습니다.</LoadFailed> })));
+const PackageDialog = lazy(() => import('./components/PackageDialog').then(module => ({ default: module.PackageDialog }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="Python 패키지" close={close}>패키지 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 받은 패키지는 그대로 있습니다.</LoadFailed> })));
+const HistoryDialog = lazy(() => import('./components/HistoryDialog').then(module => ({ default: module.HistoryDialog }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="변경 이력" close={close}>변경 이력 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 남긴 버전은 그대로 있습니다.</LoadFailed> })));
 const noStops: BreakStop[] = [];
 const noWatches: string[] = [];
 
@@ -80,8 +87,8 @@ export function App() {
   }, [clearToastTimer]);
 
   const {
-    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, exams, setExams, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
-    recoverCopy, saveStatus, hydrated, restoring, restoreLock, editorKey, projects, files, activeProjectId, setActiveProjectId,
+    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, exams, setExams, ownProblems, setOwnProblems, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
+    recoverCopy, captureVersion, restoreFile, openVersion, saveStatus, hydrated, restoring, restoreLock, editorKey, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject,
     exportBackup, prepareImport, saveLearningFile, openSolution, openFolder, handleSave, handleUpdateSettings, handleCloseTab,
@@ -108,6 +115,12 @@ export function App() {
   const readingBackup = useRef(false);
   const [dialog, setDialog] = useState<DialogRequest | null>(null);
   const [shownProblem, setShownProblem] = useState<CodingProblem>();
+  const [ownView, setOwnView] = useState<{ id?: string }>();
+  const [packageView, setPackageView] = useState<{ id?: string }>();
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const activeProject = projects.find(project => project.id === activeProjectId);
+  const openPackage = useCallback((id: string) => setPackageView({ id }), []);
+  const own = useMemo(() => (ownProblems?.problems ?? []).map(toProblem), [ownProblems?.problems]);
   // 어디까지 열었는지는 앱을 여는 동안만 기억한다. 저장소와 백업에 넣지 않는다.
   const [hintLevels, setHintLevels] = useState<Record<string, number>>({});
 
@@ -127,7 +140,7 @@ export function App() {
   // 화면 키보드가 올라오면 편집기에 자리를 내주려고 아래 패널을 숨긴다. 그 패널에 글을 쓰는 중이면 남겨 둔다.
   const bottomRef = useRef<HTMLDivElement>(null);
   const [typingBelow, setTypingBelow] = useState(false);
-  const samples = useSampleGrading(activeFile, showToast);
+  const samples = useSampleGrading(activeFile, showToast, own);
   const comparison = useAnswerCompare(activeFile, samples.solution);
   const {
     pythonEngine, cEngine, isOnline, jobKind, getJobKind, isRunning, isTracing, isRunningTests,
@@ -370,6 +383,7 @@ export function App() {
   const solver = useMemo<ProblemSolver>(() => ({
     language, find: (id, lang) => findSolution(files, activeProjectId, id, lang), open: handleOpenSolution, hints,
     exam: { show: () => showExam(), locked: examLocked },
+    own: { show: () => setOwnView({}) },
   }), [language, files, activeProjectId, handleOpenSolution, hints, showExam, examLocked]);
 
   // 직접 적은 표준 입력은 확인한 뒤에만 바꾼다. 예시끼리는 바로 바꾼다.
@@ -381,7 +395,7 @@ export function App() {
       showToast(typed ? '입력한 값을 표준 입력에 넣었습니다. 다음 실행부터 묻지 않고 이 값을 씁니다.'
         : '예시를 표준 입력에 넣었습니다. 실행이나 실행 추적으로 확인하세요.');
     };
-    if (!stdin.trim() || [...problemBank, ...loadedProblems()].some(p => p.samples.some(s => s.input === stdin))) apply();
+    if (!stdin.trim() || [...problemBank, ...loadedProblems(), ...own].some(p => p.samples.some(s => s.input === stdin))) apply();
     else if (stdin !== input) setDialog({
       kind: 'confirm', title: '표준 입력을 바꿀까요?', confirmLabel: '바꾸기',
       message: '직접 적은 표준 입력이 있습니다. 바꾸면 지금 내용은 사라집니다.', onConfirm: apply,
@@ -596,6 +610,7 @@ export function App() {
               }
             >
               <Sidebar
+                onOpenHistory={() => setHistoryOpen(true)}
                 tab={sidebarTab}
                 language={language}
                 projects={projects}
@@ -760,13 +775,15 @@ export function App() {
                     canAsk={canAsk}
                     askInput={askInput}
                     onAskInput={setAskInput}
+                    onOpenPackage={openPackage}
                     onKeepInput={input => handleUseSampleInput(input, true)}
                     solution={samples.solution && {
                       grading: samples,
                       onGrade: () => void gradeWith(samples.grade),
                       onGradeAll: () => void gradeWith(samples.gradeAll),
                       exam: examLocked(samples.solution.problem.id),
-                      onShowProblem: () => examLocked(samples.solution!.problem.id) ? showExam(samples.solution!.problem.id) : setShownProblem(samples.solution!.problem),
+                      onShowProblem: () => examLocked(samples.solution!.problem.id) ? showExam(samples.solution!.problem.id)
+                        : samples.solution!.problem.own ? setOwnView({ id: samples.solution!.problem.id }) : setShownProblem(samples.solution!.problem),
                       onOtherLanguage: () => void handleOpenSolution(samples.solution!.problem, otherLanguage(samples.solution!.language)),
                       onUseInput: input => handleUseSampleInput(input),
                       hints, comparison, stdin,
@@ -944,6 +961,7 @@ export function App() {
 
       {saveOpen && (
         <SavePanel status={saveStatus} file={activeFile} running={!!jobKind}
+          onHistory={() => { setSaveOpen(false); setHistoryOpen(true); }}
           onClose={() => setSaveOpen(false)} onSave={handleSave} onBackup={handleBackup}
           onRecover={async point => {
             if (getJobKind() || !await recoverCopy(point)) return;
@@ -968,6 +986,7 @@ export function App() {
         onExportAllBackup={handleBackup}
         onImportBackupZip={handleImportProjectZip}
         onOpenPrevious={() => handleImportProjectZip()}
+        onOpenPackages={() => { setSettingsOpen(false); setPackageView({}); }}
         onRefreshApp={async () => {
           if (!navigator.onLine) {
             showToast('오프라인 상태입니다. 와이파이 연결 후 업데이트해 주세요.');
@@ -994,6 +1013,20 @@ export function App() {
       {exam.view && <div className="learning-panel"><Suspense fallback={null}>
         <ExamDialog exam={exam} language={language} written={id => files.some(f => f.type === 'file' && f.name.startsWith(id))}
           stop={exam.grading && jobKind === 'practice' ? handleStop : undefined} review={problem => { exam.close(); setShownProblem(problem); }} />
+      </Suspense></div>}
+
+      {historyOpen && activeProject && <div className="learning-panel"><Suspense fallback={null}>
+        <HistoryDialog key={activeProject.id} close={() => setHistoryOpen(false)} project={activeProject} files={files} running={!!jobKind}
+          capture={captureVersion} restoreFile={restoreFile} openVersion={openVersion} changed={() => { clearTrace(); clearOutput(); }} showToast={showToast}
+          pin={(id, code) => { const file = files.find(item => item.id === id); if (file) setPinned(old => ({ ...old, [runKey(file)]: code })); }} />
+      </Suspense></div>}
+      {packageView && <div className="learning-panel"><Suspense fallback={null}>
+        <PackageDialog close={() => setPackageView(undefined)} initial={packageView.id} resetPython={() => handleResetWorker('python')} showToast={showToast}
+          openSample={(name, code) => openGrammarFile(name, 'python', code)} />
+      </Suspense></div>}
+      {ownView && <div className="learning-panel"><Suspense fallback={null}>
+        <OwnDialog key={ownView.id ?? ''} close={() => setOwnView(undefined)} initial={ownView.id} book={ownProblems} setBook={setOwnProblems} problems={own} solver={solver}
+          run={runSnippets} busy={jobKind !== null} stop={jobKind === 'practice' ? handleStop : undefined} current={activeFile?.type === 'file' ? activeFile : undefined} showToast={showToast} />
       </Suspense></div>}
 
       {/* 커스텀 앱 내 다이얼로그 모달 (prompt/confirm/폴더 선택 대체) */}

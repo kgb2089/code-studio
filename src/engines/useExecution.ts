@@ -287,6 +287,7 @@ export function useExecution({
           diagnostics: (res.diagnostics ?? []).map(project.locate), exitCode: res.exitCode ?? null,
           executionTimeMs: res.executionTimeMs, truncatedOutput: res.truncatedOutput,
           terminatedReason: res.terminatedReason, stdoutTruncated: res.stdoutTruncated,
+          ...(res.figures ? { figures: res.figures, skippedFigures: res.skippedFigures } : {}),
           ...withInputs(res, session), ...inputNote(res),
           ...(res.linked ? { linked: res.linked, startedIn: res.startedIn } : {}),
         });

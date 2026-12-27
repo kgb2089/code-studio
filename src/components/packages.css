@@ -1,0 +1,8 @@
+.package-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.package-state { padding: 3px 8px; border-radius: 7px; font-size: 12px; font-weight: 700; background: var(--bg-elevated); }
+.package-state[data-ready=true] { background: #d1fae5; color: #065f46; }
+.package-card[data-chosen] { border: 2px solid var(--learning-focus); }
+.package-line { align-items: center; justify-content: space-between; }
+.package-card details p { font-size: 12px; overflow-wrap: anywhere; color: var(--text-secondary); }
+.package-card pre { margin: 0 0 8px; padding: 10px; overflow-x: auto; border-radius: 9px; background: var(--bg-root); font-size: 13px; }
+.package-card summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-weight: 600; }
