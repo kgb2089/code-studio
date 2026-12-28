@@ -116,7 +116,7 @@ export function BottomPanel({
         기대 출력이 비어 있으면 출력이 없어야 통과합니다.
       </span>
       <div className="flex items-center gap-1.5 shrink-0">
-        <button
+        <button data-help="case-add"
           type="button"
           disabled={isRunningTests}
           onClick={onAddTestCase}
@@ -125,7 +125,7 @@ export function BottomPanel({
           <Plus className="w-3.5 h-3.5" />
           <span>케이스 추가</span>
         </button>
-        <button
+        <button data-help="case-run"
           type="button"
           disabled={isRunning || isTracing || isRunningTests || testCases.length === 0}
           onClick={onRunAllTestCases}
@@ -142,7 +142,7 @@ export function BottomPanel({
     <section className="flex flex-col h-full min-h-0 bg-[var(--bg-panel)] border-t border-[var(--border-subtle)]">
       {/* 탭 바 */}
       <div className="ide-chrome flex items-center justify-between gap-2 px-2 py-1 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] shrink-0">
-        <div className="flex items-center gap-1 overflow-x-auto min-w-0 flex-1">
+        <div data-help="result-tabs" className="flex items-center gap-1 overflow-x-auto min-w-0 flex-1">
           <button
             type="button"
             onClick={() => {
@@ -251,7 +251,7 @@ export function BottomPanel({
 
         <div className="flex items-center gap-1 shrink-0">
           {result && !live && (
-            <div className="hidden sm:flex items-center gap-2 text-[11px] mr-1">
+            <div data-help="result-status" className="hidden sm:flex items-center gap-2 text-[11px] mr-1">
               {result.ok ? (
                 <span className="flex items-center gap-1 text-emerald-400 font-medium">
                   <CheckCircle2 className="w-3.5 h-3.5" />
@@ -279,7 +279,7 @@ export function BottomPanel({
             </div>
           )}
 
-          <button
+          <button data-help="result-tidy"
             type="button"
             disabled={isRunningTests}
             onClick={onClearOutput}
@@ -288,7 +288,7 @@ export function BottomPanel({
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
-          <button
+          <button data-help="result-tidy"
             type="button"
             onClick={onToggleCollapse}
             title={collapsed ? '패널 펼치기 (Cmd+J)' : '패널 접기 (Cmd+J)'}
@@ -305,7 +305,7 @@ export function BottomPanel({
           {/* 실행 결과 탭 */}
           {tab === 'output' && live && onSendInput && <LiveInput live={live} onSend={onSendInput} />}
           {tab === 'output' && !live && (
-            <div className="scroll-pane selectable-text h-full p-3 font-mono text-xs space-y-2">
+            <div data-help="result-body" className="scroll-pane selectable-text h-full p-3 font-mono text-xs space-y-2">
               {isRunning && (
                 <div className="flex items-center gap-2 text-sky-400">
                   <span className="w-2 h-2 rounded-full bg-sky-400 animate-ping" />
@@ -389,7 +389,7 @@ export function BottomPanel({
                   )}
 
                   {!isRunning && !isTracing && onKeepResult && (
-                    <button type="button" onClick={onKeepResult} className="min-h-11 rounded-lg px-3 font-sans text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]">코드와 결과를 교재에 담기 →</button>
+                    <button data-help="result-keep" type="button" onClick={onKeepResult} className="min-h-11 rounded-lg px-3 font-sans text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]">코드와 결과를 교재에 담기 →</button>
                   )}
                   {result.truncatedOutput && (
                     <p className="text-amber-400 font-sans text-[11px]">
@@ -405,7 +405,7 @@ export function BottomPanel({
           {tab === 'stdin' && (
             <div className="flex flex-col h-full p-2.5 gap-2">
               {canAsk && stdin && onAskInput && (
-                <div role="group" aria-label="실행할 때 입력하는 방법" className="flex shrink-0 gap-1.5">
+                <div data-help="input-way" role="group" aria-label="실행할 때 입력하는 방법" className="flex shrink-0 gap-1.5">
                   {([[false, '적어 둔 값 쓰기'], [true, '실행 중에 물어보기']] as const).map(([ask, label]) => (
                     <button key={label} type="button" aria-pressed={askInput === ask} onClick={() => onAskInput(ask)}
                       className={`min-h-11 rounded-lg border px-3 text-xs font-semibold ${askInput === ask
@@ -432,7 +432,7 @@ export function BottomPanel({
                   비우기
                 </button>
               </div>
-              <textarea
+              <textarea data-help="input-text"
                 value={stdin}
                 onChange={(e) => onChangeStdin(e.target.value)}
                 placeholder={'예:\n5\n10 20 30 40 50'}
@@ -506,7 +506,7 @@ export function BottomPanel({
                           </button>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" data-help="case-box">
                           <div>
                             <div className="text-[10px] text-[var(--text-muted)] mb-0.5">입력 (stdin)</div>
                             <textarea
@@ -570,14 +570,14 @@ export function BottomPanel({
 
           {/* 오류 및 경고 탭 */}
           {tab === 'problems' && (
-            <div className="scroll-pane h-full p-2 space-y-1">
+            <div data-help="result-error" className="scroll-pane h-full p-2 space-y-1">
               <ProblemList openPackage={onOpenPackage} result={result} jump={onJumpToDiagnostic} />
             </div>
           )}
 
           {/* 디버그 정보 탭 */}
           {tab === 'debug' && (
-            <div className="scroll-pane h-full p-3 text-xs space-y-2.5">
+            <div data-help="result-debug" className="scroll-pane h-full p-3 text-xs space-y-2.5">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div className="p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                   <div className="text-[10px] text-[var(--text-muted)]">선택 엔진</div>

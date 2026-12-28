@@ -1,6 +1,7 @@
 import {
   Activity,
   BookOpen,
+  CircleHelp,
   Code2,
   Maximize,
   Moon,
@@ -33,6 +34,7 @@ interface TopBarProps {
   onOpenLearningMode: () => void;
   onToggleTheme: () => void;
   onOpenSettings: () => void;
+  onOpenHelp: () => void;
 }
 
 export function TopBar({
@@ -54,6 +56,7 @@ export function TopBar({
   onOpenLearningMode,
   onToggleTheme,
   onOpenSettings,
+  onOpenHelp,
 }: TopBarProps) {
   const busy = isRunning || isTracing || isRunningTests;
 
@@ -67,10 +70,10 @@ export function TopBar({
   };
 
   return (
-    <header className="app-toolbar ide-chrome safe-top flex items-center justify-between gap-2 px-2.5 pb-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] shrink-0">
+    <header data-help-zone="top" className="app-toolbar ide-chrome safe-top flex items-center justify-between gap-2 px-2.5 pb-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] shrink-0">
       {/* 좌측: 사이드바 토글 + 로고 + 언어 선택 */}
       <div className="toolbar-language flex items-center gap-2 min-w-0">
-        <button
+        <button data-help="toggle"
           type="button"
           onClick={onToggleSidebar}
           aria-label="사이드바 열기/닫기"
@@ -93,7 +96,7 @@ export function TopBar({
         </div>
 
         {/* 언어 선택 세그먼트 */}
-        <div
+        <div data-help="language"
           className="flex items-center p-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
           role="group"
           aria-label="프로그래밍 언어 선택"
@@ -126,7 +129,7 @@ export function TopBar({
       {/* 중앙: 실행 / 중단 / 실행 추적 / 학습 모드 */}
       <div className="toolbar-actions flex items-center gap-1.5">
         {!busy ? (
-          <button
+          <button data-help="run"
             type="button"
             onClick={onRun}
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-semibold text-xs shadow-sm transition-all"
@@ -136,7 +139,7 @@ export function TopBar({
             <span>실행</span>
           </button>
         ) : (
-          <button
+          <button data-help="run"
             type="button"
             onClick={onStop}
             className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 active:scale-95 text-white font-semibold text-xs shadow-sm transition-all animate-pulse"
@@ -147,7 +150,7 @@ export function TopBar({
           </button>
         )}
 
-        <button
+        <button data-help="trace"
           type="button"
           onClick={onTrace}
           aria-label="실행 추적"
@@ -163,7 +166,7 @@ export function TopBar({
           <span className="hidden sm:inline">실행 추적</span>
         </button>
 
-        <button
+        <button data-help="learn"
           type="button"
           onClick={onOpenLearningMode}
           aria-label="학습 모드"
@@ -183,6 +186,16 @@ export function TopBar({
       {/* 우측: 엔진 상태 + 우측패널 + 테마 + 전체화면 + 설정 */}
       <div className="toolbar-settings flex items-center gap-1">
         <button
+          type="button"
+          onClick={onOpenHelp}
+          aria-label="사용법"
+          title="화면의 단추마다 설명 보기"
+          className="flex items-center gap-1 p-2 rounded-lg text-xs font-semibold text-[var(--text-primary)] bg-amber-500/15 border border-amber-500/50 hover:bg-amber-500/25"
+        >
+          <CircleHelp className="w-4 h-4" />
+          <span className="hidden lg:inline">사용법</span>
+        </button>
+        <button data-help="engine"
           type="button"
           onClick={onOpenSettings}
           title="실행 엔진 및 오프라인 캐시 관리"
@@ -207,7 +220,7 @@ export function TopBar({
           </span>
         </button>
 
-        <button
+        <button data-help="view"
           type="button"
           onClick={onToggleRightPanel}
           aria-label="시각화 패널 열기/닫기"
@@ -220,7 +233,7 @@ export function TopBar({
           <PanelRight className="w-4 h-4" />
         </button>
 
-        <button
+        <button data-help="view"
           type="button"
           onClick={onToggleTheme}
           aria-label="다크/라이트 테마 전환"
@@ -230,7 +243,7 @@ export function TopBar({
         </button>
 
         {canUseFullscreen() && (
-          <button
+          <button data-help="view"
             type="button"
             onClick={handleNativeFullscreen}
             aria-label="전체 화면 전환"
@@ -240,7 +253,7 @@ export function TopBar({
           </button>
         )}
 
-        <button
+        <button data-help="settings"
           type="button"
           onClick={onOpenSettings}
           aria-label="설정 및 엔진 관리"

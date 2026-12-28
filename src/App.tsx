@@ -11,6 +11,7 @@ import { LearningPanel } from './components/LearningPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
 import { RestoreDialog } from './components/RestoreDialog';
+import type { ZoneId } from './help/topics';
 import { SavePanel } from './components/SavePanel';
 import { SaveIndicator, SaveWarning } from './components/SaveIndicator';
 import { StatusBar } from './components/StatusBar';
@@ -70,6 +71,8 @@ const SqlDialog = lazy(() => import('./components/SqlDialog').then(module => ({ 
   <LoadFailed name="SQL 실습" close={close}>SQL 실습 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 만든 데이터베이스는 저장되어 있습니다.</LoadFailed> })));
 const MergeDialog = lazy(() => import('./components/MergeDialog').then(module => ({ default: module.MergeDialog }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="백업 합치기" close={close}>합치기 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 바뀐 것은 없습니다.</LoadFailed> })));
+const HelpGuide = lazy(() => import('./components/HelpGuide').then(module => ({ default: module.HelpGuide }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="사용법" close={close}>사용법을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 쓰던 내용은 그대로 있습니다.</LoadFailed> })));
 const HistoryDialog = lazy(() => import('./components/HistoryDialog').then(module => ({ default: module.HistoryDialog }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="변경 이력" close={close}>변경 이력 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 남긴 버전은 그대로 있습니다.</LoadFailed> })));
 const noStops: BreakStop[] = [];
@@ -115,6 +118,20 @@ export function App() {
   const viewport = useVisualViewport();
   const isCompact = viewport.width < 768;
   const isNarrowSidebar = viewport.width < 960;
+  // 사용법을 여는 동안만 접어 둔 구역을 편다. 처음 모습을 기억해 두었다가 되돌린다.
+  const [helpLayout, setHelpLayout] = useState<{ side: boolean; right: boolean; folded: boolean; fullscreen: typeof fullscreen }>();
+  const showHelpZone = useCallback((zone: ZoneId) => {
+    if (!helpLayout) return;
+    setSidebarOpen(zone === 'side' || helpLayout.side && !isNarrowSidebar);
+    // 휴대폰처럼 좁으면 다른 칸에 밀려 편집기가 보이지 않을 수 있다.
+    setRightPanelOpen(zone === 'right' || helpLayout.right && !(zone === 'edit' && isCompact));
+    setBottomCollapsed(zone !== 'result' && helpLayout.folded);
+    setFullscreen('none');
+  }, [helpLayout, isNarrowSidebar, isCompact, setSidebarOpen, setRightPanelOpen, setBottomCollapsed]);
+  const closeHelp = () => {
+    if (helpLayout) { setSidebarOpen(helpLayout.side); setRightPanelOpen(helpLayout.right); setBottomCollapsed(helpLayout.folded); setFullscreen(helpLayout.fullscreen); }
+    setHelpLayout(undefined);
+  };
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>('explorer');
   const [rightPanelMode, setRightPanelMode] = useState<RightPanelMode>('trace');
   const [bottomTab, setBottomTab] = useState<BottomTab>('output');
@@ -642,6 +659,7 @@ export function App() {
           handleUpdateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })
         }
         onOpenSettings={() => setSettingsOpen(true)}
+        onOpenHelp={() => setHelpLayout({ side: sidebarOpen, right: rightPanelOpen, folded: bottomCollapsed, fullscreen })}
       />
 
       {!viewport.keyboardOpen && <ExamBar exam={exam} />}
@@ -662,6 +680,7 @@ export function App() {
               />
             )}
             <div
+              data-help-zone="side"
               style={{ width: isNarrowSidebar ? Math.min(300, viewport.width * 0.82) : sidebarWidth }}
               className={
                 isNarrowSidebar
@@ -738,7 +757,7 @@ export function App() {
         {/* 중앙: 코드 에디터 + 보조 키 바 + 하단 패널 */}
         {fullscreen !== 'visualizer' && (
           <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
-            <div className="flex-1 min-h-0 overflow-hidden">
+            <div data-help-zone="edit" className="flex-1 min-h-0 overflow-hidden">
               <EditorPane
                 key={editorKey}
                 ref={editorRef}
@@ -807,6 +826,7 @@ export function App() {
                 )}
                 <div
                   ref={bottomRef}
+                  data-help-zone="result"
                   style={{ height: bottomCollapsed ? 36 : bottomHeight }}
                   className="shrink-0 min-h-0 overflow-hidden"
                 >
@@ -897,6 +917,7 @@ export function App() {
               </div>
             )}
             <div
+              data-help-zone="right"
               style={
                 fullscreen === 'visualizer'
                   ? { width: '100%', height: '100%' }
@@ -949,7 +970,7 @@ export function App() {
                 />
               ) : (
                 <div className="flex h-full min-h-0 flex-col">
-                <div role="group" aria-label="학습 분야" className="ide-chrome flex shrink-0 gap-1 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] p-1">
+                <div data-help="learn-kind" role="group" aria-label="학습 분야" className="ide-chrome flex shrink-0 gap-1 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] p-1">
                   {([['learning', '자료구조·알고리즘'], ['grammar', '문법']] as const).map(([mode, label]) => (
                     <button key={mode} type="button" aria-pressed={rightPanelMode === mode} onClick={() => setRightPanelMode(mode)}
                       className={`min-h-9 flex-1 rounded-md px-2 text-xs font-semibold ${rightPanelMode === mode
@@ -1091,6 +1112,9 @@ export function App() {
         <SqlDialog close={() => setSqlOpen(false)} memory={sqlMemory} run={runSnippets} busy={!!jobKind} stop={jobKind === 'practice' ? handleStop : undefined}
           book={sql} setBook={hydrated && !restoring ? setSql : undefined} showToast={showToast} />
       </Suspense></div>}
+      {helpLayout && <Suspense fallback={null}>
+        <HelpGuide close={closeHelp} show={showHelpZone} names={{ right: rightPanelMode === 'trace' ? '실행 추적' : rightPanelMode === 'grammar' ? '문법' : '학습 모드' }} />
+      </Suspense>}
       {historyOpen && activeProject && <div className="learning-panel"><Suspense fallback={null}>
         <HistoryDialog key={activeProject.id} close={() => setHistoryOpen(false)} project={activeProject} files={files} running={!!jobKind}
           capture={captureVersion} restoreFile={restoreFile} openVersion={openVersion} changed={() => { clearTrace(); clearOutput(); }} showToast={showToast}

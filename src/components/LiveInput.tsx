@@ -44,12 +44,12 @@ export function LiveInput({ live, onSend }: { live: LiveRun; onSend: (text: stri
   };
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="scroll-pane selectable-text min-h-0 flex-1 p-3 font-mono text-xs space-y-2">
+      <div data-help="result-body" className="scroll-pane selectable-text min-h-0 flex-1 p-3 font-mono text-xs space-y-2">
         <pre aria-label="지금까지의 출력" className="whitespace-pre-wrap break-words m-0 text-[var(--text-primary)]"><Transcript {...live} /></pre>
         {live.stderr && <pre aria-label="지금까지의 표준 오류" className="whitespace-pre-wrap break-words m-0 text-rose-300">{live.stderr}</pre>}
         <div ref={end} />
       </div>
-      <form className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-root)] p-2 space-y-1.5"
+      <form data-help="input-live" className="shrink-0 border-t border-[var(--border-subtle)] bg-[var(--bg-root)] p-2 space-y-1.5"
         onSubmit={event => { event.preventDefault(); send(); }}>
         <p role="status" className="text-xs text-[var(--text-secondary)]">
           {live.waiting ? '입력을 기다립니다. 그동안 시간 제한은 멈춥니다.' : '입력을 보냈습니다. 실행을 이어 갑니다.'}

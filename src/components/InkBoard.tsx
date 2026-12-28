@@ -141,16 +141,16 @@ export function InkBoard({ book, start, change, addSheet, done }: Props) {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') { event.preventDefault(); if (event.shiftKey) step(future, false); else step(past, true); }
   }}>
     <div className="ink-tools" role="toolbar" aria-label="필기 도구">
-      <div role="group" aria-label="색">{inkColors.map((name, i) => <button key={name} type="button" className={plain} aria-label={name} title={name} aria-pressed={!erase && color === i} onClick={() => { setColor(i); setErase(false); }}><i className={`ink-dot ink-dot${i}`} /></button>)}
-        <button type="button" className={plain} aria-label="지우개" title="지우개" aria-pressed={erase} onClick={() => setErase(!erase)}><Eraser size={18} aria-hidden /></button></div>
-      <div role="group" aria-label="굵기">{sizes.map((name, i) => <button key={name} type="button" className={plain} aria-label={name} title={name} aria-pressed={size === i} onClick={() => setSize(i)}><i className="ink-line" style={{ height: inkWidth(0, i) * 1.5 }} /></button>)}</div>
-      <div role="group" aria-label="고침"><button type="button" className={plain} aria-label="되돌리기" disabled={!past.length} onClick={() => step(past, true)}><Undo2 size={18} aria-hidden /></button>
+      <div data-guide="ink-color" role="group" aria-label="색">{inkColors.map((name, i) => <button key={name} type="button" className={plain} aria-label={name} title={name} aria-pressed={!erase && color === i} onClick={() => { setColor(i); setErase(false); }}><i className={`ink-dot ink-dot${i}`} /></button>)}
+        <button data-guide="ink-erase" type="button" className={plain} aria-label="지우개" title="지우개" aria-pressed={erase} onClick={() => setErase(!erase)}><Eraser size={18} aria-hidden /></button></div>
+      <div data-guide="ink-size" role="group" aria-label="굵기">{sizes.map((name, i) => <button key={name} type="button" className={plain} aria-label={name} title={name} aria-pressed={size === i} onClick={() => setSize(i)}><i className="ink-line" style={{ height: inkWidth(0, i) * 1.5 }} /></button>)}</div>
+      <div data-guide="ink-undo" role="group" aria-label="고침"><button type="button" className={plain} aria-label="되돌리기" disabled={!past.length} onClick={() => step(past, true)}><Undo2 size={18} aria-hidden /></button>
         <button type="button" className={plain} aria-label="다시 하기" disabled={!future.length} onClick={() => step(future, false)}><Redo2 size={18} aria-hidden /></button></div>
-      <button type="button" className={plain} aria-pressed={finger} title="펜이 없을 때 손가락으로 씁니다" onClick={() => { setFinger(!finger); setMessage(finger ? '' : '한 손가락으로 쓰고 두 손가락으로 화면을 넘깁니다.'); }}><Hand size={16} aria-hidden className="inline" /> 손가락</button>
-      <button type="button" className="study-action px-4 font-semibold" onClick={done}>완료</button></div>
+      <button data-guide="ink-finger" type="button" className={plain} aria-pressed={finger} title="펜이 없을 때 손가락으로 씁니다" onClick={() => { setFinger(!finger); setMessage(finger ? '' : '한 손가락으로 쓰고 두 손가락으로 화면을 넘깁니다.'); }}><Hand size={16} aria-hidden className="inline" /> 손가락</button>
+      <button data-guide="ink-done" type="button" className="study-action px-4 font-semibold" onClick={done}>완료</button></div>
     <p role="status" className="ink-message">{message || (erase ? '지울 획 위를 지나가세요. 닿은 획이 통째로 지워집니다.' : '펜이나 마우스로 쓰세요. 쓰는 대로 저장됩니다.')}</p>
     <div ref={scroller} className="study-body scroll-pane exam-body">
-      <div ref={page} className="bk-page ink-page">{blocks.map(block => <SheetView key={block.id} block={block} writing />)}</div>
-      <div className="exam-row"><button type="button" className={plain} onClick={addSheet}>빈 필기장 더하기</button></div></div>
+      <div data-guide="ink-paper" ref={page} className="bk-page ink-page">{blocks.map(block => <SheetView key={block.id} block={block} writing />)}</div>
+      <div className="exam-row"><button data-guide="ink-sheet" type="button" className={plain} onClick={addSheet}>빈 필기장 더하기</button></div></div>
   </div>;
 }

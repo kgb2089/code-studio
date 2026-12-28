@@ -58,11 +58,11 @@ export function ProblemSolve({ problem, solver, language, setLanguage, done }: {
 
   return <section className="bank-solve" aria-label="풀이 시작">
     <h3><Code2 size={16} aria-hidden />직접 풀기</h3>
-    <div className="bank-languages" role="group" aria-label="풀이 언어">
+    <div data-guide="work-language" className="bank-languages" role="group" aria-label="풀이 언어">
       {languages.map(lang => <button key={lang} type="button" aria-pressed={lang === language}
         onClick={() => setLanguage(lang)}>{languageLabel(lang)}</button>)}
     </div>
-    <div className="bank-rules">
+    <div data-guide="work-rules" className="bank-rules">
       <div><b>{label} 입력 규칙</b><ul>{rules.input.map(rule => <li key={rule}>{rule}</li>)}</ul></div>
       <div><b>{label} 출력 규칙</b><ul>{rules.output.map(rule => <li key={rule}>{rule}</li>)}</ul></div>
     </div>
@@ -74,7 +74,7 @@ export function ProblemSolve({ problem, solver, language, setLanguage, done }: {
       : `${problem.own ? '풀이 자리만 있는' : '입력을 읽는 코드가 담긴'} ${solutionName(problem.id, language)} 파일을 새로 만듭니다.`}
       {' '}표준 입력과 내 테스트 케이스는 그대로 둡니다.</p>
     <p>예시 {problem.samples.length}개{hiddenTests(problem).length > 0 && `와 숨겨진 테스트 ${hiddenTests(problem).length}개`}로 채점할 수 있습니다.</p>
-    <button type="button" className="study-action w-full px-3 font-semibold" disabled={busy} onClick={start}>
+    <button data-guide="work-start" type="button" className="study-action w-full px-3 font-semibold" disabled={busy} onClick={start}>
       {existing ? `${label} 풀이 이어서 하기` : `${label}${language === 'python' ? '으로' : '로'} 풀기`}
     </button>
   </section>;

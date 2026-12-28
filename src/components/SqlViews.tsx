@@ -55,7 +55,7 @@ export function SqlOutcomes({ report, sql }: { report: Report; sql: string }) {
 /** 표의 구조와 앞부분. 이름을 누르면 질의에 넣는다. */
 export function SqlTables({ tables, insert }: { tables: readonly TableInfo[]; insert?(text: string): void }) {
   if (!tables.length) return <p className="exam-note">아직 표가 없습니다. CREATE TABLE로 만드세요.</p>;
-  return <div className="sql-tables">{tables.map(table => <details key={table.name}><summary><b>{table.name}</b><small>{table.view ? '뷰 · ' : ''}{table.count}행 · {table.columns.map(column => column.name).join(', ')}</small></summary>
+  return <div data-guide="sql-table" className="sql-tables">{tables.map(table => <details key={table.name}><summary><b>{table.name}</b><small>{table.view ? '뷰 · ' : ''}{table.count}행 · {table.columns.map(column => column.name).join(', ')}</small></summary>
     <ul className="sql-columns" aria-label={`${table.name}의 열`}>{table.columns.map(column => <li key={column.name}>
       {insert ? <button type="button" className={plain} aria-label={`${column.name} 넣기`} onClick={() => insert(column.name)}>{column.name}</button> : <b>{column.name}</b>}
       <small>{column.type || '자료형 없음'}{column.key && <><KeyRound size={12} aria-hidden /> 기본키</>}{column.required && !column.key && ' · 비울 수 없음'}{column.refers && ` · ${column.refers}를 가리킴`}</small></li>)}</ul>
@@ -99,7 +99,7 @@ function JoinView({ step }: { step: Step }) {
 export function SqlSteps({ steps }: { steps: Step[] }) {
   const [at, setAt] = useState(0), step = steps[Math.min(at, steps.length - 1)], index = steps.indexOf(step);
   return <div className="exam-stack sql-steps">
-    <ol className="sql-path" aria-label="처리 순서">{steps.map((item, i) => <li key={i}><button type="button" className={plain} aria-current={i === index ? 'step' : undefined} aria-pressed={i === index} onClick={() => setAt(i)}>{i + 1}. {kindName[item.kind]}</button></li>)}</ol>
+    <ol data-guide="sql-path" className="sql-path" aria-label="처리 순서">{steps.map((item, i) => <li key={i}><button type="button" className={plain} aria-current={i === index ? 'step' : undefined} aria-pressed={i === index} onClick={() => setAt(i)}>{i + 1}. {kindName[item.kind]}</button></li>)}</ol>
     <div className="exam-row"><button type="button" className={plain} disabled={index === 0} onClick={() => setAt(index - 1)}>이전 단계</button><button type="button" className={main} disabled={index === steps.length - 1} onClick={() => setAt(index + 1)}>다음 단계</button></div>
     <SqlText sql={step.clause} label="이 단계의 절" />
     <p role="status">{told(step, index, steps)}</p>
@@ -150,7 +150,7 @@ export function useSql({ run }: SqlTools) {
 /** 정해진 질의 하나를 실행하고 과정을 보는 단추 */
 export function SqlTry({ setup, sql, tools, children }: { setup: string; sql: string; tools: SqlTools; children?: React.ReactNode }) {
   const { execute, trace, clear, working, view } = useSql(tools), steps = typeof planSql(sql) !== 'string';
-  return <><div className="exam-row"><button type="button" className={plain} disabled={tools.busy} onClick={() => void execute(setup, sql)}><Play size={14} aria-hidden className="inline" /> 실행</button>
+  return <><div data-guide="sql-try" className="exam-row"><button type="button" className={plain} disabled={tools.busy} onClick={() => void execute(setup, sql)}><Play size={14} aria-hidden className="inline" /> 실행</button>
     {steps && <button type="button" className={plain} disabled={tools.busy} onClick={() => void trace(setup, sql)}>과정 보기</button>}
     {working && tools.stop && <button type="button" className={plain} onClick={tools.stop}>멈추기</button>}
     {view && !working && <button type="button" className={plain} onClick={clear}>결과 닫기</button>}{children}</div>

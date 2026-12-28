@@ -6,6 +6,7 @@ import { DailyLink, DailyStudy, useToday, type SolvedDays } from './DailyStudy';
 import type { DailyLog } from '../learning/daily';
 import type { SetDailyLog } from './useNotebook';
 import './learningDashboard.css';
+import { HelpButton } from './HelpButton';
 
 const scopes = { all: '전체', 'data-structure': '자료구조', algorithm: '알고리즘' } as const;
 const dateFormat = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' });
@@ -80,7 +81,7 @@ export function LearningDashboard({ solvedDays, dailyLog, setDailyLog, progress,
     else close();
   }
 
-  return <dialog ref={dialog} aria-labelledby={title} className="study-board"
+  return <dialog data-guide-zone="dashboard" ref={dialog} aria-labelledby={title} className="study-board"
     onCancel={event => { event.preventDefault(); dismiss(); }}
     onKeyDown={event => {
       event.stopPropagation();
@@ -94,6 +95,7 @@ export function LearningDashboard({ solvedDays, dailyLog, setDailyLog, progress,
     <header className="flex items-center gap-2">
       <LayoutDashboard size={19} aria-hidden />
       <h2 id={title} className="flex-1 text-base font-bold">{dailyOpen ? '학습 목표와 일별 기록' : '개인 학습 대시보드'}</h2>
+      <HelpButton window="dashboard" />
       <button type="button" aria-label="대시보드 닫기" className="grid place-items-center w-11" onClick={close}><X size={19} /></button>
     </header>
 
@@ -107,7 +109,7 @@ export function LearningDashboard({ solvedDays, dailyLog, setDailyLog, progress,
     {dailyOpen && dailyLog && setDailyLog && <DailyStudy key={today} today={today} log={dailyLog} solved={solvedDays}
       change={setDailyLog} back={dismiss} confirming={confirming} confirm={setConfirming} />}
     <div hidden={!!pending || dailyOpen} className="study-content">
-      <div className="study-filters" role="group" aria-label="학습 분야">
+      <div data-guide="dash-scope" className="study-filters" role="group" aria-label="학습 분야">
         {(Object.keys(scopes) as Scope[]).map(key =>
           <button type="button" key={key} aria-pressed={scope === key} onClick={() => {
             setScope(key); setExpanded(false); setQuery('');
@@ -115,7 +117,7 @@ export function LearningDashboard({ solvedDays, dailyLog, setDailyLog, progress,
           }}>{scopes[key]}</button>)}
       </div>
       <div ref={body} className="study-body scroll-pane">
-        <section className="study-totals" aria-label="학습 요약" aria-live="polite">
+        <section data-guide="dash-total" className="study-totals" aria-label="학습 요약" aria-live="polite">
           <div className="study-metrics">
             <div>실습 진도<strong>{pct}%</strong></div>
             <div>완료한 주제<strong>{completed.length}<small> / {topicCount}개</small></strong></div>
@@ -127,7 +129,7 @@ export function LearningDashboard({ solvedDays, dailyLog, setDailyLog, progress,
         {dailyLog && setDailyLog && <DailyLink log={dailyLog} today={today} solved={solvedDays}
           open={button => { dailyButton.current = button; setDailyOpen(true); }} />}
         <div className="study-columns">
-          <section aria-label="최근 학습">
+          <section data-guide="dash-recent" aria-label="최근 학습">
             <h3><Clock size={16} aria-hidden />최근 학습</h3>
             {!recent.length && <p className="study-empty">실습을 시작하면 최근 주제 3개가 여기에 표시됩니다.</p>}
             {recent.map(row => <button key={row.id} type="button" className="study-link"
@@ -136,7 +138,7 @@ export function LearningDashboard({ solvedDays, dailyLog, setDailyLog, progress,
               <ChevronRight size={16} aria-hidden />
             </button>)}
           </section>
-          <section aria-label="완료한 주제">
+          <section data-guide="dash-done" aria-label="완료한 주제">
             <h3><CheckCircle2 size={16} aria-hidden />완료한 주제</h3>
             {!completed.length && <p className="study-empty">단계 실습, 예제 코드, 연습 문제를 모두 완료하면 여기에 표시됩니다.</p>}
             {(expanded ? completed : completed.slice(0, 3)).map(row => <button key={row.id} type="button"
@@ -151,7 +153,7 @@ export function LearningDashboard({ solvedDays, dailyLog, setDailyLog, progress,
         <section aria-label="남은 실습">
           <div className="study-remaining">
             <h3><ListChecks size={18} aria-hidden />남은 실습</h3>
-            {!!unfinished.length && <label className="study-search">
+            {!!unfinished.length && <label data-guide="dash-search" className="study-search">
               <Search size={15} aria-hidden />
               <input type="search" aria-label="남은 주제 검색" placeholder="주제 검색" value={query}
                 onChange={e => setQuery(e.target.value)} />
@@ -161,7 +163,7 @@ export function LearningDashboard({ solvedDays, dailyLog, setDailyLog, progress,
             : !matching.length ? <p className="study-empty" role="status">일치하는 주제가 없습니다.</p>
             : matching.map(row => <div className="study-row" key={row.id}>
               <div><small>{scopes[row.category]} · {row.item ? '진행 중' : '시작 전'}</small><b>{row.title}</b></div>
-              <div className="study-targets">{row.remaining.map(key =>
+              <div data-guide="dash-left" className="study-targets">{row.remaining.map(key =>
                 <button type="button" key={key} aria-label={row.title + ' · ' + activities[key]}
                   onClick={event => visit(event.currentTarget, row, key)}>{activities[key]}</button>)}</div>
             </div>)}

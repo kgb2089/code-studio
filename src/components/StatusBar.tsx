@@ -34,13 +34,13 @@ export function StatusBar({
   const activeCached = language === 'python' ? pythonEngine.cached : cEngine.cached;
 
   return (
-    <footer className="ide-chrome safe-bottom flex items-center justify-between gap-2 px-2.5 pt-1 text-[11px] border-t border-[var(--border-subtle)] bg-[var(--bg-root)] text-[var(--text-secondary)] shrink-0">
+    <footer data-help-zone="state" className="ide-chrome safe-bottom flex items-center justify-between gap-2 px-2.5 pt-1 text-[11px] border-t border-[var(--border-subtle)] bg-[var(--bg-root)] text-[var(--text-secondary)] shrink-0">
       <div className="flex items-center gap-3 min-w-0">
         <span className="font-semibold hidden sm:inline text-[var(--accent)]">
           {language === 'python' ? 'Python 3 (Pyodide)' : 'C17 (Clang/LLVM)'}
         </span>
 
-        <span className="flex items-center gap-1">
+        <span data-help="state-run" className="flex items-center gap-1">
           <Cpu className="w-3 h-3" />
           {isWaiting ? '입력 대기 중' : isRunningTests ? '채점 중...' : isRunning
             ? '실행 중...'
@@ -49,7 +49,7 @@ export function StatusBar({
               : '대기 중'}
         </span>
 
-        <button
+        <button data-help="state-engine"
           type="button"
           onClick={onOpenSettings}
           className="hidden lg:flex items-center gap-1 hover:text-[var(--text-primary)]"
@@ -76,7 +76,7 @@ export function StatusBar({
 
       {children}
       <div className="flex items-center gap-3 shrink-0">
-        <span className="hidden md:inline font-mono text-[var(--text-muted)]">
+        <span data-help="state-cursor" className="hidden md:inline font-mono text-[var(--text-muted)]">
           줄 {cursor.line}, 열 {cursor.col}
         </span>
 
@@ -87,7 +87,7 @@ export function StatusBar({
           </span>
         )}
 
-        <span
+        <span data-help="state-online"
           className={`flex items-center gap-1 font-medium ${
             isOnline ? 'text-emerald-400' : 'text-amber-400'
           }`}

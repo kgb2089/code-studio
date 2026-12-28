@@ -32,7 +32,7 @@ export const ProblemHints = (props: HintsProps) => props.problem.own ? <OwnHints
 
 function OwnHints({ problem, language, hints, onOpened }: HintsProps) {
   const heading = useId(), { hint, answers } = problem.own!, level = hints.level(problem.id), code = answers[language];
-  return <section aria-labelledby={heading} className="problem-hints grid grid-cols-1 gap-2.5 text-xs leading-relaxed text-[var(--text-primary)]">
+  return <section data-guide="work-hint" aria-labelledby={heading} className="problem-hints grid grid-cols-1 gap-2.5 text-xs leading-relaxed text-[var(--text-primary)]">
     <h3 id={heading} className="m-0 flex items-center gap-1.5 text-xs font-bold"><Lightbulb size={15} aria-hidden />힌트와 풀이</h3>
     {!hint && !code && <p className="m-0 text-[var(--text-secondary)]">이 문제에는 적어 둔 힌트와 {languageLabel(language)} 풀이가 없습니다.</p>}
     {hint && level > 0 && <p className="m-0 whitespace-pre-line">{hint}</p>}
@@ -53,7 +53,7 @@ function GuideHints({ problem, language, hints, failed = [], solved = false, onO
   const level = hints.level(problem.id);
   const traps = trapsFor(problem, failed);
   const open = (next: number) => hints.setLevel(problem.id, next);
-  return <section aria-labelledby={heading} className="problem-hints grid grid-cols-1 gap-2.5 text-xs leading-relaxed text-[var(--text-primary)]">
+  return <section data-guide="work-hint" aria-labelledby={heading} className="problem-hints grid grid-cols-1 gap-2.5 text-xs leading-relaxed text-[var(--text-primary)]">
     <h3 id={heading} className="m-0 flex items-center gap-1.5 text-xs font-bold">
       <Lightbulb size={15} aria-hidden />힌트 {Math.min(level, 3)}/3
     </h3>

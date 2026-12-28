@@ -37,7 +37,7 @@ export type SolvedDays = Record<string, number>;
 const noDays: SolvedDays = {};
 
 export function DailyLink({ log, today, solved = noDays, open }: { log: DailyLog; today: string; solved?: SolvedDays; open(button: HTMLButtonElement): void }) {
-  return <button className="study-link daily-link" type="button" aria-label="학습 목표와 일별 기록"
+  return <button data-guide="dash-daily" className="study-link daily-link" type="button" aria-label="학습 목표와 일별 기록"
     onClick={e => open(e.currentTarget)}>
     <Target size={18} aria-hidden />
     <span className="flex-1"><b>학습 목표와 일별 기록</b><small>오늘 {status(daySummary(log, today, solved[today]))} · 전체 분야</small></span>
@@ -109,7 +109,7 @@ export function DailyStudy({ log, solved = noDays, change, today, back, confirmi
     <div hidden={confirming} className="space-y-3">
       <button type="button" className="flex items-center gap-1 font-semibold" ref={backButton} onClick={back}>
         <ArrowLeft size={16} aria-hidden />진도 요약으로</button>
-      <section className="study-totals space-y-2" aria-label="오늘의 학습">
+      <section data-guide="day-today" className="study-totals space-y-2" aria-label="오늘의 학습">
         <div className="flex flex-wrap items-center justify-between gap-1">
           <strong className="flex items-center gap-1"><Target size={16} aria-hidden />오늘의 학습</strong>
           <time dateTime={today}>{today}</time>
@@ -120,7 +120,7 @@ export function DailyStudy({ log, solved = noDays, change, today, back, confirmi
       </section>
       <section className="space-y-2">
         <h3>하루 목표</h3>
-        <form className="flex flex-wrap items-center gap-2" onSubmit={e => { e.preventDefault(); if (valid) save(Number(value)); }}>
+        <form data-guide="day-goal" className="flex flex-wrap items-center gap-2" onSubmit={e => { e.preventDefault(); if (valid) save(Number(value)); }}>
           <label className="flex items-center gap-1"><input aria-label="하루 목표 횟수" type="text" inputMode="numeric"
             placeholder="1~99" className="w-20" value={value} aria-invalid={input !== undefined && !valid}
             onChange={e => { setInput(e.target.value); setMessage(''); }} />회</label>
@@ -133,7 +133,7 @@ export function DailyStudy({ log, solved = noDays, change, today, back, confirmi
       </section>
       <section aria-label="최근 7일" className="space-y-2">
         <h3><CalendarDays size={16} aria-hidden />최근 7일</h3>
-        <div className="daily-week">
+        <div data-guide="day-week" className="daily-week">
           {week.map(row => <button key={row.day} type="button" aria-pressed={day === row.day}
             aria-label={row.day + ' · ' + status(row)} onClick={() => choose(row.day)}>
             <b>{row.total}</b>
@@ -147,7 +147,7 @@ export function DailyStudy({ log, solved = noDays, change, today, back, confirmi
       <section className="space-y-2" aria-label="날짜별 활동">
         <div className="flex flex-wrap items-center justify-between gap-1">
           <h3>날짜별 활동</h3>
-          <div className="flex flex-wrap items-center gap-1">
+          <div data-guide="day-date" className="flex flex-wrap items-center gap-1">
             <input type="date" value={day} max={today} aria-label="기록 날짜" onChange={e => choose(e.target.value)} />
             <button type="button" className="px-2" onClick={() => choose(today)}>오늘</button>
           </div>
@@ -166,7 +166,7 @@ export function DailyStudy({ log, solved = noDays, change, today, back, confirmi
         기기 날짜 기준입니다. 같은 실습은 하루 한 번만 세며 당일 완료 취소는 차감합니다.
         정답과 오답, 다시 풀기를 포함해 비교를 마칠 때마다 기록합니다. 이전 버전의 활동은 소급하지 않습니다.
       </div>
-      {canClear && <button type="button" ref={erase} className="px-2" onClick={() => confirm(true)}>목표와 일별 기록 삭제</button>}
+      {canClear && <button data-guide="day-clear" type="button" ref={erase} className="px-2" onClick={() => confirm(true)}>목표와 일별 기록 삭제</button>}
     </div>
   </div>;
 }

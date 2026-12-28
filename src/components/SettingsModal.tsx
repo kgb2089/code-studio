@@ -14,6 +14,7 @@ import {
 import { formatBytes } from '../engines/engineManager';
 import type { AppSettings, EngineStatus, Language } from '../types/ide';
 import type { DialogRequest } from './DialogModal';
+import { HelpButton } from './HelpButton';
 
 interface SettingsModalProps {
   open: boolean;
@@ -70,7 +71,7 @@ export function SettingsModal({
   const renderEngineCard = (lang: Language, title: string, status: EngineStatus) => {
     const busy = status.state === 'downloading' || status.state === 'initializing';
     return (
-      <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2">
+      <div data-guide="set-engine" className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
@@ -173,12 +174,13 @@ export function SettingsModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-6"
       onClick={onClose}
     >
-      <div
+      <div data-guide-zone="settings"
         className="w-full max-w-2xl max-h-[88dvh] flex flex-col rounded-2xl bg-[var(--bg-panel)] border border-[var(--border-strong)] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="ide-chrome flex items-center justify-between px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-root)]">
           <h2 className="text-sm font-bold m-0">Code Studio 설정 및 오프라인 엔진 관리</h2>
+          <HelpButton window="settings" />
           <button
             type="button"
             onClick={onClose}
@@ -213,7 +215,7 @@ export function SettingsModal({
                 <b className="text-xs text-[var(--text-primary)]">Python 패키지</b>
                 <p className="m-0 mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">NumPy, pandas, Matplotlib처럼 필요한 것만 골라 받습니다. 패키지 파일은 공식 배포처(jsDelivr)에서 받아 이 기기에 저장하고, 작성한 코드는 보내지 않습니다.</p>
               </div>
-              <button type="button" onClick={onOpenPackages}
+              <button data-guide="set-package" type="button" onClick={onOpenPackages}
                 className="flex min-h-11 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold">
                 <Package className="h-3.5 w-3.5" /><span>패키지 관리</span></button>
             </div>
@@ -224,7 +226,7 @@ export function SettingsModal({
           <section className="space-y-2.5">
             <h3 className="text-xs font-bold text-[var(--text-primary)] m-0">에디터 및 실행 옵션</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <label className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+              <label data-guide="set-theme" className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                 <span>화면 테마</span>
                 <select
                   value={settings.theme}
@@ -236,7 +238,7 @@ export function SettingsModal({
                 </select>
               </label>
 
-              <label className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+              <label data-guide="set-font" className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                 <span>글꼴 크기 ({settings.fontSize}px)</span>
                 <input
                   type="range"
@@ -248,7 +250,7 @@ export function SettingsModal({
                 />
               </label>
 
-              <label className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+              <label data-guide="set-time" className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                 <span>실행 시간 제한 (초)</span>
                 <select
                   value={settings.timeoutSec}
@@ -262,7 +264,7 @@ export function SettingsModal({
                 </select>
               </label>
 
-              <label className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+              <label data-guide="set-steps" className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                 <span>최대 추적 단계</span>
                 <select
                   value={settings.maxTraceSteps}
@@ -275,7 +277,7 @@ export function SettingsModal({
                 </select>
               </label>
 
-              <label className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+              <label data-guide="set-bar" className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                 <span>화면 보조 키보드 바</span>
                 <select
                   value={settings.showAccessoryBar === 'always' ? 'always' : 'never'}
@@ -291,7 +293,7 @@ export function SettingsModal({
                 </select>
               </label>
 
-              <label className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
+              <label data-guide="set-wrap" className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                 <span>자동 줄 바꿈</span>
                 <input
                   type="checkbox"
@@ -319,7 +321,7 @@ export function SettingsModal({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              <button data-guide="set-backup"
                 type="button"
                 onClick={onExportAllBackup}
                 className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs shrink-0"
@@ -327,7 +329,7 @@ export function SettingsModal({
                 <Archive className="w-3.5 h-3.5" />
                 <span>전체 백업 (ZIP)</span>
               </button>
-              <button
+              <button data-guide="set-restore"
                 type="button"
                 onClick={() => backupInputRef.current?.click()}
                 className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/40 text-sky-300 font-semibold text-xs shrink-0"
@@ -335,12 +337,12 @@ export function SettingsModal({
                 <Upload className="w-3.5 h-3.5" />
                 <span>백업 불러오기 (ZIP)</span>
               </button>
-              <button type="button" onClick={onOpenPrevious}
+              <button data-guide="set-previous" type="button" onClick={onOpenPrevious}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-semibold">
                 <Archive className="w-3.5 h-3.5" />
                 <span>복원 전 사본 열기</span>
               </button>
-              <button
+              <button data-guide="set-update"
                 type="button"
                 onClick={onRefreshApp}
                 title="새 버전 설치를 확인한 뒤 앱을 다시 엽니다"

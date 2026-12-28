@@ -18,7 +18,7 @@ export function ReviewPlan({ book, busy, retry }: Props) {
   </section>;
 
   return <>
-    <section className="study-totals space-y-2" aria-label="취약 분야 분석">
+    <section data-guide="note-weak" className="study-totals space-y-2" aria-label="취약 분야 분석">
       <h3>반복해서 놓친 개념</h3>
       {repeated.length ? <ul className="space-y-1">
         {repeated.map(([key, n]) => <li key={key} className="flex justify-between gap-2">
@@ -49,7 +49,7 @@ export function ReviewPlan({ book, busy, retry }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-[var(--text-secondary)]">이 문제 누적 {note.count}회 틀림<br />
             최근 오답 {new Date(note.wrongAt).toLocaleDateString('ko-KR')}</span>
-          <button type="button" className="study-action px-3 font-bold" data-retry={id} disabled={busy}
+          <button data-guide="note-pick" type="button" className="study-action px-3 font-bold" data-retry={id} disabled={busy}
             aria-label={'추천 문제 풀기 ' + (i + 1) + ' · ' + title}
             onClick={e => retry(e.currentTarget, id)}>추천 문제 풀기</button>
         </div>

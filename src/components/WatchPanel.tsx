@@ -56,7 +56,7 @@ export function WatchPanel({ actions, index, entries, step, stops, only, onOnly,
   </> })), [entries, index]);
 
   if (!index.variables.length && !keys.length) return null;
-  return <section aria-label="변수 집중 관찰" className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5 text-xs text-[var(--text-primary)]">
+  return <section data-help="trace-watch" aria-label="변수 집중 관찰" className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5 text-xs text-[var(--text-primary)]">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="m-0 flex items-center gap-1.5 text-xs font-bold"><Eye size={15} className="text-sky-400" aria-hidden />변수 집중 관찰</h3>
       <div className="flex flex-wrap gap-1.5">

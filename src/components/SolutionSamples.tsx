@@ -49,7 +49,7 @@ export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, o
   const samplesPassed = passes(cases) === cases.length;
   const hiddenPassed = passes(hidden);
   const hiddenRun = hidden.filter(test => byId.has(test.id)).length;
-  return <section aria-label={problem.id + ' 예시 채점'} className="space-y-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5">
+  return <section data-help="case-problem" aria-label={problem.id + ' 예시 채점'} className="space-y-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="m-0 min-w-0 text-xs font-bold text-[var(--text-primary)]">
         {problem.id} · {problem.title} · {languageLabel(language)}

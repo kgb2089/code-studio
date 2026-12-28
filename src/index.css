@@ -156,6 +156,12 @@ html.pwa-standalone .safe-top {
   .app-toolbar > .toolbar-settings button { min-width: 40px; min-height: 40px; }
   .app-toolbar button { white-space: nowrap; }
 }
+/* 가장 좁은 휴대폰에서도 위쪽 단추가 두 줄을 넘지 않게 한다. */
+@media (max-width: 360px) {
+  .app-toolbar > .toolbar-language { gap: 4px; }
+  .app-toolbar > .toolbar-language [role="group"] button { padding-inline: 5px; }
+  .app-toolbar > .toolbar-settings button { min-width: 38px; }
+}
 html.light .app-toolbar button[aria-label="학습 모드"][aria-pressed="true"] { color: #3730a3; }
 
 /* 중단점은 색만으로 구분하지 않도록 빈 줄에는 아무 표시도 두지 않는다. */

@@ -596,7 +596,7 @@ function RealArraySimulationView({
           )}
         </div>
 
-        <div className="flex items-center gap-0.5 text-[10px]">
+        <div data-help="trace-shape" className="flex items-center gap-0.5 text-[10px]">
           {(
             [
               ['bars', '막대', !canBars],
@@ -1192,7 +1192,7 @@ export function TraceVisualizer({
 
         <div className="flex items-center gap-1 shrink-0">
           {rawSteps.length > 0 && !stopRun && !onlyChanges && (
-            <button
+            <button data-help="trace-lines"
               type="button"
               onClick={() => setSimFilterMode((v) => !v)}
               title="핵심 변화 중심 시뮬레이션 vs 모든 줄 디버깅 전환"
@@ -1213,7 +1213,7 @@ export function TraceVisualizer({
           >
             <Info className="w-3.5 h-3.5" />
           </button>
-          <button
+          <button data-help="trace-again"
             type="button"
             onClick={onRunTrace}
             disabled={isTracing || busy}
@@ -1256,7 +1256,7 @@ export function TraceVisualizer({
       {visibleSteps.length > 0 && (
         <div className="ide-chrome px-3 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] space-y-2 shrink-0">
           <div className={`flex ${stopRun ? 'flex-wrap ' : ''}items-center justify-between gap-2`}>
-            <div className="flex items-center gap-1">
+            <div data-help="trace-play" className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => {
@@ -1338,7 +1338,7 @@ export function TraceVisualizer({
             </div>
           </div>
 
-          <input
+          <input data-help="trace-bar"
             type="range"
             min={0}
             max={Math.max(0, visibleSteps.length - 1)}
@@ -1385,7 +1385,7 @@ export function TraceVisualizer({
                 비교·교환 화살표와 함께 살아 움직이는 시뮬레이션으로 보여줍니다.
               </p>
             </div>
-            <button
+            <button data-help="trace-start"
               type="button"
               onClick={onRunTrace}
               disabled={busy}
@@ -1420,7 +1420,7 @@ export function TraceVisualizer({
         {!isTracing && current && stepVars && links && (
           <>
             {/* 상단 시뮬레이션 설명 + 라이브 카운터 (학습 모드와 동일한 감각) */}
-            <div className="rounded-xl bg-gradient-to-r from-sky-500/12 to-emerald-500/10 border border-sky-400/35 p-3 space-y-2">
+            <div data-help="trace-now" className="rounded-xl bg-gradient-to-r from-sky-500/12 to-emerald-500/10 border border-sky-400/35 p-3 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0 break-words text-xs font-bold text-[var(--text-primary)]">
                   {current.narrative}

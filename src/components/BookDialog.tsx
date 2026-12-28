@@ -15,6 +15,7 @@ import './problemBank.css';
 import './exam.css';
 import './own.css';
 import './book.css';
+import { HelpButton } from './HelpButton';
 
 /** 실행 결과나 추적 장면에서 담으려고 가져온 조각 */
 export interface PendingBlocks { blocks: NewBlock[]; what: string; /** 담은 뒤 바로 필기한다. */ ink?: boolean }
@@ -189,30 +190,30 @@ export function BookDialog({ close, pending: asked, suggestion, current, run, bu
 
   const list = books && !pending && !book && <>
     <section className="exam-stack"><p>코드, 설명과 실행 장면을 모아 나만의 교재를 만듭니다. 실행 결과와 실행 추적 화면의 <b>교재에 담기</b>로도 넣을 수 있습니다.</p>
-      <div className="exam-row"><button type="button" className={main} onClick={async () => { const made = await make('새 교재'); if (made) { setEditing(true); setOpen(made.id); } }}>새 교재 만들기</button>
-        <button type="button" className={plain} onClick={() => file.current?.click()}>교재 파일 받기</button></div>
+      <div className="exam-row"><button data-guide="book-new" type="button" className={main} onClick={async () => { const made = await make('새 교재'); if (made) { setEditing(true); setOpen(made.id); } }}>새 교재 만들기</button>
+        <button data-guide="book-get" type="button" className={plain} onClick={() => file.current?.click()}>교재 파일 받기</button></div>
       <input ref={file} type="file" accept=".html,text/html" aria-label="교재 파일 고르기" hidden onChange={event => { const chosen = event.target.files?.[0]; event.target.value = ''; if (chosen) void receive(chosen); }} /></section>
-    {books.length > 0 && <ul aria-label="교재 목록" className="exam-list">{books.map(item => <li key={item.id}><button type="button" className="exam-line book-line" onClick={() => { setEditing(false); setOpen(item.id); }}>
+    {books.length > 0 && <ul aria-label="교재 목록" className="exam-list">{books.map(item => <li key={item.id}><button data-guide="book-row" type="button" className="exam-line book-line" onClick={() => { setEditing(false); setOpen(item.id); }}>
       <span><b>{item.title}</b><small>{summary(item)} · {day(item.updatedAt)}</small></span><ChevronRight size={16} aria-hidden /></button></li>)}</ul>}</>;
 
   const picker = books && pending && <><section className="exam-stack"><p>{withObject(pending.what)} 어디에 담을까요?</p>
-    <label className="own-check"><input type="checkbox" checked={writeNow} onChange={event => setWriteNow(event.target.checked)} /><span>담은 뒤 바로 필기하기<small>Apple Pencil이나 마우스로 그 위에 씁니다.</small></span></label>
+    <label data-guide="book-write" className="own-check"><input type="checkbox" checked={writeNow} onChange={event => setWriteNow(event.target.checked)} /><span>담은 뒤 바로 필기하기<small>Apple Pencil이나 마우스로 그 위에 씁니다.</small></span></label>
     {books.map((item, i) => <button key={item.id} type="button" className={i ? plain : main} onClick={() => void putPending(item)}>{item.title}</button>)}
-    <button type="button" className={books.length ? plain : main} onClick={() => void putPending()}>새 교재 '{cleanTitle(suggestion)}'에 담기</button></section>
+    <button data-guide="book-put" type="button" className={books.length ? plain : main} onClick={() => void putPending()}>새 교재 '{cleanTitle(suggestion)}'에 담기</button></section>
     <section className="bk-page book-preview">{pending.blocks.map((block, i) => <BlockView key={i} block={{ id: String(i), ...block } as Block} />)}</section></>;
 
   const page = book && <>
     <section className="exam-stack">
-      {editing && <label className="own-field"><b>교재 이름</b><input type="text" maxLength={limits.title} value={book.title} onChange={event => update(old => ({ ...old, title: event.target.value.slice(0, limits.title), updatedAt: Date.now() }), true)} onBlur={() => update(old => ({ ...old, title: cleanTitle(old.title) || '이름 없는 교재' }))} /></label>}
-      <div className="exam-row"><button type="button" className={editing ? main : plain} aria-pressed={undefined} onClick={() => { if (form) finish(book.blocks.find(block => block.id === form)!); setEditing(!editing); }}>{editing ? '읽기로 돌아가기' : '고치기'}</button>
-        <button type="button" className={plain} disabled={!book.blocks.length} onClick={() => { if (form) finish(book.blocks.find(block => block.id === form)!); setInking({}); }}>필기하기</button>
-        <button type="button" className={plain} disabled={!book.blocks.length} onClick={() => { const { name, text } = bookFile(book); triggerDownload(new Blob([text], { type: 'text/html;charset=utf-8' }), name); }}>HTML로 내보내기</button>
-        <button type="button" className={plain} onClick={() => setAsking(true)}>교재 지우기</button></div>
+      {editing && <label data-guide="book-name" className="own-field"><b>교재 이름</b><input type="text" maxLength={limits.title} value={book.title} onChange={event => update(old => ({ ...old, title: event.target.value.slice(0, limits.title), updatedAt: Date.now() }), true)} onBlur={() => update(old => ({ ...old, title: cleanTitle(old.title) || '이름 없는 교재' }))} /></label>}
+      <div className="exam-row"><button data-guide="book-edit" type="button" className={editing ? main : plain} aria-pressed={undefined} onClick={() => { if (form) finish(book.blocks.find(block => block.id === form)!); setEditing(!editing); }}>{editing ? '읽기로 돌아가기' : '고치기'}</button>
+        <button data-guide="book-ink" type="button" className={plain} disabled={!book.blocks.length} onClick={() => { if (form) finish(book.blocks.find(block => block.id === form)!); setInking({}); }}>필기하기</button>
+        <button data-guide="book-html" type="button" className={plain} disabled={!book.blocks.length} onClick={() => { const { name, text } = bookFile(book); triggerDownload(new Blob([text], { type: 'text/html;charset=utf-8' }), name); }}>HTML로 내보내기</button>
+        <button data-guide="book-drop" type="button" className={plain} onClick={() => setAsking(true)}>교재 지우기</button></div>
       {asking && <div role="alertdialog" aria-label="교재 지우기 확인" className="exam-stack"><p>'{book.title}' 교재를 지웁니다. 되돌릴 수 없습니다. 원래 파일은 그대로입니다.</p>
         <div className="exam-row"><button type="button" className={plain} onClick={() => setAsking(false)}>그대로 두기</button><button type="button" className={main} onClick={() => void remove(book)}>지우기</button></div></div>}</section>
     {!book.blocks.length && <section><p>아직 비어 있습니다. 아래에서 글이나 코드를 넣으세요.</p></section>}
     <div className="bk-page book-body">{book.blocks.map((block, i) => <article key={block.id} aria-label={`${i + 1}번째 ${kindName[block.type]}`} className={editing ? 'book-edit' : undefined}>
-      {editing && <div className="book-tools"><b>{kindName[block.type]}</b>
+      {editing && <div data-guide="book-tools" className="book-tools"><b>{kindName[block.type]}</b>
         <button type="button" className={plain} aria-label="위로 옮기기" disabled={i === 0} onClick={() => update(old => moveBlock(old, block.id, -1))}><ArrowUp size={15} aria-hidden /></button>
         <button type="button" className={plain} aria-label="아래로 옮기기" disabled={i === book.blocks.length - 1} onClick={() => update(old => moveBlock(old, block.id, 1))}><ArrowDown size={15} aria-hidden /></button>
         <button type="button" className={plain} onClick={() => insert({ type: 'text', text: '' }, i)}>앞에 글 넣기</button>
@@ -220,16 +221,16 @@ export function BookDialog({ close, pending: asked, suggestion, current, run, bu
         {block.ink && <button type="button" className={plain} onClick={() => { setRemoved({ block, at: i, ink: true }); update(old => setInk(old, block.id, [])); }}>필기 지우기</button>}
         <button type="button" className={plain} onClick={() => { setRemoved({ block, at: i }); setForm(old => old === block.id ? undefined : old); update(old => dropBlock(old, block.id)); }}>지우기</button></div>}
       {editing && form === block.id ? <BlockForm key={block.id} block={block} run={run} busy={busy} stop={stop} done={() => finish(block)} change={next => apply(book.id, old => changeBlock(old, block.id, next), true)} />
-        : <><BlockView block={block} />{!editing && block.type === 'code' && <button type="button" className={plain + ' book-open'} onClick={async () => { if (await openCode(block.name, block.language, block.code)) close(); }}>편집기에서 열기</button>}</>}</article>)}</div>
+        : <><BlockView block={block} />{!editing && block.type === 'code' && <button data-guide="book-open" type="button" className={plain + ' book-open'} onClick={async () => { if (await openCode(block.name, block.language, block.code)) close(); }}>편집기에서 열기</button>}</>}</article>)}</div>
     {removed && <section role="status" className="exam-row book-undo"><span>{removed.ink ? '필기를 지웠습니다.' : `${kindName[removed.block.type]} 하나를 지웠습니다.`}</span><button type="button" className={plain} onClick={() => { const { block, at, ink } = removed; if (ink) update(old => setInk(old, block.id, block.ink!)); else update(old => ({ ...old, updatedAt: Date.now(), blocks: [...old.blocks.slice(0, at), block, ...old.blocks.slice(at)] })); setRemoved(undefined); }}>되돌리기</button></section>}
-    {(editing || !book.blocks.length) && <section className="exam-stack"><b>끝에 넣기</b><div className="exam-row"><button type="button" className={plain} onClick={() => insert({ type: 'text', text: '' })}>글</button>
+    {(editing || !book.blocks.length) && <section className="exam-stack"><b>끝에 넣기</b><div data-guide="book-add" className="exam-row"><button type="button" className={plain} onClick={() => insert({ type: 'text', text: '' })}>글</button>
       <button type="button" className={plain} onClick={() => insert({ type: 'code', language: 'python', name: '', code: '' })}>빈 코드</button>
       <button type="button" className={plain} onClick={addSheet}>빈 필기장</button>
       {usable && <button type="button" className={plain} onClick={() => insert(codeOf(usable))}>편집기의 {usable.name}</button>}</div>
       <p className="exam-note">실행 장면은 실행 추적 화면에서, 그림은 실행 결과에서 <b>교재에 담기</b>를 눌러 넣습니다.</p></section>}
   </>;
 
-  return <dialog ref={dialog} aria-labelledby={title} className="study-board problem-bank own-board book-board" onCancel={event => { event.preventDefault(); back(); }}
+  return <dialog data-guide-zone="book" ref={dialog} aria-labelledby={title} className="study-board problem-bank own-board book-board" onCancel={event => { event.preventDefault(); back(); }}
     onKeyDown={event => {
       event.stopPropagation();
       if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
@@ -238,6 +239,7 @@ export function BookDialog({ close, pending: asked, suggestion, current, run, bu
     }}>
     <header className="flex items-center gap-2">{book && !pending ? <button type="button" className="flex items-center gap-1 px-1" onClick={back}><ArrowLeft size={17} aria-hidden />{inking ? '읽기' : '목록'}</button> : <BookOpen size={19} aria-hidden />}
       <h2 id={title} className="min-w-0 flex-1 truncate text-base font-bold">{heading}</h2>
+      <HelpButton window="book" />
       <button className="grid w-11 place-items-center" type="button" aria-label="내 교재 닫기" onClick={close}><X size={18} /></button></header>
     {inking && book && error && <p role="alert" className="exam-alert">{error}</p>}
     {inking && book ? <InkBoard key={book.id} book={book} start={inking.start} addSheet={addSheet} done={() => setInking(undefined)} change={(id, ink) => apply(book.id, old => setInk(old, id, ink), true)} /> : <div className="study-body scroll-pane exam-body" ref={body}>

@@ -18,7 +18,7 @@ export function SaveIndicator({ status, onOpen }: { status: SaveStatus; onOpen: 
   const warning = status.failed || status.local === false;
   const Icon = warning ? AlertTriangle : status.pending ? Clock3 : status.lastSaved && !status.manual ? Check : Save;
   return (
-    <button type="button" aria-label="저장 상태 및 복구" onClick={onOpen}
+    <button data-help="state-save" type="button" aria-label="저장 상태 및 복구" onClick={onOpen}
       className={`flex items-center shrink-0 gap-1 min-h-7 px-1.5 rounded-md hover:bg-[var(--bg-hover)] ${warning ? 'text-[var(--warning)]' : 'text-[var(--text-secondary)]'}`}>
       <Icon className="w-3.5 h-3.5" />
       <span>{describeSave(status)}</span>

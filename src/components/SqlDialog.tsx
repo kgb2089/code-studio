@@ -16,6 +16,7 @@ import './problemBank.css';
 import './exam.css';
 import './own.css';
 import './sql.css';
+import { HelpButton } from './HelpButton';
 
 /** 닫았다가 다시 열어도 이어지게 앱이 기억하고 저장하지 않는다. */
 export interface SqlMemory { tab: 'work' | 'study'; base: string; view: StudyView; drafts: Map<string, SqlDraft> }
@@ -147,29 +148,29 @@ export function SqlDialog({ close, memory, run, busy, stop, book, setBook, showT
 
   const work = stored && <>
     <section className="exam-stack">
-      <div className="sql-choose"><label className="own-field"><b>데이터베이스</b><select value={base.id} disabled={working} onChange={event => setChosen(event.target.value)}>
+      <div className="sql-choose"><label data-guide="sql-base" className="own-field"><b>데이터베이스</b><select value={base.id} disabled={working} onChange={event => setChosen(event.target.value)}>
         {bases.map(item => <option key={item.id} value={item.id}>{item.title}{isSample(item.id) ? ` · ${sampleOf(item.id)!.about}` : ''}</option>)}</select></label></div>
       {tables[base.id] ? <SqlTables key={base.id} tables={tables[base.id]} insert={insert} /> : <div className="exam-row"><p role="status" className="exam-note">표를 읽는 중입니다. 처음에는 Python 엔진을 준비하느라 몇 초 걸립니다.</p>{!busy && <button type="button" className={plain} onClick={() => { loading.current = ''; setRetry(retry + 1); }}>다시 읽기</button>}</div>}
-      {(changed || steps.length > 0) && <div className="exam-row"><span className="sql-changed">{changed ? '처음 상태에서 바뀌었습니다.' : '처음 상태입니다.'}</span>
+      {(changed || steps.length > 0) && <div data-guide="sql-turn" className="exam-row"><span className="sql-changed">{changed ? '처음 상태에서 바뀌었습니다.' : '처음 상태입니다.'}</span>
         {steps.length > 0 && <button type="button" className={plain} disabled={working} onClick={() => { const last = steps[steps.length - 1]; if (turn(last)) setUndo(old => ({ ...old, [base.id]: steps.slice(0, -1) })); }}>방금 바꾼 것 되돌리기</button>}
         {changed && <button type="button" className={plain} disabled={working} onClick={() => setAsking('reset')}>처음 상태로</button>}</div>}
       {asking === 'reset' && <div role="alertdialog" aria-label="처음 상태로 확인" className="exam-stack"><p>'{base.title}'의 자료를 처음 상태로 돌립니다. 보관한 질의는 그대로입니다.</p>
         <div className="exam-row"><button type="button" className={plain} onClick={() => setAsking(undefined)}>그대로 두기</button><button type="button" className={main} onClick={() => { const before = base.now; if (turn(undefined)) { setUndo(old => ({ ...old, [base.id]: [...steps.slice(-9), before] })); setAsking(undefined); } }}>처음 상태로 돌리기</button></div></div>}
     </section>
     <section className="exam-stack">
-      <label className="own-field"><b>질의</b><textarea ref={area} {...typing} className="own-code sql-input" rows={6} maxLength={sqlLimits.draft} value={base.draft} onChange={event => put({ ...base, draft: event.target.value }, true)}
+      <label data-guide="sql-text" className="own-field"><b>질의</b><textarea ref={area} {...typing} className="own-code sql-input" rows={6} maxLength={sqlLimits.draft} value={base.draft} onChange={event => put({ ...base, draft: event.target.value }, true)}
         onKeyDown={event => { if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && !busy && base.draft.trim()) { event.preventDefault(); void start(); } }} /></label>
-      <div className="sql-words" role="group" aria-label="낱말 넣기">{words.map(word => <button key={word} type="button" className={plain} onClick={() => insert(word)}>{word}</button>)}</div>
-      <div className="exam-row"><button type="button" className={main} disabled={busy || !base.draft.trim()} onClick={() => void start()}>실행</button>
-        <button type="button" className={plain} disabled={busy || !base.draft.trim()} onClick={() => void trace(setupOf(base), base.draft)}>과정 보기</button>
-        <button type="button" className={plain} disabled={!base.draft.trim()} onClick={() => { const next = keepQuery(base, base.draft); if (typeof next === 'string') setError(next); else if (put(next)) showToast('질의를 보관했습니다.'); }}>질의 보관</button>
+      <div data-guide="sql-words" className="sql-words" role="group" aria-label="낱말 넣기">{words.map(word => <button key={word} type="button" className={plain} onClick={() => insert(word)}>{word}</button>)}</div>
+      <div className="exam-row"><button data-guide="sql-run" type="button" className={main} disabled={busy || !base.draft.trim()} onClick={() => void start()}>실행</button>
+        <button data-guide="sql-trace" type="button" className={plain} disabled={busy || !base.draft.trim()} onClick={() => void trace(setupOf(base), base.draft)}>과정 보기</button>
+        <button data-guide="sql-keep" type="button" className={plain} disabled={!base.draft.trim()} onClick={() => { const next = keepQuery(base, base.draft); if (typeof next === 'string') setError(next); else if (put(next)) showToast('질의를 보관했습니다.'); }}>질의 보관</button>
         {working && stop && <button type="button" className={plain} onClick={stop}>멈추기</button>}</div>
       {working && <p role="status">실행하는 중…</p>}{shown}</section>
-    {base.saved.length > 0 && <section className="exam-stack"><h3>보관한 질의 {base.saved.length}개</h3><ul className="exam-list" aria-label="보관한 질의">{base.saved.map(item => <li key={item.id} className="sql-kept">
+    {base.saved.length > 0 && <section className="exam-stack"><h3>보관한 질의 {base.saved.length}개</h3><ul data-guide="sql-kept" className="exam-list" aria-label="보관한 질의">{base.saved.map(item => <li key={item.id} className="sql-kept">
       <button type="button" className="exam-line" onClick={() => { put({ ...base, draft: item.sql }); clear(); area.current?.focus(); }}><span>{item.name}</span></button>
       <button type="button" className={plain} aria-label={`${item.name} 지우기`} onClick={() => put({ ...base, saved: base.saved.filter(other => other.id !== item.id) })}><X size={15} aria-hidden /></button></li>)}</ul></section>}
     <section className="exam-stack"><h3>내 데이터베이스</h3><p className="exam-note">빈 데이터베이스에 표를 직접 만들거나, SQL 파일을 받아 시작합니다.</p>
-      <div className="exam-row"><button type="button" className={plain} onClick={() => add({ ...createBase('새 데이터베이스', ''), draft: 'CREATE TABLE friends (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL\n);' })}>새로 만들기</button>
+      <div data-guide="sql-own" className="exam-row"><button type="button" className={plain} onClick={() => add({ ...createBase('새 데이터베이스', ''), draft: 'CREATE TABLE friends (\n  id INTEGER PRIMARY KEY,\n  name TEXT NOT NULL\n);' })}>새로 만들기</button>
         <button type="button" className={plain} disabled={busy} onClick={() => file.current?.click()}>SQL 파일 받기</button>
         <button type="button" className={plain} onClick={() => triggerDownload(new Blob([`-- ${base.title}\n${setupOf(base)}\n`], { type: 'application/sql;charset=utf-8' }), `${base.title.replace(/[^\w가-힣-]+/g, '_') || 'database'}.sql`)}>SQL로 내보내기</button>
         {own && <><button type="button" className={plain} onClick={() => { setName(base.title); setAsking('rename'); }}>이름 바꾸기</button><button type="button" className={plain} onClick={() => setAsking('remove')}>지우기</button></>}</div>
@@ -183,7 +184,7 @@ export function SqlDialog({ close, memory, run, busy, stop, book, setBook, showT
           latest.current = latest.current.filter(item => item.id !== id); setStored(latest.current); setChosen(samples[0].id);
         }}>지우기</button></div></div>}</section></>;
 
-  return <dialog ref={dialog} aria-labelledby={title} className="study-board problem-bank own-board exam-board sql-board" onCancel={event => { event.preventDefault(); back(); }}
+  return <dialog data-guide-zone="sql" ref={dialog} aria-labelledby={title} className="study-board problem-bank own-board exam-board sql-board" onCancel={event => { event.preventDefault(); back(); }}
     onKeyDown={event => {
       event.stopPropagation();
       if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
@@ -192,8 +193,9 @@ export function SqlDialog({ close, memory, run, busy, stop, book, setBook, showT
     }}>
     <header className="flex items-center gap-2">{inside ? <button type="button" className="flex items-center gap-1 px-1" onClick={back}><ArrowLeft size={17} aria-hidden />{view.questionId ? '문제' : '주제'}</button> : <Database size={19} aria-hidden />}
       <h2 id={title} className="min-w-0 flex-1 truncate text-base font-bold">{inside ? sqlTopicOf(view.topicId!)?.title : 'SQL 실습'}</h2>
+      <HelpButton window="sql" />
       <button className="grid w-11 place-items-center" type="button" aria-label="SQL 실습 닫기" onClick={close}><X size={18} /></button></header>
-    <div className="study-filters" role="group" aria-label="SQL 화면"><button type="button" aria-pressed={tab === 'work'} onClick={() => setTab('work')}>직접 해 보기</button><button type="button" aria-pressed={tab === 'study'} onClick={() => setTab('study')}>배우고 풀기</button></div>
+    <div data-guide="sql-tabs" className="study-filters" role="group" aria-label="SQL 화면"><button type="button" aria-pressed={tab === 'work'} onClick={() => setTab('work')}>직접 해 보기</button><button type="button" aria-pressed={tab === 'study'} onClick={() => setTab('study')}>배우고 풀기</button></div>
     <div className="study-body scroll-pane exam-body" ref={body}>
       {failure && <p role="alert" className="exam-alert">저장한 자료를 읽지 못했습니다. 지금 바꾸는 내용은 저장되지 않을 수 있습니다.</p>}
       {error && <p role="alert" className="exam-alert">{error}</p>}

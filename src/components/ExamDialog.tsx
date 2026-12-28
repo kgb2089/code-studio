@@ -14,6 +14,7 @@ import type { Exam } from './useExam';
 import './learningDashboard.css';
 import './problemBank.css';
 import './exam.css';
+import { HelpButton } from './HelpButton';
 
 interface Props {
   exam: Exam;
@@ -69,29 +70,29 @@ function Setup({ exam, language: first, written, showResult }: Props & { showRes
   return <>
     <section className="exam-stack">
       <h3>시험 만들기</h3>
-      <div role="group" aria-label="시험 길이" className="exam-choices">{examPresets.map(preset => <button key={preset.id} type="button" className={plain} aria-pressed={preset.minutes === minutes && levels.every(level => preset.mix[level] === mix[level])}
+      <div data-guide="ex-length" role="group" aria-label="시험 길이" className="exam-choices">{examPresets.map(preset => <button key={preset.id} type="button" className={plain} aria-pressed={preset.minutes === minutes && levels.every(level => preset.mix[level] === mix[level])}
         onClick={() => { setMix(preset.mix); setMinutes(preset.minutes); }}><b>{preset.label}</b><small>{totalOf(preset.mix)}문제 · {preset.minutes}분</small></button>)}</div>
-      <div className="exam-fields">
+      <div data-guide="ex-count" className="exam-fields">
         {levels.map(level => <div key={level} role="group" aria-label={level + ' 문제 수'} className="exam-count"><span className="bank-level" data-level={level}>{level}</span>
           <button type="button" className={plain} aria-label={level + ' 문제 줄이기'} disabled={!mix[level]} onClick={() => setMix({ ...mix, [level]: mix[level] - 1 })}>−</button><b aria-live="polite">{mix[level]}</b>
           <button type="button" className={plain} aria-label={level + ' 문제 늘리기'} disabled={total >= maxProblems} onClick={() => setMix({ ...mix, [level]: mix[level] + 1 })}>+</button></div>)}
         <label className="exam-count">시간<select aria-label="시험 시간" value={minutes} onChange={event => setMinutes(Number(event.target.value))}>{examMinutes.map(value => <option key={value} value={value}>{value}분</option>)}</select></label>
       </div>
       <h3>범위와 언어</h3>
-      <div role="group" aria-label="시험 범위" className="exam-row">{scopes.map(([id, label]) => <button key={id} type="button" className={plain} aria-pressed={scope === id} onClick={() => setScope(id)}>{label}</button>)}</div>
+      <div data-guide="ex-range" role="group" aria-label="시험 범위" className="exam-row">{scopes.map(([id, label]) => <button key={id} type="button" className={plain} aria-pressed={scope === id} onClick={() => setScope(id)}>{label}</button>)}</div>
       {scope === 'weak' && <p>지난 시험에서 틀린 주제에서 냅니다 · {weak.map(topicName).join(', ')}</p>}
       {scope === 'pick' && <div role="group" aria-label="시험 주제" className="exam-topics">{Object.keys(topicPacks).map(id => <label key={id}><input type="checkbox" checked={picked.includes(id)} onChange={event => setPicked(event.target.checked ? [...picked, id] : picked.filter(value => value !== id))} />{topicName(id)}</label>)}</div>}
-      <div role="group" aria-label="시험 언어" className="exam-row">{(['python', 'c'] as const).map(value => <button key={value} type="button" className={plain} aria-pressed={language === value} onClick={() => setLanguage(value)}>{languageLabel(value)}</button>)}</div>
-      <ul className="exam-rules">
+      <div data-guide="ex-language" role="group" aria-label="시험 언어" className="exam-row">{(['python', 'c'] as const).map(value => <button key={value} type="button" className={plain} aria-pressed={language === value} onClick={() => setLanguage(value)}>{languageLabel(value)}</button>)}</div>
+      <ul data-guide="ex-rules" className="exam-rules">
         <li>실행, 실행 추적과 예시 채점은 평소처럼 쓸 수 있습니다. 힌트, 해설과 숨겨진 테스트는 제출한 뒤에 열립니다.</li>
         <li>앱을 닫아도 시간은 흐릅니다. 자리를 비울 때는 <b>멈춤</b>을 누르세요. 멈춘 횟수는 결과에 남습니다.</li>
         <li>시간이 끝나면 그때까지 쓴 코드로 채점합니다. 숨겨진 테스트까지 모두 통과해야 맞힌 문제입니다.</li>
         <li>풀어 본 적 없는 문제를 먼저 냅니다. 풀이는 시험용 새 파일에 씁니다.</li>
       </ul>
       {error && <p role="alert" className="exam-alert">{error}</p>}
-      <button type="button" className={main} disabled={busy || !total || !topics.length} onClick={() => void start()}>{busy ? '문제를 고르는 중…' : `${total}문제 ${minutes}분 시험 시작`}</button>
+      <button data-guide="ex-start" type="button" className={main} disabled={busy || !total || !topics.length} onClick={() => void start()}>{busy ? '문제를 고르는 중…' : `${total}문제 ${minutes}분 시험 시작`}</button>
     </section>
-    {results.length > 0 && <section className="exam-stack"><h3>지난 시험</h3><ul aria-label="지난 시험" className="exam-list">{results.map(result => <li key={result.no}><button type="button" className="exam-line" onClick={() => showResult(result.no)}>
+    {results.length > 0 && <section className="exam-stack"><h3>지난 시험</h3><ul data-guide="ex-past" aria-label="지난 시험" className="exam-list">{results.map(result => <li key={result.no}><button type="button" className="exam-line" onClick={() => showResult(result.no)}>
       <span>{day(result.startedAt)} · {languageLabel(result.language)}</span><b>{result.items.filter(solved).length}/{result.items.length}문제</b><small>{spent(result.usedMs)}</small></button></li>)}</ul></section>}
   </>;
 }
@@ -108,25 +109,25 @@ function Paper({ exam, sheet }: Props & { sheet: ExamSheet }) {
   const state = (problem: CodingProblem) => isBlank(problem, exam.fileOf(problem.id)?.content, sheet.language) ? '시작 전' : '작성함';
   const problem = list?.[at], blank = list?.filter(item => state(item) === '시작 전').length ?? 0;
   return <>
-    <section className="exam-status"><span>{paused ? '멈춤' : '남은 시간'} <TimeLeft sheet={sheet} /></span>
-      <button type="button" className={plain} onClick={paused ? exam.resume : exam.pause}>{paused ? '이어서 풀기' : '멈춤'}</button>
-      <button type="button" className={main} disabled={paused || !list} onClick={() => setAsking('hand')}>제출하고 채점</button></section>
+    <section className="exam-status"><span data-guide="ex-time">{paused ? '멈춤' : '남은 시간'} <TimeLeft sheet={sheet} /></span>
+      <button data-guide="ex-pause" type="button" className={plain} onClick={paused ? exam.resume : exam.pause}>{paused ? '이어서 풀기' : '멈춤'}</button>
+      <button data-guide="ex-hand" type="button" className={main} disabled={paused || !list} onClick={() => setAsking('hand')}>제출하고 채점</button></section>
     {asking === 'hand' && <Confirm action="제출하기" onCancel={() => setAsking(undefined)} onConfirm={() => exam.hand()}>{blank ? `아직 쓰지 않은 문제가 ${blank}개 있습니다. ` : ''}제출하면 더 고칠 수 없습니다. 지금 제출할까요?</Confirm>}
     {asking === 'drop' && <Confirm action="시험 그만두기" onCancel={() => setAsking(undefined)} onConfirm={exam.drop}>채점하지 않고 끝냅니다. 결과는 남지 않고, 쓰던 풀이 파일은 그대로 둡니다.</Confirm>}
     {paused ? <section><p>멈춘 동안에는 문제를 볼 수 없습니다. <b>이어서 풀기</b>를 누르면 시간이 다시 흐릅니다.</p></section>
       : !list || !problem ? <Loading failed={failed} retry={retry} /> : <>
-        <div role="group" aria-label="시험 문제" className="exam-row">{list.map((item, i) => <button key={item.id} type="button" className={plain} aria-pressed={i === at} onClick={() => setAt(i)}><b>{i + 1}번</b> <small>{state(item)}</small></button>)}</div>
-        <button type="button" className={main} onClick={() => void exam.open(problem)}>{at + 1}번 {exam.fileOf(problem.id) ? '이어서 풀기' : `${languageLabel(sheet.language)}${sheet.language === 'python' ? '으로' : '로'} 풀기`}</button>
+        <div data-guide="ex-number" role="group" aria-label="시험 문제" className="exam-row">{list.map((item, i) => <button key={item.id} type="button" className={plain} aria-pressed={i === at} onClick={() => setAt(i)}><b>{i + 1}번</b> <small>{state(item)}</small></button>)}</div>
+        <button data-guide="ex-open" type="button" className={main} onClick={() => void exam.open(problem)}>{at + 1}번 {exam.fileOf(problem.id) ? '이어서 풀기' : `${languageLabel(sheet.language)}${sheet.language === 'python' ? '으로' : '로'} 풀기`}</button>
         <ProblemDetail key={problem.id} problem={problem} exam />
       </>}
-    <button type="button" className={plain} onClick={() => setAsking('drop')}>시험 그만두기</button>
+    <button data-guide="ex-quit" type="button" className={plain} onClick={() => setAsking('drop')}>시험 그만두기</button>
   </>;
 }
 
 function Grading({ exam, sheet, stop }: Props & { sheet: ExamSheet }) {
   return <section className="exam-stack"><h3>{sheet.handed!.timeUp ? '시간이 끝났습니다' : '제출했습니다'}</h3>
     <p role="status">{exam.grading ? `예시와 숨겨진 테스트로 채점하고 있습니다 · ${exam.grading.total}문제 가운데 ${exam.grading.done}문제 완료` : `${sheet.problems.length}문제 가운데 ${sheet.graded.length}문제를 채점했습니다.`}</p>
-    <progress aria-label="채점 진행" max={sheet.problems.length} value={exam.grading?.done ?? sheet.graded.length} />
+    <progress data-guide="ex-grade" aria-label="채점 진행" max={sheet.problems.length} value={exam.grading?.done ?? sheet.graded.length} />
     {exam.trouble && !exam.grading && <p role="alert" className="exam-alert">{exam.trouble}</p>}
     {exam.grading ? stop && <button type="button" className={plain} onClick={stop}>채점 멈추기</button> : <button type="button" className={main} onClick={() => void exam.grade()}>이어서 채점하기</button>}
   </section>;
@@ -136,13 +137,13 @@ function ItemRow({ item, no, problem, review }: { item: ExamItem; no: number; pr
   const right = solved(item), topicId = topicOf(item.id);
   return <li><div className="exam-item"><span className="exam-mark" data-right={right}>{right ? <Check size={15} aria-hidden /> : <X size={15} aria-hidden />}{right ? '맞힘' : item.empty ? '쓰지 않음' : '틀림'}</span>
     <div><b>{no}. {problem?.title ?? item.id}</b><small>{problem ? problem.level + ' · ' : ''}{topicId ? topicName(topicId) : ''} · 테스트 {item.passed}/{item.total}</small>{item.trouble && <small>{troubleText[item.trouble]}</small>}</div>
-    {problem && <button type="button" className={plain} aria-label={`${no}번 문제와 해설 보기`} onClick={() => review(problem)}>해설 보기</button>}</div></li>;
+    {problem && <button data-guide="ex-review" type="button" className={plain} aria-label={`${no}번 문제와 해설 보기`} onClick={() => review(problem)}>해설 보기</button>}</div></li>;
 }
 function Result({ exam, result, review }: Props & { result: ExamResult }) {
   const { list } = useProblems(result.items.map(item => item.id)), right = result.items.filter(solved).length, missed = result.items.filter(item => !solved(item));
   const names = [...new Set(missed.map(item => topicOf(item.id)).filter(id => id !== undefined))], scores = weakTopics(exam.book?.results ?? []);
   return <>
-    <section className="study-totals"><div className="study-metrics"><div><strong>{right}<small>/{result.items.length}</small></strong>맞힌 문제</div>
+    <section data-guide="ex-score" className="study-totals"><div className="study-metrics"><div><strong>{right}<small>/{result.items.length}</small></strong>맞힌 문제</div>
       <div><strong>{result.items.reduce((all, item) => all + item.passed, 0)}<small>/{result.items.reduce((all, item) => all + item.total, 0)}</small></strong>통과한 테스트</div>
       <div><strong>{clock(result.usedMs)}</strong>{result.minutes}분 가운데 쓴 시간</div></div></section>
     <p className="exam-note">{day(result.startedAt)} · {languageLabel(result.language)}{result.timeUp ? ' · 시간이 끝나 제출' : ''}{result.pauses ? ` · ${result.pauses}번 멈춤` : ''}</p>
@@ -150,7 +151,7 @@ function Result({ exam, result, review }: Props & { result: ExamResult }) {
     <section className="exam-stack"><h3>약한 분야</h3>
       <p>{names.length ? `이번 시험에서는 ${names.map(topicName).join(', ')}에서 틀렸습니다.` : '이번 시험에서는 모두 맞혔습니다.'}</p>
       {scores.length > 0 && <><p>지난 시험까지 모아 보면 다음 주제가 약합니다. 같은 문제를 나중에 맞히면 목록에서 빠집니다.</p>
-        <ul aria-label="약한 분야" className="exam-list">{scores.slice(0, 6).map(score => <li key={score.topicId} className="exam-score"><span>{topicName(score.topicId)}</span><progress aria-hidden max={score.tried} value={score.missed} /><b>{score.tried}문제 중 {score.missed}개 틀림</b></li>)}</ul></>}
+        <ul data-guide="ex-weak" aria-label="약한 분야" className="exam-list">{scores.slice(0, 6).map(score => <li key={score.topicId} className="exam-score"><span>{topicName(score.topicId)}</span><progress aria-hidden max={score.tried} value={score.missed} /><b>{score.tried}문제 중 {score.missed}개 틀림</b></li>)}</ul></>}
     </section>
   </>;
 }
@@ -172,7 +173,7 @@ export function ExamDialog(props: Props) {
     return () => el.close?.();
   }, []);
   useLayoutEffect(() => { if (body.current) body.current.scrollTop = 0; }, [screen, shown, place]);
-  return <dialog ref={dialog} aria-labelledby={title} className="study-board problem-bank exam-board" onCancel={event => { event.preventDefault(); exam.close(); }}
+  return <dialog data-guide-zone="exam" ref={dialog} aria-labelledby={title} className="study-board problem-bank exam-board" onCancel={event => { event.preventDefault(); exam.close(); }}
     onKeyDown={event => {
       event.stopPropagation();
       if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
@@ -181,6 +182,7 @@ export function ExamDialog(props: Props) {
     }}>
     <header className="flex items-center gap-2">{screen === 'result' ? <button type="button" className="flex items-center gap-1 px-1" onClick={back}><ArrowLeft size={17} aria-hidden />시험 목록</button> : <Timer size={19} aria-hidden />}
       <h2 id={title} className="flex-1 text-base font-bold">{screen === 'result' ? '시험 결과' : '모의시험'}</h2>
+      <HelpButton window="exam" />
       <button className="grid w-11 place-items-center" type="button" aria-label="모의시험 닫기" onClick={exam.close}><X size={18} /></button></header>
     <div className="study-body scroll-pane exam-body" ref={body}>
       {screen === 'setup' ? <Setup {...props} showResult={setShown} /> : screen === 'result' ? <Result {...props} result={result!} />

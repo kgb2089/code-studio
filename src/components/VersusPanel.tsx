@@ -117,7 +117,7 @@ export function VersusPanel({ actions, language, current, busy, jump }: {
   const from = run?.beforeCode ?? baseline?.code;
   const difference = useMemo(() => from === undefined ? undefined : diffCode(from, code), [from, code]);
   const changed = !!difference?.hunks.length;
-  return <section aria-label="수정 전후 비교" className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5 text-xs text-[var(--text-primary)]">
+  return <section data-help="trace-versus" aria-label="수정 전후 비교" className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5 text-xs text-[var(--text-primary)]">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="m-0 flex items-center gap-1.5 text-xs font-bold"><GitCompareArrows size={15} className="text-violet-400" aria-hidden />수정 전후 비교</h3>
       <div className="flex flex-wrap gap-1.5">

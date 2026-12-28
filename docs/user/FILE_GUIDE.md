@@ -206,3 +206,7 @@
 [backups](../../tests/fixtures/backups)에 배포했던 앱에서 내려받은 백업 여섯 개가 있습니다. 검사는 [compat](../../tests/compat.test.ts)과 [ink-fit](../../tests/ink-fit.test.ts)에 있습니다. 실제 기기에서 볼 항목은 [iPad 확인표](IPAD_CHECK.md)에 있습니다.
 
 합치는 규칙은 [files](../../src/storage/merge/files.ts), [records](../../src/storage/merge/records.ts), [plan](../../src/storage/merge/plan.ts)에 있습니다. 화면은 [MergeDialog](../../src/components/MergeDialog.tsx)이고, 달라진 줄은 변경 이력과 함께 쓰는 [LineDiff](../../src/components/LineDiff.tsx)가 그립니다. 검사는 [merge](../../tests/merge.test.ts)와 [merge-ui](../../tests/merge-ui.test.ts)에 있습니다.
+
+화면 설명의 글은 [topics](../../src/help/topics.ts)에 모여 있습니다. 번호의 자리는 [place](../../src/help/place.ts), 화면은 [HelpGuide](../../src/components/HelpGuide.tsx)가 맡습니다. 검사는 [help](../../tests/help.test.ts)와 [help-ui](../../tests/help-ui.test.ts)에 있습니다.
+
+따로 열리는 창의 설명은 [windows](../../src/help/windows.ts)에 있습니다. 머리말의 단추는 [HelpButton](../../src/components/HelpButton.tsx), 창 위에 설명을 띄우는 일은 [WindowHelp](../../src/components/WindowHelp.tsx)가 맡습니다. 검사는 [help-windows](../../tests/help-windows.test.ts)와 [help-windows-ui](../../tests/help-windows-ui.test.ts)에 있습니다.

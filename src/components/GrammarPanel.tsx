@@ -85,10 +85,10 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
 
     <div ref={body} className="learning-body scroll-pane min-h-0 min-w-0 flex-1 space-y-3">
       {!topic && <>
-        <div role="group" aria-label="문법 언어" className="flex gap-1.5">
+        <div data-help="grammar-language" role="group" aria-label="문법 언어" className="flex gap-1.5">
           {([['python', 'Python'], ['c', 'C17']] as const).map(([id, name]) => <button key={id} type="button" aria-pressed={language === id} className={chip(language === id)} onClick={() => go({ language: id })}>{name}</button>)}
         </div>
-        <section className={card + ' space-y-2'} aria-label="문법 진도">
+        <section data-help="grammar-progress" className={card + ' space-y-2'} aria-label="문법 진도">
           <p className="text-sm font-bold">맞힌 문제 {solved} / {total}</p>
           <progress className="block h-2 w-full accent-[var(--learning-focus)]" max={Math.max(1, total)} value={solved} aria-label="맞힌 문제" />
           {last && last.count > 0 && <button type="button" className={secondary + ' w-full'} onClick={() => openTopic(last.id, { tab: 'questions', only: solvedIn(book, last.id) < last.count ? 'left' : 'all' })}>이어서 하기 · {last.title}</button>}
@@ -97,7 +97,7 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
           <h3 className="mb-2 text-sm font-bold">다시 풀 문제 {review.length}개</h3>
           <div className="flex flex-wrap gap-1.5">{review.slice(0, 12).map(id => <button key={id} type="button" className={secondary} onClick={() => openTopic(id.slice(0, prefix.length + 2), { tab: 'questions', only: 'wrong', questionId: id })}>{topicOf(id)!.title} · {id}</button>)}</div>
         </section>}
-        <ul className="list-none space-y-1.5 p-0" aria-label="문법 주제">
+        <ul data-help="grammar-list" className="list-none space-y-1.5 p-0" aria-label="문법 주제">
           {topics.map((item, i) => <li key={item.id}><TopicRow topic={item} number={i + 1} solved={solvedIn(book, item.id)} read={!!book?.read[item.id]} open={() => openTopic(item.id)} /></li>)}
         </ul>
         {book && setBook && (erasing ? <section role="alert" className={card + ' space-y-2'}>
@@ -113,7 +113,7 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
         : <p role="status" className="p-3 text-sm">불러오는 중…</p>)}
 
       {topic && content && !question && <>
-        <div role="group" aria-label="보기" className="flex gap-1.5">
+        <div data-help="grammar-view" role="group" aria-label="보기" className="flex gap-1.5">
           <button type="button" aria-pressed={view.tab === 'lesson'} className={chip(view.tab === 'lesson')} onClick={() => go({ tab: 'lesson' })}>설명</button>
           <button type="button" aria-pressed={view.tab === 'questions'} className={chip(view.tab === 'questions')} onClick={() => go({ tab: 'questions' })}>문제 {solvedIn(book, topic.id)}/{content.questions.length}</button>
         </div>
@@ -127,7 +127,7 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
             {part.output !== undefined && <><p className="text-xs text-[var(--text-secondary)]">출력</p><pre className={codeStyle}>{part.output}</pre></>}
             {part.code && <div className="flex flex-wrap items-start gap-2">
               <Proof language={topic.language} runs={[{ title: '실행한 결과', code: part.code, stdin: part.input ?? '', output: part.output ?? '' }]} tools={tools} />
-              <button type="button" className={secondary} disabled={tools.busy} onClick={() => tools.copy(part.code!, topic.language, `${topic.id}-예제${i + 1}${topic.language === 'python' ? '.py' : '.c'}`)}>편집기로 복사</button></div>}
+              <button data-help="grammar-copy" type="button" className={secondary} disabled={tools.busy} onClick={() => tools.copy(part.code!, topic.language, `${topic.id}-예제${i + 1}${topic.language === 'python' ? '.py' : '.c'}`)}>편집기로 복사</button></div>}
           </section>)}
           <section className={card + ' space-y-2'}>
             <h3 className="text-sm font-bold">자주 하는 실수</h3>
@@ -135,10 +135,10 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
           </section>
           <button type="button" className={primary + ' w-full'} onClick={() => { setBook?.(old => visitTopic(markRead(old, topic.id), topic.id)); go({ tab: 'questions', only: 'all' }); }}>{book?.read[topic.id] ? '문제 풀기' : '다 읽었어요 · 문제 풀기'}</button>
         </> : <>
-          <div role="group" aria-label="문제 고르기" className="flex gap-1.5">
+          <div data-help="grammar-pick" role="group" aria-label="문제 고르기" className="flex gap-1.5">
             {([['all', '전체'], ['left', '안 푼 문제'], ['wrong', '다시 풀 문제']] as const).map(([id, name]) => <button key={id} type="button" aria-pressed={view.only === id} className={chip(view.only === id)} onClick={() => go({ only: id })}>{name}</button>)}
           </div>
-          {matches.length ? <ul className="list-none space-y-1.5 p-0" aria-label="문제">
+          {matches.length ? <ul data-help="grammar-row" className="list-none space-y-1.5 p-0" aria-label="문제">
             {matches.map(item => <li key={item.id}><button type="button" onClick={() => go({ questionId: item.id })} className={card + ' flex w-full items-center gap-2 text-left hover:bg-[var(--bg-hover)]'}>
               <StateIcon state={state(item.id)} />
               <span className="min-w-0 flex-1"><b className="block text-sm">{content.questions.indexOf(item) + 1}. {item.title}</b><small className="text-[var(--text-secondary)]">{item.level} · {formNames[item.form]} · {state(item.id)}</small></span>
@@ -150,7 +150,7 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
       {topic && content && question && <>
         <GrammarQuestion key={question.id} question={question} draft={drafts[question.id]} setDraft={draft => setDraft(question.id, draft)} tools={tools}
           record={right => setBook?.(old => visitTopic(recordAnswer(old, question.id, right), topic.id))} />
-        <div className="flex justify-between gap-2">
+        <div data-help="grammar-move" className="flex justify-between gap-2">
           <button type="button" className={secondary} disabled={at === 0} onClick={() => go({ questionId: content.questions[at - 1].id })}>이전 문제</button>
           <button type="button" className={secondary} disabled={at === content.questions.length - 1} onClick={() => go({ questionId: content.questions[at + 1].id })}>다음 문제</button>
         </div>

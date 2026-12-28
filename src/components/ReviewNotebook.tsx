@@ -12,6 +12,7 @@ import { KnapsackSpaceLab } from './KnapsackSpaceLab';
 import type { SetNotebook } from './useNotebook';
 import { ReviewPlan } from './ReviewPlan';
 import './learningDashboard.css';
+import { HelpButton } from './HelpButton';
 
 interface Props {
   book: Notebook;
@@ -41,7 +42,7 @@ function Retry({ problem: p, runPractice, busy }: Pick<Props, 'runPractice' | 'b
 
 function Previous({ note }: { note: Mistake }) {
   const { labels } = describe(note.problem);
-  return <details className="rounded-xl bg-[var(--bg-root)] px-3">
+  return <details data-guide="note-old" className="rounded-xl bg-[var(--bg-root)] px-3">
     <summary className="cursor-pointer py-3 font-semibold">이전 답 보기 · 틀린 칸 {note.missed.filter(Boolean).length}개</summary>
     <dl className="pb-2">
       {labels.map((label,i) => <div key={label} className="flex flex-wrap justify-between gap-1 border-t border-[var(--border-subtle)] py-1.5">
@@ -123,7 +124,7 @@ export function ReviewNotebook({ book, change, close, busy, runPractice, stopPra
     setRemove(undefined);
   }
 
-  return <dialog className="study-board review-book" aria-labelledby={title} ref={dialog}
+  return <dialog data-guide-zone="notes" className="study-board review-book" aria-labelledby={title} ref={dialog}
     onCancel={e => { e.preventDefault(); dismiss(); }}
     onKeyDown={e => {
       e.stopPropagation();
@@ -136,6 +137,7 @@ export function ReviewNotebook({ book, change, close, busy, runPractice, stopPra
         <ArrowLeft size={17} />목록</button> : <NotebookPen size={19} aria-hidden />}
       <h2 id={title} className="flex-1 text-base font-bold">{active ? '다시 풀기' : '오답 노트'}</h2>
       {active && stopPractice && <button className="px-2 font-bold" onClick={stopPractice}>실행 중단</button>}
+      <HelpButton window="notes" />
       <button type="button" className="grid w-11 place-items-center" aria-label="오답 노트 닫기"
         onClick={() => { if (active) stopPractice?.(); close(); }}><X size={19} /></button>
     </header>
@@ -151,10 +153,10 @@ export function ReviewNotebook({ book, change, close, busy, runPractice, stopPra
     {active && <div className="study-body scroll-pane space-y-3">
       <div aria-live="polite" className="space-y-1 rounded-xl bg-sky-500/10 p-3"><Info note={active} /></div>
       <Previous note={active} />
-      <Retry problem={active.problem} runPractice={runPractice} busy={busy} />
+      <div data-guide="note-again"><Retry problem={active.problem} runPractice={runPractice} busy={busy} /></div>
     </div>}
     <div hidden={!!remove || !!active} className="study-content">
-      <div role="group" aria-label="오답 노트 보기" className="study-filters">
+      <div data-guide="note-tabs" role="group" aria-label="오답 노트 보기" className="study-filters">
         {(['open', 'solved', 'plan'] as const).map(value => <button type="button" key={value}
           ref={value === view ? tab : undefined} aria-pressed={value === view}
           onClick={() => { setView(value); setMessage(''); if (body.current) body.current.scrollTop = 0; }}>
@@ -177,16 +179,16 @@ export function ReviewNotebook({ book, change, close, busy, runPractice, stopPra
               <Info note={note} />
               <Previous note={note} />
               <div className="flex justify-between gap-2">
-                <button type="button" className="px-3 text-[var(--text-secondary)]" disabled={busy}
+                <button data-guide="note-drop" type="button" className="px-3 text-[var(--text-secondary)]" disabled={busy}
                   onClick={e => { origin.current = e.currentTarget; setRemove(id); }}>기록 삭제</button>
-                <button type="button" data-retry={id} className="study-action px-5 font-bold" disabled={busy}
+                <button data-guide="note-retry" type="button" data-retry={id} className="study-action px-5 font-bold" disabled={busy}
                   onClick={e => startRetry(e.currentTarget, id)}>다시 풀기</button>
               </div>
             </section>;
           })}
           <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-[var(--text-secondary)]">
             <span>전체 백업에 포함 · {book.entries.length} / {maxNotes}문제</span>
-            {!!book.entries.length && <button type="button" className="px-2" disabled={busy}
+            {!!book.entries.length && <button data-guide="note-clear" type="button" className="px-2" disabled={busy}
               onClick={e => { origin.current = e.currentTarget; setRemove('all'); }}>노트 전체 삭제</button>}
           </div>
         </>}

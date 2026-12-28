@@ -67,7 +67,7 @@ export function Proof({ language, runs, tools }: { language: Language; runs: (Sn
     } catch { setFailed(true); }
   }
   return <div className="space-y-2">
-    <button type="button" className={secondary} disabled={tools.busy} onClick={start}><Play className="mr-1 inline h-3.5 w-3.5" aria-hidden />실제로 실행해 보기</button>
+    <button data-help="grammar-run" type="button" className={secondary} disabled={tools.busy} onClick={start}><Play className="mr-1 inline h-3.5 w-3.5" aria-hidden />실제로 실행해 보기</button>
     {failed && <p role="alert" className="text-xs">실행하지 못했습니다. 설정에서 엔진 상태를 확인하세요.</p>}
     {shown?.map(({ title, text, same }) => <div key={title} role="status">
       <p className="mb-1 text-xs font-semibold">{title}{same ? '' : ' · 적힌 결과와 다릅니다'}</p><pre className={codeStyle}>{text.trimEnd() || '(출력 없음)'}</pre>
@@ -159,7 +159,7 @@ export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
   const ready = question.form === 'write' || (question.form === 'blank' ? answers.every(answer => answer.trim()) : !!answers[0].trim());
 
   return <article aria-label={question.title} className="space-y-3">
-    <section className={box}>
+    <section data-help="grammar-ask" className={box}>
       <p className="text-xs text-[var(--text-secondary)]">{question.level} · {formNames[question.form]}</p>
       <h3 className="text-base font-bold">{question.title}</h3>
       <p className="text-sm leading-relaxed"><Prose text={question.ask} /></p>
@@ -201,9 +201,9 @@ export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
     </section>}
 
     <div className="flex flex-wrap gap-2">
-      {!done && <button type="button" className={primary} disabled={!ready || checking || tools.busy} onClick={() => void submit()}>{checking ? '확인하는 중…' : question.form === 'write' ? '채점하기' : '확인하기'}</button>}
+      {!done && <button data-help="grammar-check" type="button" className={primary} disabled={!ready || checking || tools.busy} onClick={() => void submit()}>{checking ? '확인하는 중…' : question.form === 'write' ? '채점하기' : '확인하기'}</button>}
       {checking && tools.stop && <button type="button" className={secondary} onClick={tools.stop}>중단</button>}
-      {!done && (draft?.missed ?? 0) > 0 && <button type="button" className={secondary} disabled={checking} onClick={() => setDraft({ ...draft!, answers, shown: true })}>정답과 해설 보기</button>}
+      {!done && (draft?.missed ?? 0) > 0 && <button data-help="grammar-give" type="button" className={secondary} disabled={checking} onClick={() => setDraft({ ...draft!, answers, shown: true })}>정답과 해설 보기</button>}
       {done && <button type="button" className={secondary} onClick={() => { setTests(undefined); setDraft(undefined); }}><RotateCcw className="mr-1 inline h-3.5 w-3.5" aria-hidden />다시 풀기</button>}
     </div>
     {missing && <p role="alert" className="text-xs">{missing}</p>}

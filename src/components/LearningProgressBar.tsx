@@ -39,7 +39,7 @@ export function LearningProgressBar({ title, item, index, count, hasRecords, lon
   const done = Object.keys(item?.completed ?? {}).length;
   return <section aria-label="학습 진도" className="learning-progress rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-xs">
     <div className="flex flex-wrap items-center gap-1">
-      <button type="button" aria-expanded={expanded} aria-label="학습 진도 관리"
+      <button data-help="learn-progress" type="button" aria-expanded={expanded} aria-label="학습 진도 관리"
         className="flex-1 min-w-[96px] text-left px-1 font-semibold"
         onClick={() => { setExpanded(!expanded); setConfirm(undefined); }}>
         <span className="flex items-center justify-between gap-1">
@@ -56,13 +56,13 @@ export function LearningProgressBar({ title, item, index, count, hasRecords, lon
         onClick={() => jump('steps')} aria-label="이어서 학습">
         <LocateFixed size={14} aria-hidden /> {index + 1}단계 이어보기
       </button>
-      <button type="button" className="study-open" aria-haspopup="dialog" onClick={openDashboard}>
+      <button data-help="learn-board" type="button" className="study-open" aria-haspopup="dialog" onClick={openDashboard}>
         <LayoutDashboard size={15} aria-hidden />대시보드
       </button>
-      <button type="button" className="study-open" aria-haspopup="dialog" onClick={openBank}>
+      <button data-help="learn-bank" type="button" className="study-open" aria-haspopup="dialog" onClick={openBank}>
         <Library size={15} aria-hidden />문제은행
       </button>
-      {openNotes && <button type="button" className="study-open" aria-haspopup="dialog" aria-label="오답 노트" onClick={openNotes}>
+      {openNotes && <button data-help="learn-notes" type="button" className="study-open" aria-haspopup="dialog" aria-label="오답 노트" onClick={openNotes}>
         <NotebookPen size={15} aria-hidden />오답 노트<span aria-label="복습할 문제 수">{unsolved}</span>
       </button>}
     </div>

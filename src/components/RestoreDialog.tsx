@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArchiveRestore, FileCode2, X } from 'lucide-react';
 import type { importBackupZip } from '../storage/backup';
 import type { FileNode } from '../types/ide';
+import { HelpButton } from './HelpButton';
 
 type Imported = Awaited<ReturnType<typeof importBackupZip>>;
 
@@ -51,15 +52,16 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge 
   }, []);
 
   return (
-    <dialog ref={dialog} aria-labelledby="restore-title" onCancel={onClose}
+    <dialog data-guide-zone="restore" ref={dialog} aria-labelledby="restore-title" onCancel={onClose}
       className="m-auto w-[min(94vw,32rem)] max-h-[92dvh] overflow-auto rounded-2xl bg-[var(--bg-panel)] text-[var(--text-primary)] shadow-2xl backdrop:bg-black/65">
       <header className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border-subtle)]">
         <ArchiveRestore size={18} className="text-[var(--accent)]" />
         <h2 id="restore-title" className="font-semibold flex-1">{previous ? '복원 전 사본' : all ? '전체 백업 복원' : '프로젝트 가져오기'}</h2>
+        <HelpButton window="restore" />
         <button onClick={onClose} className="p-2" aria-label="미리보기 닫기"><X size={18} /></button>
       </header>
       <div className="p-4 space-y-3 text-xs leading-relaxed">
-        <div className="flex flex-wrap gap-x-3 items-center justify-between">
+        <div data-guide="rest-count" className="flex flex-wrap gap-x-3 items-center justify-between">
           <strong className="text-sm">프로젝트 {projects.length}개 · 파일 {count}개</strong>
           {all && <span className="text-[var(--text-secondary)]">{extras ? 'v2' : 'v1'}
             {imported.exportedAt && ' · ' + new Date(imported.exportedAt).toLocaleString('ko-KR')}</span>}
@@ -112,10 +114,10 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge 
             ? 'SQL 실습은 백업의 ' + [extras.session.sql && '문제 기록 ' + Object.keys(extras.session.sql.answers).length + '문제', extras.databases && '데이터베이스 ' + extras.databases.length + '개'].filter(Boolean).join('와 ') + '로 교체합니다.'
             : 'SQL 실습 기록이 없는 백업이므로 현재 기록과 데이터베이스를 유지합니다.'}
         </p>}
-        <input value={query} onChange={event => search(event.target.value)} aria-label="백업 파일 검색"
+        <input data-guide="rest-search" value={query} onChange={event => search(event.target.value)} aria-label="백업 파일 검색"
           placeholder="프로젝트 이름 또는 파일 경로 검색" type="search"
           className="w-full rounded-lg bg-[var(--bg-surface)] px-3 py-2.5 border border-[var(--border-strong)]" />
-        <div className="max-h-[32dvh] overflow-auto rounded-xl bg-[var(--bg-root)] divide-y divide-[var(--border-subtle)]">
+        <div data-guide="rest-files" className="max-h-[32dvh] overflow-auto rounded-xl bg-[var(--bg-root)] divide-y divide-[var(--border-subtle)]">
           {!visible.length && <p className="p-3">일치하는 파일이 없습니다.</p>}
           {visible.map(({ project, files }) => (
             <div key={project.id} className="p-2">
@@ -141,8 +143,8 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge 
       </div>
       <footer className="sticky bottom-0 flex flex-wrap justify-end gap-2 px-4 pb-4 pt-2 text-sm font-semibold bg-[var(--bg-panel)]">
         <button onClick={onClose} className="px-4 py-2.5 rounded-lg bg-[var(--bg-elevated)]">취소</button>
-        {all && onMerge && <button onClick={onMerge} className="px-4 py-2.5 rounded-lg text-white bg-blue-600">이 기기에 합치기</button>}
-        <button onClick={onConfirm} className={`px-4 py-2.5 rounded-lg text-white ${all ? 'bg-rose-600' : 'bg-blue-600'}`}>
+        {all && onMerge && <button data-guide="rest-merge" onClick={onMerge} className="px-4 py-2.5 rounded-lg text-white bg-blue-600">이 기기에 합치기</button>}
+        <button data-guide="rest-do" onClick={onConfirm} className={`px-4 py-2.5 rounded-lg text-white ${all ? 'bg-rose-600' : 'bg-blue-600'}`}>
           {all ? '복원하기' : '프로젝트 추가'}
         </button>
       </footer>

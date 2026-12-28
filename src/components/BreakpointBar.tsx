@@ -73,7 +73,7 @@ export function BreakpointBar({ actions, run, ended, steps, current, busy, jump 
     const hits = steps.filter(step => step.line === line).map(step => step.index);
     if (hits.length) jump(hits.find(index => index > current) ?? hits[0]);
   };
-  return <section aria-label="중단점" className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5 text-xs text-[var(--text-primary)]">
+  return <section data-help="trace-stop" aria-label="중단점" className="grid grid-cols-1 gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5 text-xs text-[var(--text-primary)]">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="m-0 flex items-center gap-1.5 text-xs font-bold"><CircleDot size={15} className="text-rose-400" aria-hidden />중단점 {stops.length}개</h3>
       <div className="flex flex-wrap gap-1.5">

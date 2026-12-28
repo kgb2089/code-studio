@@ -217,7 +217,7 @@ export function Sidebar({
 
       return (
         <div key={node.id}>
-          <div
+          <div data-help="file-row"
             style={{ paddingLeft: `${8 + depth * 14}px` }}
             onClick={() => {
               if (isFolder) {
@@ -366,7 +366,7 @@ export function Sidebar({
       />
 
       {/* 사이드바 3탭 헤더 */}
-      <div className="grid grid-cols-3 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] p-1 gap-1 shrink-0">
+      <div data-help="side-tabs" className="grid grid-cols-3 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] p-1 gap-1 shrink-0">
         <button
           type="button"
           onClick={() => onChangeTab('explorer')}
@@ -435,7 +435,7 @@ export function Sidebar({
               )}
             </div>
 
-            <div className="flex items-center gap-0.5 shrink-0">
+            <div data-help="file-add" className="flex items-center gap-0.5 shrink-0">
               <button
                 type="button"
                 onClick={() => handlePromptCreate('file')}
@@ -515,7 +515,7 @@ export function Sidebar({
 
           {/* 하단 빠른 파일 추가 / 불러오기 바 */}
           <div className="grid grid-cols-2 gap-1.5 p-2 border-t border-[var(--border-subtle)] bg-[var(--bg-root)]/60 shrink-0">
-            <button
+            <button data-help="file-new"
               type="button"
               onClick={() => handlePromptCreate('file')}
               className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
@@ -523,7 +523,7 @@ export function Sidebar({
               <FilePlus className="w-3.5 h-3.5 text-sky-400" />
               <span>새 파일</span>
             </button>
-            <button
+            <button data-help="file-new"
               type="button"
               onClick={() => fileInputRef.current?.click()}
               className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
@@ -531,7 +531,7 @@ export function Sidebar({
               <Upload className="w-3.5 h-3.5 text-emerald-400" />
               <span>파일 불러오기</span>
             </button>
-            <button
+            <button data-help="file-keep"
               type="button"
               onClick={onOpenHistory}
               className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
@@ -539,7 +539,7 @@ export function Sidebar({
               <History className="w-3.5 h-3.5 text-violet-400" />
               <span>변경 이력</span>
             </button>
-            <button
+            <button data-help="file-keep"
               type="button"
               onClick={onOpenBooks}
               className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
@@ -547,7 +547,7 @@ export function Sidebar({
               <NotebookText className="w-3.5 h-3.5 text-amber-400" />
               <span>내 교재</span>
             </button>
-            <button
+            <button data-help="file-write"
               type="button"
               onClick={onWriteCode}
               className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
@@ -555,7 +555,7 @@ export function Sidebar({
               <PenLine className="w-3.5 h-3.5 text-rose-400" />
               <span>코드에 필기</span>
             </button>
-            <button
+            <button data-help="file-write"
               type="button"
               onClick={onOpenSql}
               className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
@@ -568,7 +568,7 @@ export function Sidebar({
           {/* 최근 작업 파일 */}
           {recentFiles.length > 0 && (
             <div className="border-t border-[var(--border-subtle)] p-2 shrink-0 bg-[var(--bg-root)]/40">
-              <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1">
+              <div data-help="file-recent" className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-1">
                 <Clock className="w-3 h-3" />
                 <span>최근 작업 파일</span>
               </div>
@@ -597,7 +597,7 @@ export function Sidebar({
       {/* 2. 프로젝트 관리 탭 */}
       {tab === 'projects' && (
         <div className="flex flex-col flex-1 min-h-0">
-          <div className="p-2 border-b border-[var(--border-subtle)] flex items-center gap-1.5">
+          <div data-help="project-new" className="p-2 border-b border-[var(--border-subtle)] flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -632,7 +632,7 @@ export function Sidebar({
               const isSelected = p.id === activeProjectId;
               const count = files.filter((f) => f.projectId === p.id && f.type === 'file').length;
               return (
-                <div
+                <div data-help="project-card"
                   key={p.id}
                   onClick={() => onSelectProject(p.id)}
                   className={`p-2.5 rounded-lg border cursor-pointer transition-colors ${
@@ -726,7 +726,7 @@ export function Sidebar({
         <div className="flex flex-col flex-1 min-h-0">
           <div className="p-2 border-b border-[var(--border-subtle)] space-y-1.5">
             {onOpenGrammar && (
-              <button
+              <button data-help="topic-grammar"
                 type="button"
                 onClick={onOpenGrammar}
                 className="w-full min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-left text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
@@ -736,7 +736,7 @@ export function Sidebar({
             )}
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
+              <input data-help="topic-search"
                 type="text"
                 value={learningQuery}
                 onChange={(e) => setLearningQuery(e.target.value)}
@@ -744,7 +744,7 @@ export function Sidebar({
                 className="w-full pl-8 pr-2.5 py-1.5 rounded-lg text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
               />
             </div>
-            <div className="grid grid-cols-3 gap-1">
+            <div data-help="topic-filter" className="grid grid-cols-3 gap-1">
               {(
                 [
                   ['all', '전체 (28)'],
@@ -768,7 +768,7 @@ export function Sidebar({
             </div>
           </div>
 
-          <div className="scroll-pane flex-1 p-2 space-y-3">
+          <div data-help="topic-list" className="scroll-pane flex-1 p-2 space-y-3">
             {(learningFilter === 'all' || learningFilter === 'ds') && filteredDS.length > 0 && (
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-wider text-sky-400 px-1.5 mb-1">

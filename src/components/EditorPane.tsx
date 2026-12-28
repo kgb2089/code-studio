@@ -536,7 +536,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
     <div className="flex flex-col h-full min-h-0 bg-[var(--bg-surface)]">
       {/* 파일 탭 바 & 에디터 빠른 도구 */}
       <div className="ide-chrome flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] min-h-[38px] px-1 gap-1">
-        <div className="flex items-center overflow-x-auto no-scrollbar gap-0.5 flex-1 min-w-0">
+        <div data-help="edit-tabs" className="flex items-center overflow-x-auto no-scrollbar gap-0.5 flex-1 min-w-0">
           {openFiles.map((file) => {
             const isActive = file.id === activeFile?.id;
             const isPy = file.name.endsWith('.py');
@@ -595,7 +595,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
                 멈춤 {breakpoints.length}
               </button>
             )}
-            <button
+            <button data-help="edit-stop"
               type="button"
               onClick={() => viewRef.current && toggleStopAt(viewRef.current, viewRef.current.state.selection.main.head)}
               aria-label="현재 줄 중단점 켜기·끄기"
@@ -605,7 +605,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
               <CircleDot className="w-3.5 h-3.5" />
             </button>
           </>}
-          <button
+          <button data-help="edit-find"
             type="button"
             onClick={() => viewRef.current && openSearchPanel(viewRef.current)}
             title="검색 및 바꾸기 (Cmd/Ctrl+F)"
@@ -613,7 +613,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
           >
             <Search className="w-3.5 h-3.5" />
           </button>
-          <button
+          <button data-help="edit-format"
             type="button"
             onClick={onFormat}
             title="코드 자동 정렬 (Cmd/Ctrl+Shift+F)"
@@ -621,7 +621,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
           >
             <Sparkles className="w-3.5 h-3.5" />
           </button>
-          <div className="hidden sm:flex items-center border-l border-[var(--border-subtle)] pl-1 ml-0.5">
+          <div data-help="edit-size" className="hidden sm:flex items-center border-l border-[var(--border-subtle)] pl-1 ml-0.5">
             <button
               type="button"
               onClick={() => onChangeFontSize(-1)}
@@ -640,7 +640,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
               <Plus className="w-3 h-3" />
             </button>
           </div>
-          <button
+          <button data-help="edit-wide"
             type="button"
             onClick={onToggleFullscreen}
             title={isFullscreen ? '전체 화면 종료' : '에디터 전체 화면'}
@@ -660,7 +660,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
             <p className="text-xs">좌측 파일 탐색기에서 파일을 선택하거나 새 파일을 만들어 보세요.</p>
           </div>
         )}
-        <div ref={containerRef} className="w-full h-full" />
+        <div data-help="edit-code" ref={containerRef} className="w-full h-full" />
       </div>
     </div>
   );

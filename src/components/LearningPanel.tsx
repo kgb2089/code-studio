@@ -1033,7 +1033,7 @@ export function LearningPanel({
       <div className="learning-header ide-chrome flex items-center gap-1 p-1 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] shrink-0">
         <div className="flex flex-1 items-center gap-1 min-w-0">
           <BookOpen className="learning-book w-4 h-4 shrink-0" />
-          <select
+          <select data-help="learn-topic"
             aria-label="학습 주제 선택"
             value={topic.id}
             onChange={(e) => onSelectTopic(e.target.value)}
@@ -1056,7 +1056,7 @@ export function LearningPanel({
           </select>
           <span className="learning-badge text-[11px] font-semibold px-2">학습용 시뮬레이션</span>
         </div>
-        <select aria-label="학습 구역 이동" className="learning-jump rounded-lg px-1 text-xs font-semibold"
+        <select data-help="learn-jump" aria-label="학습 구역 이동" className="learning-jump rounded-lg px-1 text-xs font-semibold"
           value="" onChange={e => {
             const section = e.target.value;
             if (section === 'bank') openBank();
@@ -1113,7 +1113,7 @@ export function LearningPanel({
         <MemoryLab runPractice={runPractice} busy={busy} names={existingNames} copy={onCopyToEditor} />
         {/* 1. 요약 및 개념 */}
         <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2">
-          <div>
+          <div data-help="learn-idea">
             <h3 ref={overviewRef} tabIndex={-1} className="text-sm font-bold text-[var(--text-primary)] m-0">
               {topic.title}{' '}
               <span className="text-xs font-normal text-[var(--text-muted)]">
@@ -1187,7 +1187,7 @@ export function LearningPanel({
               </div>}
             </div>}
             {recursion && inputError && <p role="alert" className="text-xs">{recursionHint} 이전 예제를 유지합니다.</p>}
-            <div className="learning-input">
+            <div data-help="learn-input" className="learning-input">
               <input ref={inputRef} id={fieldId} type="text" autoComplete="off" autoCapitalize="none"
                 spellCheck={false} enterKeyHint="done" aria-invalid={inputError}
                 aria-describedby={fieldId+'-hint'}
@@ -1246,7 +1246,7 @@ export function LearningPanel({
               if (open) setPlaying(false);
               setOpenLab(old => open ? lab.id : old === lab.id ? '' : old);
             }}>
-            <summary className="cursor-pointer p-3 font-bold">심화 실습 · {lab.title}</summary>
+            <summary data-help="learn-lab" className="cursor-pointer p-3 font-bold">심화 실습 · {lab.title}</summary>
             {openLab === lab.id && <DeepLabPanel lab={lab} lang={codeLang} setLang={setCodeLang} busy={busy} run={runPracticeOutput} copy={onCopyToEditor} />}
           </details>)}
           {topic.category === 'algorithm' && <EfficiencySection topicId={topic.id} anchor={efficiencyRef} open={efficiencyOpen} lang={codeLang} setLang={setCodeLang} busy={busy} run={runPracticeOutput} copy={onCopyToEditor}
@@ -1320,7 +1320,7 @@ export function LearningPanel({
           {['stack','queue','deque','circular-queue'].includes(topic.visualKind) &&
             <LearningEnds step={currentStep} />}
           {/* 2D SVG 캔버스 */}
-          <div ref={canvas} tabIndex={0} role="region" aria-label="학습 단계 그림"
+          <div data-help="learn-picture" ref={canvas} tabIndex={0} role="region" aria-label="학습 단계 그림"
             className="learning-canvas overflow-x-auto bg-[var(--bg-root)]/30">
             {bag ? <KnapsackLab key={codeLang+appliedInput} state={bag} index={safeIdx}
               jump={i=>{ setPlaying(false); setStepIdx(i); }} lang={codeLang} setLang={setCodeLang}
@@ -1365,7 +1365,7 @@ export function LearningPanel({
 
         {/* 3. Python & C17 예제 코드 + 편집기로 복사 */}
         <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-hidden">
-          <div ref={codeRef} tabIndex={-1} role="group" aria-label="예제 코드"
+          <div data-help="learn-code" ref={codeRef} tabIndex={-1} role="group" aria-label="예제 코드"
             className="ide-chrome flex flex-wrap items-center justify-between px-2 py-2 border-b border-[var(--border-subtle)] bg-[var(--bg-root)]/40 gap-2">
             <div className="flex items-center gap-1">
               <button
@@ -1421,7 +1421,7 @@ export function LearningPanel({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <HelpCircle className="w-4 h-4 text-amber-400" />
-              <h4 ref={practiceRef} tabIndex={-1} className="m-0 text-xs font-bold text-[var(--text-primary)]">
+              <h4 data-help="learn-practice" ref={practiceRef} tabIndex={-1} className="m-0 text-xs font-bold text-[var(--text-primary)]">
                 연습 문제: {topic.practice.title}
               </h4>
             </div>

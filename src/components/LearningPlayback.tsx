@@ -37,7 +37,7 @@ export function LearningPlayback({sliderRef, index, count, playing, speed, move,
   }
 
   return <div className="learning-player ide-chrome border-t border-[var(--border-subtle)]">
-    <div className="learning-transport" role="group" aria-label="단계 재생 제어" onKeyDown={navigate}>
+    <div data-help="learn-play" className="learning-transport" role="group" aria-label="단계 재생 제어" onKeyDown={navigate}>
       <button type="button" aria-label="첫 단계" title="첫 단계 (Home)" onClick={() => move(0)}>
         <SkipBack size={17} />
       </button>
