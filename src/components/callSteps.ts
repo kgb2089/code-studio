@@ -47,7 +47,7 @@ const definition = (f: TraceFrame) => f.functionName + ':' + f.definitionLine;
 export function createCallTracker(language: Language, source = '') {
   // 예제 전체가 일치할 때에만 기저 조건의 식과 의미를 확정한다.
   const match = /\b(fib|factorial)\(([0-7])\)/.exec(source);
-  const demo = match && source.trim() === recursionCode(match[1] + ' ' + match[2], language).trim()
+  const demo = match && language !== 'javascript' && source.trim() === recursionCode(match[1] + ' ' + match[2], language).trim()
     ? match[1] : undefined;
   const active = new Map<string, Call>();
   let serial = 0, total = 0;
@@ -96,7 +96,7 @@ export function createCallTracker(language: Language, source = '') {
         if (language === 'c' && step.globals.some(g => g.name === v.name &&
             g.value.address === v.value.address && g.firstSeenStep === v.firstSeenStep)) continue;
         const arg = call.args.get(v.name);
-        if (arg && (language === 'python' || arg.value.address === v.value.address)) {
+        if (arg && (language !== 'c' || arg.value.address === v.value.address)) {
           if (arg.value.display !== v.value.display || arg.value.targetAddress !== v.value.targetAddress)
             parameters.push(label(v));
         } else {
@@ -127,7 +127,8 @@ export function createCallTracker(language: Language, source = '') {
         returned = [...returned.slice(-11), returning];
         total++;
       }
-      active.delete(top.id);
+      // JavaScript에서 yield나 await로 쉬는 호출은 같은 호출로 돌아온다.
+      if (!(language === 'javascript' && top.exitKind === 'yield')) active.delete(top.id);
     }
     return {rows, depth:frames.length, recursive, localAdded, returning, returned, total};
   };

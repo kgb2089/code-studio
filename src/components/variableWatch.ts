@@ -1,3 +1,4 @@
+import { isSetType } from '../engines/pythonValues';
 import type { Language } from '../types/ide';
 import type { HeapBlock, TraceFrame, TraceStep, TraceValue, TraceVariable } from '../types/trace';
 
@@ -39,6 +40,14 @@ export interface WatchEntry {
 export const watchLimit = 4;
 const root = (frame: TraceFrame) => frame.functionName === '<전역>';
 
+/** 파일 맨 바깥의 변수. JavaScript에서 바깥 반복문이나 블록 안에 만든 변수는 전역이 아니지만 함께 다룬다. */
+export function outerVariables(step: TraceStep): TraceVariable[] {
+  const frame = step.frames[0];
+  if (!frame || !root(frame) || frame.locals.length <= step.globals.length) return step.globals;
+  const known = new Set(step.globals.map(v => v.name));
+  return [...step.globals, ...frame.locals.filter(v => !known.has(v.name))];
+}
+
 interface Seen { key: string; variable: TraceVariable; frame?: TraceFrame }
 
 /** 단계마다 보이는 변수를 함수별로 나눈다. 이름이 같은 다른 함수는 정의 순서로 번호를 붙인다. */
@@ -65,7 +74,7 @@ export function createWatchIndex(steps: readonly TraceStep[], language: Language
   }
 
   function visible(step: TraceStep): Seen[] {
-    const found: Seen[] = step.globals.map(variable => ({ key: '|' + variable.name, variable }));
+    const found: Seen[] = outerVariables(step).map(variable => ({ key: '|' + variable.name, variable }));
     const shared = new Set(step.globals.map(v => v.name + ':' + v.value.address));
     for (const frame of step.frames) {
       if (root(frame)) continue;
@@ -109,7 +118,7 @@ const children = (value: TraceValue): [id: string, path: string, child: TraceVal
 
 function compare(before: TraceValue, after: TraceValue, path: string, out: WatchChange[]) {
   if (container(before) && container(after) && before.kind === after.kind && before.type === after.type) {
-    if (after.type === 'set') {
+    if (isSetType(after.type)) {
       // 집합은 순서가 없다. 원소가 있는지만 비교한다.
       const texts = (v: TraceValue) => new Set(v.items?.map(item => item.display));
       const from = texts(before), to = texts(after);
@@ -246,6 +255,6 @@ export const watchValue = (step: TraceStep, index: WatchIndex, key: string) =>
   index.visible(step).filter(seen => seen.key === key).pop()?.variable.value;
 
 /** 앞부분만 기록해 뒤쪽의 변화를 놓칠 수 있는 값 */
-export const watchClipped = (value?: TraceValue) => !!value && (value.type === 'set' ? (value.items?.length ?? 0) >= 30
+export const watchClipped = (value?: TraceValue) => !!value && (isSetType(value.type) ? (value.items?.length ?? 0) >= 30
   : (value.listLength ?? value.dictSize ?? 0) > (value.items?.length ?? value.dictKeys?.length ?? 0)
     || (value.type !== 'tuple' && value.listLength === undefined && (value.items?.length ?? 0) >= 32));

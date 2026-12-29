@@ -22,10 +22,11 @@ export async function problemsOf(topicIds: readonly string[]): Promise<CodingPro
   const packs = await Promise.all(topicIds.map(loadTopic));
   return [...problemBank.filter(problem => topicIds.includes(problem.topicId)), ...packs.flat()];
 }
-/** 번호로 문제를 찾는다. 주제별 문제는 그 주제를 먼저 불러온다. */
-export async function examProblems(ids: readonly string[]): Promise<CodingProblem[]> {
+const goneProblem = (id: string): CodingProblem => ({ id, title: '없어진 문제', level: '입문', concept: '내 문제', topicId: '', tags: [], statement: '', input: '', output: '', samples: [], gone: true });
+/** 번호로 문제를 찾는다. 주제별 문제는 그 주제를 먼저 불러온다. 내 문제가 없어졌으면 자리만 채워 남은 문제를 풀 수 있게 한다. */
+export async function examProblems(ids: readonly string[], own: readonly CodingProblem[] = []): Promise<CodingProblem[]> {
   const list = await problemsOf([...new Set(ids.map(topicOf).filter(id => id !== undefined))]);
-  return ids.map(id => { const found = list.find(problem => problem.id === id); if (!found) throw new Error(`${id} 문제를 찾지 못했습니다.`); return found; });
+  return ids.map(id => { if (id.startsWith('MY-')) return own.find(problem => problem.id === id) ?? goneProblem(id); const found = list.find(problem => problem.id === id); if (!found) throw new Error(`${id} 문제를 찾지 못했습니다.`); return found; });
 }
 
 /**

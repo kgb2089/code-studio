@@ -4,13 +4,9 @@ import type { Textbook } from '../textbook/records';
 import JSZip from 'jszip';
 import type { FileNode, Project } from '../types/ide';
 import { createPathResolver, ProjectPathError } from './projectPaths';
+import { isSupportedName } from '../engines/languages';
 
-const ALLOWED_EXTENSIONS = ['.py', '.c', '.h', '.txt'];
-
-export function isSupportedFilename(name: string): boolean {
-  const lower = name.toLowerCase();
-  return ALLOWED_EXTENSIONS.some((ext) => lower.endsWith(ext));
-}
+export const isSupportedFilename = isSupportedName;
 
 export function triggerDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);

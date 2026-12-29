@@ -1,3 +1,4 @@
+import { bst } from '../jsParts';
 import { raw, repeat, topicSet, type Head, type InputSpec, type List, type Values } from './spec';
 import { childList, fullTree, growTree, isTree, treeNote } from './treeInput';
 
@@ -74,6 +75,15 @@ while (at >= 0) {
     at = child[at][x > a[at]];
 }
 printf("\n");`,
+    js: { top: bst, body: raw`const { left, right } = plantTree(a);
+const road = [];
+let at = 0;
+while (at >= 0) {
+  road.push(a[at]);
+  if (a[at] === x) break;
+  at = x < a[at] ? left[at] : right[at];
+}
+console.log(road.join(' '));` },
   },
   {
     id: 'DS-1202', title: '몇 층에 자리 잡을까', level: '입문', tags: ['넣기', '깊이'],
@@ -125,6 +135,22 @@ for (int i = 1; i < n; i++) {
     printf(" %d", level);
 }
 printf("\n");`,
+    js: raw`const left = Array(n).fill(-1), right = Array(n).fill(-1); // 자식이 놓인 번호. 없으면 -1
+const floors = [1];
+for (let i = 1; i < n; i++) {
+  let at = 0, floor = 2;
+  while (true) {
+    const side = a[i] < a[at] ? left : right;
+    if (side[at] < 0) {
+      side[at] = i;
+      break;
+    }
+    at = side[at];
+    floor++;
+  }
+  floors.push(floor);
+}
+console.log(floors.join(' '));`,
   },
   {
     id: 'DS-1203', title: '맨 왼쪽 끝과 맨 오른쪽 끝', level: '입문', tags: ['최솟값', '최댓값'],
@@ -163,6 +189,17 @@ print(*answer)`,
     }
     printf("%d %d%s", a[at], count, side ? "\n" : " ");
 }`,
+    js: { top: bst, body: raw`const { left, right } = plantTree(a);
+const answer = [];
+for (const side of [left, right]) {
+  let at = 0, count = 1;
+  while (side[at] >= 0) {
+    at = side[at];
+    count++;
+  }
+  answer.push(a[at], count);
+}
+console.log(answer.join(' '));` },
   },
   {
     id: 'DS-1204', title: '아래쪽부터 거두는 순서', level: '기초', tags: ['후위 순회', '스택'],
@@ -209,6 +246,15 @@ while (count > 0) {
     count--;
     printf("%d%s", order[count], count ? " " : "\n");
 }`,
+    js: { top: bst, body: raw`const { left, right } = plantTree(a);
+const order = [], stack = [0];
+while (stack.length > 0) {
+  const at = stack.pop();
+  order.push(a[at]); // 자기, 오른쪽, 왼쪽 순서로 적는다
+  if (left[at] >= 0) stack.push(left[at]);
+  if (right[at] >= 0) stack.push(right[at]);
+}
+console.log(order.reverse().join(' '));` },
   },
   {
     id: 'DS-1205', title: '딱 맞거나 가장 가까운 치수', level: '기초', tags: ['이하 최댓값', '이상 최솟값'],
@@ -260,6 +306,19 @@ while (count > 0) {
     }
     printf("%d %d\n", below, above);
 }`,
+    js: { top: bst, body: raw`const { left, right } = plantTree(a);
+const answers = asks.map(x => {
+  let below = 0, above = 0;
+  let at = 0;
+  while (at >= 0) {
+    if (a[at] <= x) below = a[at];
+    if (a[at] >= x) above = a[at];
+    if (a[at] === x) break;
+    at = x < a[at] ? left[at] : right[at];
+  }
+  return below + ' ' + above;
+});
+console.log(answers.join('\n'));` },
   },
   {
     id: 'DS-1206', title: '필요한 가지만 둘러보기', level: '기초', tags: ['구간 찾기', '가지 자르기'],
@@ -316,6 +375,18 @@ while (top > 0) {
     }
 }
 printf("%d %d\n", total, seen);`,
+    js: { top: bst, body: raw`const { left, right } = plantTree(a);
+let total = 0, seen = 0;
+const stack = [0];
+while (stack.length > 0) {
+  const at = stack.pop();
+  if (at < 0) continue;
+  seen++;
+  if (l <= a[at] && a[at] <= r) total += a[at];
+  if (a[at] >= l) stack.push(left[at]);
+  if (a[at] <= r) stack.push(right[at]);
+}
+console.log(total, seen);` },
   },
   {
     id: 'DS-1207', title: '두 표지판 사이의 길', level: '기초', tags: ['갈라지는 곳', '거리'],
@@ -362,6 +433,22 @@ for (int at = top; a[at] != y; count++) {
     at = child[at][y > a[at]];
 }
 printf("%d\n", count);`,
+    js: { top: bst, body: raw`const { left, right } = plantTree(a);
+
+function steps(from, value) {
+  let at = from, count = 0;
+  while (a[at] !== value) {
+    at = value < a[at] ? left[at] : right[at];
+    count++;
+  }
+  return count;
+}
+
+let top = 0; // 두 값이 갈라지는 곳
+while ((x < a[top] && y < a[top]) || (x > a[top] && y > a[top])) {
+  top = x < a[top] ? left[top] : right[top];
+}
+console.log(steps(top, x) + steps(top, y));` },
   },
   {
     id: 'DS-1208', title: '가운데 노드 하나 뽑아내기', level: '중급', tags: ['삭제', '바로 큰 값'],
@@ -443,6 +530,36 @@ while (top > 0) {
     }
 }
 printf("\n");`,
+    js: { top: bst, body: raw`const { left, right } = plantTree(a);
+let up = -1, at = 0; // 지울 노드와 그 부모
+while (a[at] !== x) {
+  up = at;
+  at = x < a[at] ? left[at] : right[at];
+}
+if (left[at] >= 0 && right[at] >= 0) {
+  const keep = at;
+  up = at;
+  at = right[at];
+  while (left[at] >= 0) {
+    up = at;
+    at = left[at];
+  }
+  a[keep] = a[at]; // 바로 큰 값을 옮겨 적고 그 노드를 대신 지운다
+}
+const child = Math.max(left[at], right[at]); // 많아야 하나만 있다
+let root = 0;
+if (up < 0) root = child;
+else if (left[up] === at) left[up] = child;
+else right[up] = child;
+
+const order = [], stack = [root];
+while (stack.length > 0) {
+  const node = stack.pop();
+  if (node < 0) continue;
+  order.push(a[node]);
+  stack.push(right[node], left[node]);
+}
+console.log(order.length > 0 ? order.join(' ') : 0);` },
   },
   {
     id: 'DS-1209', title: '키 작은 나무로 다시 심기', level: '중급', tags: ['균형', '가운데 고르기'],
@@ -497,6 +614,19 @@ void plant(int low, int high, const char *gap) {  // low번부터 high번까지
 }`, body: raw`qsort(a, n, sizeof a[0], by_size);
 plant(0, n - 1, "");
 printf("\n");` },
+    js: raw`a.sort((x, y) => x - y);
+const order = [];
+
+function plant(low, high) { // low번부터 high번까지
+  if (low > high) return;
+  const middle = Math.floor((low + high) / 2);
+  order.push(a[middle]);
+  plant(low, middle - 1);
+  plant(middle + 1, high);
+}
+
+plant(0, n - 1);
+console.log(order.join(' '));`,
   },
   {
     id: 'DS-1210', title: '자리가 바뀐 두 푯말', level: '중급', tags: ['중위 순회', '어긋난 곳'],
@@ -555,6 +685,22 @@ void visit(int node) {
     visit(kids[node - 1][1]);
 }`, body: raw`visit(1);
 printf("%d %d\n", small, large);` },
+    js: raw`const order = [];
+
+function visit(node) {
+  if (node === 0) return;
+  const [left, right] = kids[node - 1];
+  visit(left);
+  order.push(a[node - 1]);
+  visit(right);
+}
+
+visit(1);
+const broken = [];
+for (let i = 1; i < n; i++) {
+  if (order[i - 1] > order[i]) broken.push(i);
+}
+console.log(order[broken.at(-1)], order[broken[0] - 1]);`,
   },
 ]);
 

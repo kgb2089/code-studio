@@ -5,6 +5,7 @@ import type { RunSnippets } from '../learning/exam/grade';
 import { tryAnswer, type Checked } from '../learning/own/check';
 import { issuesOf, limits, testName, type OwnFields, type OwnIssue } from '../learning/own/records';
 import { levels } from '../learning/problemBank';
+import { allLanguages, runnableLanguage } from '../engines/languages';
 import { languageLabel } from '../learning/problemSolve';
 import type { FileNode, Language } from '../types/ide';
 
@@ -35,7 +36,7 @@ export function OwnEditor({ id, initial, resumed, keep, save, discard, run, busy
 }) {
   const [fields, setFields] = useState(initial);
   const [tried, setTried] = useState(false), [error, setError] = useState('');
-  const [lang, setLang] = useState<Language>(() => initial.answers.python || !initial.answers.c ? 'python' : 'c');
+  const [lang, setLang] = useState<Language>(() => allLanguages.find(each => initial.answers[each]) ?? 'python');
   const [result, setResult] = useState<{ key: string; checked: Checked[]; stderr: string }>();
   const [asking, setAsking] = useState(false), [message, setMessage] = useState('');
   const form = useRef<HTMLDivElement>(null), latest = useRef(fields), kept = useRef(initial), alive = useRef(true), saveDraft = useRef(keep);
@@ -60,7 +61,7 @@ export function OwnEditor({ id, initial, resumed, keep, save, discard, run, busy
     : set({ hidden: fields.hidden.map((test, j) => i - count === j ? { ...test, ...change } : test) });
   const removeTest = (i: number) => i < count ? set({ samples: fields.samples.filter((_, j) => j !== i) }) : set({ hidden: fields.hidden.filter((_, j) => j !== i - count) });
   const shown = result?.key === checkKey(fields, lang) ? result : undefined, answer = fields.answers[lang] ?? '';
-  const fits = current && (lang === 'python' ? /\.py$/i : /\.c$/i).test(current.name) ? current : undefined;
+  const fits = current && runnableLanguage(current.name) === lang ? current : undefined;
 
   function submit() {
     setTried(true);
@@ -121,7 +122,7 @@ export function OwnEditor({ id, initial, resumed, keep, save, discard, run, busy
       {issueAt('hidden') && <p className="own-issue">{issueAt('hidden')}</p>}</section>
     <section className="exam-stack"><h3>힌트와 풀이</h3><p>둘 다 비워도 됩니다. 풀이를 적으면 테스트의 기대 출력이 맞는지 바로 확인할 수 있습니다.</p>
       <Field name="힌트" issue={issueAt('hint')}><textarea data-at="hint" rows={2} value={fields.hint} onChange={event => set({ hint: event.target.value })} /></Field>
-      <div data-guide="own-answer" role="group" aria-label="풀이 언어" className="exam-row">{(['python', 'c'] as const).map(value => <button key={value} type="button" className={plain} aria-pressed={lang === value} onClick={() => { setLang(value); setMessage(''); }}>{languageLabel(value)}{fields.answers[value]?.trim() ? ' · 적음' : ''}</button>)}
+      <div data-guide="own-answer" role="group" aria-label="풀이 언어" className="exam-row">{allLanguages.map(value => <button key={value} type="button" className={plain} aria-pressed={lang === value} onClick={() => { setLang(value); setMessage(''); }}>{languageLabel(value)}{fields.answers[value]?.trim() ? ' · 적음' : ''}</button>)}
         {fits && <button type="button" className={plain} onClick={() => set({ answers: { ...fields.answers, [lang]: fits.content } })}>편집기의 {fits.name} 넣기</button>}</div>
       <Field name={languageLabel(lang) + ' 풀이'} issue={issueAt(`answer-${lang}`)}><textarea {...code} data-at={`answer-${lang}`} className="own-code" rows={7} value={answer} onChange={event => set({ answers: { ...fields.answers, [lang]: event.target.value } })} /></Field>
       <div className="exam-row">

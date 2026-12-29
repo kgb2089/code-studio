@@ -23,7 +23,7 @@ interface Props {
   close(): void;
 }
 
-function Retry({ problem: p, runPractice, busy }: Pick<Props, 'runPractice' | 'busy'> & { problem: Problem }) {
+export function Retry({ problem: p, runPractice, busy }: Pick<Props, 'runPractice' | 'busy'> & { problem: Problem }) {
   const common = { lang: p.lang, runPractice, busy };
   switch (p.kind) {
     case 'memory':

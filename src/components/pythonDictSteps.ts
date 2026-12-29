@@ -1,4 +1,5 @@
 import { sameItem } from '../engines/pythonValues';
+import type { Language } from '../types/ide';
 import type { TraceStep, TraceValue, TraceVariable } from '../types/trace';
 import { createReferenceTracker } from './pythonReferences';
 
@@ -12,6 +13,8 @@ export interface DictRow {
 }
 export interface DictCard {
   name: string;
+  /** JavaScript의 Map이면 'Map' */
+  type?: string;
   number: number;
   size: number;
   rows: DictRow[];
@@ -46,8 +49,8 @@ function describe(subject: string, row: DictRow) {
   return key + (change === '내부 변경' ? '내부 변경 ' : '') + old.display + ' → ' + value.display;
 }
 
-export function createDictTracker() {
-  const track = createReferenceTracker('dict');
+export function createDictTracker(language: Language = 'python') {
+  const track = createReferenceTracker('dict', language);
   // 축약된 키 이름이 겹치면 추가 번호를 부여해서 같은 표 안의 행을 구분한다.
   const keyNumbers = new Map<string, number>();
   function distinguish(rows: DictRow[]) {
@@ -71,7 +74,7 @@ export function createDictTracker() {
       const rows = entries(value);
       const size = value.dictSize ?? rows.length;
       const limited = size > rows.length;
-      cards.push({ name, number, rows, size, limited });
+      cards.push({ name, type: value.type, number, rows, size, limited });
       if (!before) {
         distinguish(rows);
         continue;

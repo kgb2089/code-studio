@@ -21,6 +21,18 @@ export default defineConfig({
   ],
   worker: {
     format: 'es',
+    // 모듈이 아닌 워커의 이름들이 사용자 코드의 전역과 섞이지 않게 함수로 감싼다.
+    plugins: () => [{
+      name: 'wrap-classic-worker',
+      // 압축기가 덧붙이는 도우미까지 감싸도록 마지막에 한다.
+      generateBundle(_, bundle) {
+        for (const chunk of Object.values(bundle)) {
+          if (chunk.type !== 'chunk' || chunk.name !== 'javascript.worker') continue;
+          if (chunk.imports.length || chunk.dynamicImports.length || chunk.exports.length) throw new Error('JavaScript 워커는 한 파일이어야 합니다.');
+          chunk.code = `(()=>{${chunk.code}\n})();\n`;
+        }
+      },
+    }],
   },
   optimizeDeps: {
     exclude: ['@yowasp/clang', 'pyodide'],
@@ -72,7 +84,7 @@ export default defineConfig({
             '@codemirror/lang-cpp',
             '@codemirror/theme-one-dark',
           ],
-          vendor: ['react', 'react-dom', 'lucide-react', 'idb', 'jszip'],
+          vendor: ['react', 'react-dom', 'react-dom/client', 'scheduler', 'lucide-react', 'idb', 'jszip'],
         },
       },
     },

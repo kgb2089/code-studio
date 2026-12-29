@@ -1,7 +1,9 @@
 import { conditionProblem, parseCondition, type ConditionNode } from '../engines/breakCondition';
 import type { Language } from '../types/ide';
+import { ConditionFailure, evaluateCondition } from '../engines/js/condition';
+import { readRecord } from './jsRecord';
 import type { HeapBlock, TraceFrame, TraceStep, TraceValue, TraceVariable } from '../types/trace';
-import { watchDifference, watchTarget, watchText, type WatchChange } from './variableWatch';
+import { outerVariables, watchDifference, watchTarget, watchText, type WatchChange } from './variableWatch';
 
 /** 기록에서 읽은 값. 숫자가 아닌 것은 기록한 모양 그대로 둔다. */
 type Found =
@@ -305,12 +307,14 @@ export function searchRecord(steps: readonly TraceStep[], query: RecordQuery, la
   steps.forEach((step, at) => {
     if (query.line !== undefined && step.line !== query.line) return;
     if (!parsed) { result.matches.push({ step: at, values: [] }); return; }
-    const evaluate = createReader(step, language, source);
     try {
-      const found = evaluate({ type: 'not', of: { type: 'not', of: parsed.node } });
-      if (found.kind !== 'number' || found.value !== 1n) return;
+      if (language === 'javascript') { if (!evaluateCondition(parsed.node, readRecord(step))) return; }
+      else {
+        const found = createReader(step, language, source)({ type: 'not', of: { type: 'not', of: parsed.node } });
+        if (found.kind !== 'number' || found.value !== 1n) return;
+      }
     } catch (error) {
-      if (!(error instanceof Unknown)) throw error;
+      if (!(error instanceof Unknown || error instanceof ConditionFailure)) throw error;
       result.failed++;
       result.problem ??= conditionProblem(error.message);
       return;
@@ -365,7 +369,7 @@ export function compareMoments(before: TraceStep, after: TraceStep, language: La
       result.rows.push({ ...row, changes: inner.slice(0, 6), more: Math.max(0, inner.length - 6), rebound });
     }
   };
-  add('', before.globals, after.globals);
+  add('', outerVariables(before), outerVariables(after));
 
   const shared = new Set([...before.globals, ...after.globals].map(v => v.name + ':' + v.value.address));
   const locals = (frame: TraceFrame) => language === 'c' ? frame.locals.filter(v => !shared.has(v.name + ':' + v.value.address)) : frame.locals;

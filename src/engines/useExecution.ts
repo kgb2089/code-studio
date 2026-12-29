@@ -4,7 +4,7 @@ import type { LiveRun } from '../components/LiveInput';
 import type { VersusRun } from '../components/VersusPanel';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type {
-  AppSettings, BottomTab, EngineStatus, ExecutionResult, FileNode, InputEntry, Language, RightPanelMode,
+  AppSettings, BottomTab, EngineStatus, ExecutionResult, FileNode, InputEntry, Language, RightPanelMode, StudyLanguage,
 } from '../types/ide';
 import type { Grade } from '../grading/grading';
 import type { TraceResult } from '../types/trace';
@@ -15,6 +15,7 @@ import {
 import { ProjectPathError } from '../storage/projectPaths';
 import { buildProjectFiles } from './projectFiles';
 import { canWaitForInput } from './inputSupport';
+import { languageInfo, languageName, runnableLanguage } from './languages';
 import { RuntimeController, type InputRequest } from './runtimeController';
 
 type JobKind = 'run' | 'trace' | 'tests' | 'practice';
@@ -32,6 +33,12 @@ const INITIAL_ENGINE_STATUS: EngineStatus = {
   progress: 0,
   message: '상태 확인 중...',
 };
+
+/** 브라우저가 직접 실행하므로 받을 것이 없다. */
+export const JS_ENGINE_STATUS: EngineStatus = {
+  state: 'ready', cached: true, version: '브라우저 내장', totalBytes: 0, downloadedBytes: 0, progress: 100, message: '받지 않고 바로 실행합니다.',
+};
+const hasEngine = (language: Language): language is StudyLanguage => language !== 'javascript';
 
 interface ExecutionOptions {
   activeFile: FileNode | null;
@@ -81,6 +88,7 @@ export function useExecution({
   // Web Worker 런타임 컨트롤러 및 엔진 캐시 상태 확인
   useEffect(() => {
     runtimeRef.current = new RuntimeController((lang, phase, message, progress) => {
+      if (!hasEngine(lang)) return;
       const setter = lang === 'python' ? setPythonEngine : setCEngine;
       setter((prev) => ({
         ...prev,
@@ -126,7 +134,7 @@ export function useExecution({
   const warmed = useRef(false);
   const cached = (language === 'python' ? pythonEngine : cEngine).cached;
   useEffect(() => {
-    if (!hydrated || !cached || warmed.current || !navigator.serviceWorker?.controller) return;
+    if (!hydrated || !hasEngine(language) || !cached || warmed.current || !navigator.serviceWorker?.controller) return;
     const timer = window.setTimeout(() => {
       if (document.hidden || currentJob.current || !runtimeRef.current) return;
       warmed.current = true;
@@ -145,7 +153,7 @@ export function useExecution({
     setJobKind(null);
     reply.current = null;
     setLive(null);
-    void checkEngineCacheStatus(job.language).then(job.language === 'python' ? setPythonEngine : setCEngine);
+    if (hasEngine(job.language)) void checkEngineCacheStatus(job.language).then(job.language === 'python' ? setPythonEngine : setCEngine);
   }, []);
 
   // 편집기의 파일·입력·결과와 분리하되 중단, 복원 잠금, 동시 실행 방지는 공유한다.
@@ -156,7 +164,7 @@ export function useExecution({
     const job: ActiveJob = {kind: 'practice', language: lang};
     currentJob.current = job;
     setJobKind(job.kind);
-    const filename = lang === 'python' ? 'main.py' : 'main.c';
+    const filename = languageInfo[lang].main;
     try {
       const result = await run(runtime, {
         language: lang, code, filename, files: {[filename]: code},
@@ -235,8 +243,7 @@ export function useExecution({
       return;
     }
     if (kind === 'tests' && !grader) return;
-    const runLang: Language = activeFile.name.endsWith('.py') ? 'python'
-      : activeFile.name.endsWith('.c') ? 'c' : language;
+    const runLang: Language = runnableLanguage(activeFile.name) ?? language;
     const job = { kind, language: runLang };
     currentJob.current = job;
     setJobKind(kind);
@@ -257,7 +264,7 @@ export function useExecution({
       const canAsk = kind !== 'tests' && canWaitForInput();
       const asks = canAsk && (!stdin || askInput);
       if (asks) params.stdin = '';
-      const reads = (code: string) => /\b(?:input|scanf|fscanf|getchar|getc|fgetc|fgets|fread|getline)\s*\(|\bstdin\b/.test(code);
+      const reads = (code: string) => /\b(?:input|scanf|fscanf|getchar|getc|fgetc|fgets|fread|getline|prompt|createInterface)\s*\(|\bstdin\b|\breadFileSync\(\s*0\b/.test(code);
       const inputNote = ({ linked }: { linked?: string[] }) => canAsk && !asks
         && [activeFile.content, ...(linked ?? []).map(name => project.contents[name] ?? '')].some(reads) ? { usedStdin: true } : {};
       const withInputs = <T extends { stdout: string; terminatedReason?: ExecutionResult['terminatedReason'] }>(result: T, session: ReturnType<typeof listen>) =>
@@ -365,7 +372,7 @@ export function useExecution({
     (lang: Language) => {
       if (currentJob.current?.language === lang) handleStop();
       runtimeRef.current?.reset(lang);
-      showToast(`${lang === 'python' ? 'Python' : 'C17'} 워커를 초기화했습니다.`);
+      showToast(`${languageName(lang)} 워커를 초기화했습니다.`);
     },
     [handleStop, showToast]
   );
@@ -373,6 +380,7 @@ export function useExecution({
   // 오프라인 엔진 다운로드 & 재설치
   const handleDownloadEngine = useCallback(
     async (lang: Language, reinstall = false) => {
+      if (!hasEngine(lang)) return;
       const setter = lang === 'python' ? setPythonEngine : setCEngine;
       try {
         await downloadAndCacheEngine(lang, (st) => setter(st), reinstall);
@@ -409,7 +417,7 @@ export function useExecution({
   }, []);
 
   return {
-    pythonEngine, cEngine, isOnline, jobKind, getJobKind, isRunning, isTracing, isRunningTests,
+    pythonEngine, cEngine, jsEngine: JS_ENGINE_STATUS, isOnline, jobKind, getJobKind, isRunning, isTracing, isRunningTests,
     execResult, traceResult, traceStepIdx, setTraceStepIdx,
     runPractice, runPracticeOutput, runSnippets, handleRun, handleTrace, handleBreakRun, handleVersusRun, versus, handleRunAllTestCases, gradeWith, handleStop, handleResetWorker,
     handleDownloadEngine, handleClearReinstallEngine, clearTrace, clearOutput,

@@ -1,3 +1,4 @@
+import { graph } from '../jsParts';
 import { raw, repeat, topicSet, type InputSpec, type Random, type Values } from './spec';
 import { chain, graphSpec } from './graphInput';
 
@@ -78,6 +79,18 @@ for (int i = 1; i <= n; i++) {
     printf("%s%d", i > 1 ? " " : "", day[i]);
 }
 printf("\n");`,
+    js: raw`${graph}
+const day = Array(n + 1).fill(-1);
+day[1] = 0;
+const queue = [1];
+for (const town of queue) { // 읽는 동안 뒤에 덧붙인다
+  for (const other of near[town]) {
+    if (day[other] !== -1) continue;
+    day[other] = day[town] + 1;
+    queue.push(other);
+  }
+}
+console.log(day.slice(1).join(' '));`,
   },
   {
     id: 'AL-1102', title: '가까운 방부터 불 켜기', level: '입문', tags: ['방문 순서', '큐의 순서'],
@@ -131,6 +144,16 @@ for (int i = 0; i < count; i++) {
     }
 }
 printf("\n");`,
+    js: raw`${graph}
+const order = [x], seen = new Set([x]);
+for (const room of order) { // 읽는 동안 뒤에 덧붙인다
+  for (const other of near[room].sort((a, b) => a - b)) {
+    if (seen.has(other)) continue;
+    seen.add(other);
+    order.push(other);
+  }
+}
+console.log(order.join(' '));`,
   },
   {
     id: 'AL-1103', title: '단추 세 개로 숫자 맞추기', level: '입문', tags: ['상태 탐색', '가장 적은 횟수'],
@@ -182,6 +205,18 @@ while (presses[b] == -1) {
     }
 }
 printf("%d\n", presses[b]);`,
+    js: raw`const presses = Array(100001).fill(-1);
+presses[a] = 0;
+const queue = [a];
+for (const now of queue) { // 읽는 동안 뒤에 덧붙인다
+  if (now === b) break;
+  for (const after of [now + 1, now - 1, now * 2]) {
+    if (presses[after] !== -1) continue; // 범위 밖이면 undefined라서 함께 걸러진다
+    presses[after] = presses[now] + 1;
+    queue.push(after);
+  }
+}
+console.log(presses[b]);`,
   },
   {
     id: 'AL-1104', title: '돌담 사이로 가장 빨리', level: '기초', tags: ['격자 최단 거리', '네 방향'],
@@ -233,6 +268,19 @@ while (front < back) {
     }
 }
 printf("%d\n", moves[r * c - 1]);`,
+    js: raw`const around = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const moves = land.map(row => row.map(() => -1));
+moves[0][0] = 0;
+const queue = [[0, 0]];
+for (const [row, col] of queue) { // 읽는 동안 뒤에 덧붙인다
+  for (const [down, right] of around) {
+    const i = row + down, j = col + right;
+    if (land[i]?.[j] !== 0 || moves[i][j] !== -1) continue; // 판 밖이면 undefined다
+    moves[i][j] = moves[row][col] + 1;
+    queue.push([i, j]);
+  }
+}
+console.log(moves[r - 1][c - 1]);`,
   },
   {
     id: 'AL-1105', title: '여러 곳에서 번지는 이끼', level: '기초', tags: ['여러 시작점', '모두 덮는 때'],
@@ -286,6 +334,24 @@ while (front < back) {
     }
 }
 printf("%d\n", empty ? -1 : last - 1);`,
+    js: raw`const around = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const queue = []; // 줄, 칸, 이끼가 닿은 날
+for (let i = 0; i < r; i++) {
+  for (let j = 0; j < c; j++) {
+    if (land[i][j] === 1) queue.push([i, j, 0]);
+  }
+}
+let last = 0;
+for (const [row, col, day] of queue) { // 읽는 동안 뒤에 덧붙인다
+  last = day;
+  for (const [down, right] of around) {
+    const i = row + down, j = col + right;
+    if (land[i]?.[j] !== 0) continue; // 판 밖이면 undefined다
+    land[i][j] = 1;
+    queue.push([i, j, day + 1]);
+  }
+}
+console.log(land.some(row => row.includes(0)) ? -1 : last);`,
   },
   {
     id: 'AL-1106', title: '체스 말의 가장 빠른 길', level: '기초', tags: ['여덟 방향', '상태 탐색'],
@@ -340,6 +406,19 @@ while (front < back) {
     }
 }
 printf("%d\n", jumps[u][v] - 1);`,
+    js: raw`const leaps = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
+const jumps = Array.from({ length: n + 1 }, () => Array(n + 1).fill(-1));
+jumps[x][y] = 0;
+const queue = [[x, y]];
+for (const [row, col] of queue) { // 읽는 동안 뒤에 덧붙인다
+  for (const [down, right] of leaps) {
+    const i = row + down, j = col + right;
+    if (i < 1 || i > n || j < 1 || j > n || jumps[i][j] !== -1) continue;
+    jumps[i][j] = jumps[row][col] + 1;
+    queue.push([i, j]);
+  }
+}
+console.log(jumps[u][v]);`,
   },
   {
     id: 'AL-1107', title: '벽 하나는 뚫을 수 있다', level: '중급', tags: ['상태 늘리기', '격자 최단 거리'],
@@ -409,6 +488,27 @@ if (kept == 0 || (used > 0 && used < kept)) {
     kept = used;
 }
 printf("%d\n", kept - 1);`,
+    js: raw`const around = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+// moves[뚫은 수][줄][칸]은 움직인 횟수
+const moves = [0, 1].map(() => land.map(row => row.map(() => -1)));
+moves[0][0][0] = 0;
+const queue = [[0, 0, 0]]; // 줄, 칸, 뚫은 수
+let answer = -1;
+for (const [row, col, broken] of queue) { // 읽는 동안 뒤에 덧붙인다
+  if (row === r - 1 && col === c - 1) {
+    answer = moves[broken][row][col];
+    break;
+  }
+  for (const [down, right] of around) {
+    const i = row + down, j = col + right;
+    if (i < 0 || i >= r || j < 0 || j >= c) continue;
+    const after = broken + land[i][j];
+    if (after > 1 || moves[after][i][j] !== -1) continue;
+    moves[after][i][j] = moves[broken][row][col] + 1;
+    queue.push([i, j, after]);
+  }
+}
+console.log(answer);`,
   },
   {
     id: 'AL-1108', title: '가장 빠른 길은 몇 가지', level: '중급', tags: ['경로의 수', '거리와 함께 세기'],
@@ -464,6 +564,21 @@ while (front < back) {
     }
 }
 printf("%d %d\n", day[n], ways[n]);`,
+    js: raw`${graph}
+const far = Array(n + 1).fill(-1), ways = Array(n + 1).fill(0);
+far[1] = 0;
+ways[1] = 1;
+const queue = [1];
+for (const station of queue) { // 읽는 동안 뒤에 덧붙인다
+  for (const other of near[station]) {
+    if (far[other] === -1) {
+      far[other] = far[station] + 1;
+      queue.push(other);
+    }
+    if (far[other] === far[station] + 1) ways[other] = (ways[other] + ways[station]) % 1000007;
+  }
+}
+console.log(far[n], ways[n]);`,
   },
   {
     id: 'AL-1109', title: '두 물통으로 물 재기', level: '중급', tags: ['상태 공간', '여섯 가지 움직임'],
@@ -522,5 +637,22 @@ while (front < back && answer < 0) {
     }
 }
 printf("%d\n", answer);`,
+    js: raw`const queue = [[0, 0, 0]]; // 첫째 물, 둘째 물, 횟수
+const seen = new Set(['0 0']); // 배열은 같은 내용이어도 다른 값이라 글자로 바꾸어 담는다
+let answer = -1;
+for (const [p, q, steps] of queue) { // 읽는 동안 뒤에 덧붙인다
+  if (p === k || q === k) {
+    answer = steps;
+    break;
+  }
+  const over = Math.min(p, b - q), back = Math.min(q, a - p); // 서로 부을 양
+  for (const after of [[a, q], [p, b], [0, q], [p, 0], [p - over, q + over], [p + back, q - back]]) {
+    const key = after.join(' ');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    queue.push([...after, steps + 1]);
+  }
+}
+console.log(answer);`,
   },
 ]);

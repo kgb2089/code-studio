@@ -57,6 +57,10 @@ export class RuntimeController {
     const worker =
       lang === 'python'
         ? new Worker(new URL('../workers/python.worker.ts', import.meta.url), { type: 'module' })
+        : lang === 'javascript'
+        // 배포한 앱에서는 코드를 importScripts로 불러오려고 모듈이 아닌 워커를 쓴다.
+        ? import.meta.env.DEV ? new Worker(new URL('../workers/javascript.worker.ts', import.meta.url), { type: 'module' })
+          : new Worker(new URL('../workers/javascript.worker.ts', import.meta.url))
         : new Worker(new URL('../workers/c.worker.ts', import.meta.url), { type: 'module' });
 
     worker.onmessage = (event: MessageEvent<any>) => {
@@ -99,6 +103,8 @@ export class RuntimeController {
       }
       this.clearTimers(job);
       delete this.pending[lang];
+      // JavaScript 코드는 워커의 전역을 바꿀 수 있어 한 번 쓴 워커를 다시 쓰지 않는다.
+      if (lang === 'javascript') this.terminateWorker(lang);
 
       if (data.type === 'error') {
         job.reject(new Error(data.error || '알 수 없는 실행 오류'));
@@ -377,5 +383,6 @@ export class RuntimeController {
   public dispose(): void {
     this.stop('python');
     this.stop('c');
+    this.stop('javascript');
   }
 }

@@ -52,7 +52,7 @@ export function textNodes(source: string): Node[] {
   return nodes;
 }
 
-const languageName = { python: 'Python', c: 'C17' };
+const languageName = { python: 'Python', c: 'C17', javascript: 'JavaScript' };
 function codeNode(code: string, from = 1, active?: number): Node {
   const lines = code.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n');
   return el('div', 'bk-code', lines.map((line, i) => el('div', i + from === active ? 'bk-line bk-now' : 'bk-line', [el('span', 'bk-no', [String(i + from)]), el('code', '', [line || ' '])])));

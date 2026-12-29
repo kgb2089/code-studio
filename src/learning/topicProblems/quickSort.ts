@@ -48,6 +48,11 @@ for (int group = -1; group <= 1; group++) {  // 작은 값, 같은 값, 큰 값
     }
 }
 printf("\n");`,
+    js: raw`const [pivot] = a;
+const small = a.filter(value => value < pivot);
+const same = a.filter(value => value === pivot);
+const large = a.filter(value => value > pivot);
+console.log([...small, ...same, ...large].join(' '));`,
   },
   {
     id: 'AL-0702', title: '정렬하지 않고 아는 자리', level: '입문', tags: ['기준의 자리', '세기'],
@@ -79,6 +84,12 @@ for (int i = 0; i < n; i++) {
     same += a[i] == x;
 }
 printf("%d %d\n", small + 1, small + same);`,
+    js: raw`let small = 0, same = 0;
+for (const value of a) {
+  if (value < x) small++;
+  else if (value === x) same++;
+}
+console.log(small + 1, small + same);`,
   },
   {
     id: 'AL-0703', title: '맨 뒤를 기준으로 한 번 나누기', level: '입문', tags: ['제자리 분할', '경계'],
@@ -117,6 +128,16 @@ for (int i = 0; i < n - 1; i++) {
 }
 swap(edge, n - 1);
 ` + cPrint },
+    js: raw`const pivot = a[n - 1];
+let edge = 0; // 작은 값이 들어올 자리
+for (let i = 0; i < n - 1; i++) {
+  if (a[i] < pivot) {
+    [a[edge], a[i]] = [a[i], a[edge]];
+    edge++;
+  }
+}
+[a[edge], a[n - 1]] = [a[n - 1], a[edge]];
+console.log(a.join(' '));`,
   },
   {
     id: 'AL-0704', title: '양쪽에서 다가오며 나누기', level: '기초', tags: ['두 포인터', '호어 분할'],
@@ -169,6 +190,18 @@ while (1) {
 }
 swap(0, right);
 ` + cPrint },
+    js: raw`const [pivot] = a;
+let left = 1, right = n - 1;
+while (true) {
+  while (left < n && a[left] < pivot) left++;
+  while (a[right] > pivot) right--;
+  if (left > right) break;
+  [a[left], a[right]] = [a[right], a[left]];
+  left++;
+  right--;
+}
+[a[0], a[right]] = [a[right], a[0]];
+console.log(a.join(' '));`,
   },
   {
     id: 'AL-0705', title: '견준 횟수와 나눈 깊이', level: '기초', tags: ['비교 횟수', '나쁜 기준'],
@@ -233,6 +266,18 @@ void divide(int start, int end, int level) {
     divide(middle + 1, end, level + 1);
 }`, body: raw`divide(0, n, 1);
 printf("%d %d\n", count, deepest);` },
+    js: raw`let count = 0, deepest = 0;
+const todo = [[a, 1]]; // 나눌 줄과 그 층
+while (todo.length > 0) {
+  const [line, floor] = todo.pop();
+  if (line.length < 2) continue;
+  count += line.length - 1;
+  deepest = Math.max(deepest, floor);
+  const [pivot, ...rest] = line;
+  todo.push([rest.filter(value => value < pivot), floor + 1]);
+  todo.push([rest.filter(value => value >= pivot), floor + 1]);
+}
+console.log(count, deepest);`,
   },
   {
     id: 'AL-0706', title: '필요한 쪽만 나누어 찾기', level: '기초', tags: ['퀵 선택', 'K번째 값'],
@@ -293,6 +338,23 @@ while (1) {
     n = left;
 }
 printf("%d %d\n", pivot, rounds);`,
+    js: raw`let line = a, want = k;
+let rounds = 0;
+while (true) {
+  rounds++;
+  const [pivot] = line;
+  const small = line.filter(value => value < pivot);
+  const same = line.filter(value => value === pivot).length;
+  if (want <= small.length) {
+    line = small;
+  } else if (want <= small.length + same) {
+    console.log(pivot, rounds);
+    break;
+  } else {
+    want -= small.length + same;
+    line = line.filter(value => value > pivot);
+  }
+}`,
   },
   {
     id: 'AL-0707', title: '세 가지 색 공 정리', level: '기초', tags: ['세 갈래 나누기', '가장 적은 교환'],
@@ -346,6 +408,18 @@ for (int one = 1; one <= 3; one++) {
     }
 }
 printf("%d\n", swaps + left / 3 * 2);`,
+    js: raw`const goal = [...a].sort((x, y) => x - y);
+const wrong = Array.from({ length: 4 }, () => Array(4).fill(0)); // wrong[구역][색]
+for (let i = 0; i < n; i++) {
+  if (goal[i] !== a[i]) wrong[goal[i]][a[i]]++;
+}
+let swaps = 0, left = 0;
+for (const [one, other] of [[1, 2], [1, 3], [2, 3]]) {
+  const both = Math.min(wrong[one][other], wrong[other][one]);
+  swaps += both; // 한 번에 둘 다 제자리로 간다
+  left += wrong[one][other] + wrong[other][one] - 2 * both;
+}
+console.log(swaps + (left / 3) * 2); // 남은 것은 셋씩 돌아가며 어긋나 있다`,
   },
   {
     id: 'AL-0708', title: '가벼운 가방을 한곳에', level: '중급', tags: ['무리 짓기', '고정 길이 구간'],
@@ -390,6 +464,18 @@ for (int i = size; i < n; i++) {
     }
 }
 printf("%d\n", best);`,
+    js: raw`const size = a.filter(weight => weight <= x).length;
+let heavy = 0;
+for (let i = 0; i < size; i++) {
+  if (a[i] > x) heavy++;
+}
+let best = heavy;
+for (let i = size; i < n; i++) {
+  if (a[i] > x) heavy++;
+  if (a[i - size] > x) heavy--;
+  best = Math.min(best, heavy);
+}
+console.log(best);`,
   },
   {
     id: 'AL-0709', title: '모두가 덜 걷는 모임 장소', level: '중급', tags: ['가중 중앙값', '분할 선택'],
@@ -437,6 +523,20 @@ for (int i = 0; i < n; i++) {
     total += (long long)abs(towns[i][0] - towns[at][0]) * towns[i][1];
 }
 printf("%d %lld\n", towns[at][0], total);` },
+    js: raw`towns.sort((p, q) => p[0] - q[0]);
+let people = 0;
+for (const [, count] of towns) people += count;
+let passed = 0, meet = 0;
+for (const [place, count] of towns) {
+  passed += count;
+  if (passed * 2 >= people) { // 한가운데 사람의 자리
+    meet = place;
+    break;
+  }
+}
+let steps = 0;
+for (const [place, count] of towns) steps += Math.abs(place - meet) * count;
+console.log(meet, steps);`,
   },
   {
     id: 'AL-0710', title: '나누어 보지 않고 세는 비교', level: '중급', tags: ['기준의 순서', '스택'],
@@ -487,5 +587,18 @@ for (int value = 1; value <= n + 1; value++) {
     stack[++top] = value;
 }
 printf("%lld\n", total);`,
+    js: raw`const first = Array(n + 2).fill(-1); // 값마다 처음 줄에서의 자리
+a.forEach((value, i) => { first[value] = i; });
+let total = 0;
+const stack = [[0, -1]]; // 아직 오른쪽이 막히지 않은 값과 자리
+for (let value = 1; value <= n + 1; value++) {
+  const place = first[value];
+  while (stack.length > 1 && stack.at(-1)[1] > place) {
+    stack.pop();
+    total += value - stack.at(-1)[0] - 2; // 두 벽 사이의 값에서 자기를 뺀다
+  }
+  stack.push([value, place]);
+}
+console.log(total);`,
   },
 ]);

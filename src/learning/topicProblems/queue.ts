@@ -44,6 +44,12 @@ for (int i = 0; i < longer; i++) {
     }
 }
 printf("\n");`,
+    js: raw`const order = [];
+for (let i = 0; i < Math.max(n, m); i++) {
+  if (i < n) order.push(a[i]); // 왼쪽 줄의 맨 앞
+  if (i < m) order.push(b[i]);
+}
+console.log(order.join(' '));`,
   },
   {
     id: 'DS-0602', title: '번호표 창구의 하루', level: '입문', tags: ['enqueue', 'dequeue'],
@@ -91,6 +97,14 @@ if (front < rear) {
 } else {
     printf("0 0\n");
 }` },
+    js: raw`const line = [];
+let front = 0; // 줄의 맨 앞. shift 대신 위치를 옮긴다
+for (const record of a) {
+  if (record > 0) line.push(record);
+  else if (front < line.length) front++;
+}
+if (front < line.length) console.log(line.length - front, line[front]);
+else console.log(0, 0);`,
   },
   {
     id: 'DS-0603', title: '지금 카페에 있는 손님', level: '기초', tags: ['시간 창', '오래된 것 빼기'],
@@ -130,6 +144,13 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", i - front + 1);
 }
 printf("\n");`,
+    js: raw`let front = 0; // 아직 남아 있는 첫 손님
+const counts = [];
+for (let i = 0; i < n; i++) {
+  while (a[front] + k <= a[i]) front++; // 머무는 시간이 끝난 손님
+  counts.push(i - front + 1);
+}
+console.log(counts.join(' '));`,
   },
   {
     id: 'DS-0604', title: '급한 소포가 뒤에 있다면', level: '기초', tags: ['우선순위', '맨 뒤로 보내기'],
@@ -188,6 +209,18 @@ while (1) {
     }
 }
 printf("%d\n", done);`,
+    js: raw`const line = a.map((urgent, i) => ({ place: i + 1, urgent }));
+let done = 0;
+while (line.length > 0) {
+  const parcel = line.shift();
+  if (line.some(other => other.urgent > parcel.urgent)) {
+    line.push(parcel);
+    continue;
+  }
+  done++;
+  if (parcel.place === k) break;
+}
+console.log(done);`,
   },
   {
     id: 'DS-0605', title: '앞차가 비켜야 나가는 주차장', level: '기초', tags: ['순서 지키기', '묶음'],
@@ -231,6 +264,17 @@ for (int i = 0; i < n; i++) {
     size++;
 }
 printf("%d\n", size);`,
+    js: raw`const groups = [];
+let lead = 0; // 무리의 맨 앞차가 나가는 날
+for (const day of a) {
+  if (groups.length > 0 && day <= lead) {
+    groups[groups.length - 1]++;
+  } else {
+    groups.push(1);
+    lead = day;
+  }
+}
+console.log(groups.join(' '));`,
   },
   {
     id: 'DS-0606', title: '무게 제한이 있는 외나무다리', level: '중급', tags: ['시뮬레이션', '시간 흐름'],
@@ -284,6 +328,25 @@ for (int i = 0; i < n; i++) {
     weight += a[i];
 }
 printf("%d\n", leave[n - 1]);` },
+    js: raw`const bridge = []; // 수레마다 내려올 시각과 무게
+let front = 0; // 다리 위의 맨 앞 수레
+let time = 0, weight = 0;
+for (const cart of a) {
+  time++;
+  while (true) {
+    if (front < bridge.length && bridge[front].leave <= time) {
+      weight -= bridge[front].cart; // 먼저 내려보낸다
+      front++;
+    } else if (weight + cart <= w) {
+      break;
+    } else {
+      time = bridge[front].leave; // 맨 앞 수레가 내려올 때까지 기다린다
+    }
+  }
+  bridge.push({ leave: time + l, cart });
+  weight += cart;
+}
+console.log(bridge.at(-1).leave);`,
   },
   {
     id: 'DS-0607', title: '아직 혼자인 첫 손님', level: '중급', tags: ['횟수 세기', '흐르는 자료'],
@@ -326,5 +389,14 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", front <= i ? a[front] : 0);
 }
 printf("\n");` },
+    js: raw`const count = Array(1001).fill(0);
+let front = 0; // 답이 될 수 있는 첫 손님
+const answers = [];
+for (let i = 0; i < n; i++) {
+  count[a[i]]++;
+  while (front <= i && count[a[front]] > 1) front++; // 겹친 번호는 다시 답이 될 수 없다
+  answers.push(front <= i ? a[front] : 0);
+}
+console.log(answers.join(' '));`,
   },
 ]);

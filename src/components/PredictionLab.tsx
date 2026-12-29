@@ -4,7 +4,7 @@ import { usePracticeCheck } from './usePracticeCheck';
 import { useId, useState } from 'react';
 import { comparePrediction, observePrediction, predictionLesson, type PracticeRunner } from '../learning/prediction';
 import type { memoryExamples } from '../learning/memory';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 
 const primary = 'min-h-10 px-3 rounded-lg bg-sky-400 font-bold text-slate-950 disabled:opacity-50';
 const secondary = 'min-h-10 px-2 rounded-lg border border-[var(--border-strong)] aria-pressed:bg-sky-500/15 aria-pressed:border-sky-500';

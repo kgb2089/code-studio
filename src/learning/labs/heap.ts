@@ -1,4 +1,4 @@
-import type { Language } from '../../types/ide';
+import type { StudyLanguage as Language } from '../../types/ide';
 import { choices, type DeepLab, type LabRun, type LabStep, type LabTone } from './types';
 
 type Mode = 'min' | 'max' | 'build' | 'queue';

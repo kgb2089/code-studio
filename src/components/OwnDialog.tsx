@@ -75,6 +75,7 @@ function Detail({ problem, solver, close, edit, waiting, remove }: { problem: Co
   /** 저장하지 않은 다른 문제의 제목. 하나만 기억하므로 먼저 끝내야 한다. */
   waiting?: string; remove(): void }) {
   const [language, setLanguage] = useState<Language>(solver.language), [asking, setAsking] = useState(false);
+  if (solver.exam?.locked(problem.id)) return <><ProblemDetail problem={problem} exam /><section><p>지금 치르는 모의시험에 나온 문제입니다. 채점이 끝나면 풀이, 힌트와 고치기를 쓸 수 있습니다.</p></section></>;
   return <>
     <ProblemDetail problem={problem} />
     <ProblemSolve problem={problem} solver={solver} language={language} setLanguage={setLanguage} done={close} />

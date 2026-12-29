@@ -30,13 +30,16 @@ class ConditionError extends Error {}
 const fail = (message: string): never => { throw new ConditionError(message); };
 
 const pythonWords = /^(?:lambda|yield|await|async|def|class|return|if|else|elif|for|while|import|from|as|with|try|except|raise|del|global|nonlocal|pass|break|continue|assert)$/;
+const jsWords = /^(?:var|let|const|function|return|if|else|for|while|do|switch|case|break|continue|new|delete|typeof|instanceof|void|yield|await|async|class|extends|super|import|export|throw|try|catch|finally|with|of)$/;
 const cWords = /^(?:sizeof|return|if|else|for|while|do|switch|case|goto|break|continue|int|char|long|short|float|double|void|struct|union|enum|const|static|unsigned|signed|typedef|register|volatile|auto|extern|inline)$/;
 
-function tokenize(source: string): Token[] {
+function tokenize(source: string, js: boolean): Token[] {
   // iPad의 스마트 문장 부호를 코드에서 쓰는 기호로 되돌린다.
   const text = source.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/≠/g, '!=');
   const tokens: Token[] = [];
-  const pattern = /\s+|([\p{L}_][\p{L}\p{N}_]*)|(0[xX][\da-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(->|\/\/|\*\*|<<|>>|<=|>=|==|!=|&&|\|\||\+\+|--|[-+*/%&|^]=|:=|[-+*/%<>=!&|^~()[\].,:?;{}])|(.)/gsuy;
+  const pattern = js
+    ? /\s+|(#?[\p{L}_$][\p{L}\p{N}_$]*)|(0[xX][\da-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(=>|->|\?\.|\?\?|\/\/|\*\*|<<|>>>|>>|<=|>=|===|!==|==|!=|&&|\|\||\+\+|--|[-+*/%&|^]=|[-+*/%<>=!&|^~()[\].,:?;{}])|(.)/gsuy
+    : /\s+|([\p{L}_][\p{L}\p{N}_]*)|(0[xX][\da-fA-F]+|(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(->|\/\/|\*\*|<<|>>|<=|>=|==|!=|&&|\|\||\+\+|--|[-+*/%&|^]=|:=|[-+*/%<>=!&|^~()[\].,:?;{}])|(.)/gsuy;
   let at = 0;
   for (const match of text.matchAll(pattern)) {
     at = match.index! + match[0].length;
@@ -88,7 +91,7 @@ function toCode(node: ConditionNode, c: boolean): string {
  * 조건 때문에 프로그램의 결과가 달라지지 않게 한다.
  */
 export function parseCondition(source: string, language: Language): ParsedCondition {
-  const c = language === 'c';
+  const c = language === 'c', js = language === 'javascript';
   const names = new Set<string>();
   let tokens: Token[];
   let at = 0;
@@ -98,7 +101,8 @@ export function parseCondition(source: string, language: Language): ParsedCondit
   const is = (...texts: string[]) => (peek().kind === 'op' || peek().kind === 'name') && texts.includes(peek().text);
   const take = (...texts: string[]) => is(...texts) ? tokens[at++].text : undefined;
   const refuse = () => {
-    if (is('=', ':=')) fail('같은지 비교하려면 ==를 쓰세요.');
+    if (is('=', ':=')) fail(`같은지 비교하려면 ${js ? '===' : '=='}를 쓰세요.`);
+    if (is('=>', '?', '??', '?.')) fail(`${peek().text} 기호는 조건에 쓸 수 없습니다.`);
     if (is('++', '--', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=')) fail('조건에서는 변수의 값을 바꿀 수 없습니다.');
   };
   const need = (text: string, message: string) => { if (take(text)) return; refuse(); fail(message); };
@@ -129,10 +133,10 @@ export function parseCondition(source: string, language: Language): ParsedCondit
     };
     const links: ConditionNode[] = [];
     while (true) {
-      let op = take('==', '!=', '<', '<=', '>', '>=');
+      let op = take('===', '!==', '==', '!=', '<', '<=', '>', '>=');
       if (!op && is('in', 'is', 'not')) {
         const word = tokens[at++].text;
-        if (c) fail(`${word}은(는) Python 조건에서만 쓸 수 있습니다.`);
+        if (c || (js && word !== 'in')) fail(`${word}은(는) Python 조건에서만 쓸 수 있습니다.`);
         if (word === 'not') { need('in', 'not 뒤에는 in을 쓰세요. 예: x not in seen'); op = 'not in'; }
         else op = word === 'is' && take('not') ? 'is not' : word;
       }
@@ -151,7 +155,7 @@ export function parseCondition(source: string, language: Language): ParsedCondit
     let left = next();
     let op;
     while ((op = take(...ops))) {
-      if (op === '//' && c) fail('C17에서는 // 대신 /를 쓰세요.');
+      if (op === '//' && language !== 'python') fail(`${js ? 'JavaScript' : 'C17'}에서는 // 대신 /를 쓰세요.`);
       if (/^[/%]/.test(op) && ++divisions > 6) fail('나눗셈이 너무 많습니다. 조건을 나눠 주세요.');
       left = { type: 'math', op, left, right: next() };
     }
@@ -186,7 +190,7 @@ export function parseCondition(source: string, language: Language): ParsedCondit
         value = { type: 'index', of: value, at: index };
       } else if (is('.', '->')) {
         const op = tokens[at++].text;
-        if (op === '->' && !c) fail('Python에서는 -> 대신 .을 쓰세요.');
+        if (op === '->' && !c) fail(`${js ? 'JavaScript' : 'Python'}에서는 -> 대신 .을 쓰세요.`);
         const field = tokens[at++];
         if (field.kind !== 'name') fail(`${op} 뒤에 속성 이름을 적어 주세요.`);
         if (field.text.startsWith('__')) fail('__로 시작하는 속성은 쓸 수 없습니다.');
@@ -206,17 +210,21 @@ export function parseCondition(source: string, language: Language): ParsedCondit
     }
     if (token.kind === 'name') {
       const { text } = token;
-      const constant = { True: ['True', '1'], true: ['True', '1'], False: ['False', '0'], false: ['False', '0'],
+      if (js && /^(?:True|False|None|NULL)$/.test(text)) fail(`JavaScript에서는 ${/^N/.test(text) ? 'null이나 undefined' : text.toLowerCase()}로 쓰세요.`);
+      if (js && text === 'undefined') return { type: 'constant', code: text, value: null };
+      if (js && (text === 'null' || text === 'true' || text === 'false')) return { type: 'constant', code: text, value: text === 'null' ? null : text === 'true' };
+      const constant = js ? undefined : { True: ['True', '1'], true: ['True', '1'], False: ['False', '0'], false: ['False', '0'],
         None: ['None', '((void *)0)'], NULL: ['None', '((void *)0)'] }[text];
       if (constant) return { type: 'constant', code: constant[c ? 1 : 0], value: /^none|null$/i.test(text) ? null : /^true$/i.test(text) };
       if (text === 'len' && is('(')) {
         if (c) fail('C17에서는 len을 쓸 수 없습니다. 개수를 담은 변수를 비교하세요.');
+        if (js) fail('JavaScript에서는 len(a) 대신 a.length를 쓰세요.');
         at++;
         const value = or();
         need(')', '괄호 )를 닫아 주세요.');
         return { type: 'length', of: value };
       }
-      if (text.startsWith('__') || (c ? cWords : pythonWords).test(text) || /^(?:and|or|in|is|not)$/.test(text)) fail(`${text}은(는) 변수 이름으로 쓸 수 없습니다.`);
+      if (text.startsWith('__') || (c ? cWords : js ? jsWords : pythonWords).test(text) || /^(?:and|or|in|is|not)$/.test(text)) fail(`${text}은(는) 변수 이름으로 쓸 수 없습니다.`);
       names.add(text);
       return { type: 'name', name: text };
     }
@@ -226,14 +234,14 @@ export function parseCondition(source: string, language: Language): ParsedCondit
       need(')', '괄호 )를 닫아 주세요.');
       return { type: 'group', of: value };
     }
-    if (/^:?=$/.test(token.text)) return fail('같은지 비교하려면 ==를 쓰세요.');
+    if (/^:?=$/.test(token.text)) return fail(`같은지 비교하려면 ${js ? '===' : '=='}를 쓰세요.`);
     return fail(token.kind === 'end' ? '조건이 끝나지 않았습니다. 비교할 값을 적어 주세요.' : `${token.text} 앞에 값이 필요합니다.`);
   }
 
   try {
-    if (!source.trim()) fail('조건을 적어 주세요. 예: i == 5');
+    if (!source.trim()) fail(`조건을 적어 주세요. 예: i ${js ? '===' : '=='} 5`);
     if (source.length > conditionLimit) fail(`조건은 ${conditionLimit}자까지 적을 수 있습니다.`);
-    tokens = tokenize(source);
+    tokens = tokenize(source, js);
     const node = or();
     const rest = peek();
     if (rest.kind !== 'end') {
@@ -241,7 +249,7 @@ export function parseCondition(source: string, language: Language): ParsedCondit
       if (rest.text === ')') fail('여는 괄호 (가 없습니다.');
       fail(`${rest.text} 앞에서 조건이 끝났습니다. 식을 확인하세요.`);
     }
-    if (!names.size) fail('비교할 변수가 없습니다. 예: i == 5');
+    if (!names.size) fail(`비교할 변수가 없습니다. 예: i ${js ? '===' : '=='} 5`);
     return { ok: true, code: toCode(node, c), names: [...names], node };
   } catch (error) {
     if (error instanceof ConditionError) return { ok: false, message: error.message };
@@ -258,6 +266,7 @@ export function conditionProblem(reason: string): string {
     key: '없는 키나 속성을 읽었습니다.',
     type: '값의 종류가 달라 비교할 수 없습니다.',
     zero: '0으로 나눴습니다.',
+    getter: 'get으로 만든 속성은 조건에서 계산하지 않습니다. 그 속성이 읽는 변수를 비교하세요.',
     missing: '추적 기록에 남지 않은 값입니다. 정확히 확인하려면 이 조건을 중단점에 붙여 실행하세요.',
   } as Record<string, string>)[kind] ?? (detail || '조건을 계산하지 못했습니다.');
 }

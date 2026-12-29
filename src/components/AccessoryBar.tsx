@@ -44,6 +44,11 @@ export function AccessoryBar({
           { label: '>', insert: '>' },
           { label: '#', insert: '#' },
         ]
+      : language === 'javascript'
+      ? [
+          { label: 'Tab', insert: ' '.repeat(tabSize) },
+          ...['{', '}', '(', ')', '[', ']', ';', '=>', '=', '===', '`', "'", '"', '<', '>', '&&', '||', '!', '//'].map(text => ({ label: text, insert: text })),
+        ]
       : [
           { label: 'Tab', insert: ' '.repeat(tabSize) },
           { label: ':', insert: ':' },

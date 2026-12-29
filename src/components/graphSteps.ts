@@ -1,3 +1,4 @@
+import { isDictType, isListType } from '../engines/pythonValues';
 import type { TraceValue, TraceVariable } from '../types/trace';
 
 interface Arc { from: string; to: string; weight?: string }
@@ -28,7 +29,7 @@ function label(value?: TraceValue): string | undefined {
 function entries(value: TraceValue): [string, TraceValue][] {
   const fields = value.fields ?? {};
   if (!value.dictKeys) return Object.entries(fields);
-  return value.dictKeys.filter(k => /^(str|int|float|bool|NoneType):/.test(k.id))
+  return value.dictKeys.filter(k => /^(str|int|float|bool|NoneType|num|null):/.test(k.id))
     .map(k => [k.label, fields[k.field]]);
 }
 
@@ -74,7 +75,9 @@ function topology(variable: TraceVariable, inf?: number) {
       }
     }
   } else {
-    if (value.type !== 'dict' || !value.fields) return;
+    if (!isDictType(value.type) || !value.fields) return;
+    // JavaScript 객체의 키는 모두 글자다. 이웃을 '1'로 적어도 키 1과 같은 정점이다.
+    const plain = (text?: string) => value.type === 'Object' ? text?.replace(/^'(0|[1-9]\d*)'$/, '$1') : text;
     const pairs = entries(value);
     if (!pairs.length || pairs.some(([,row]) => row.kind !== 'array' || !row.items)) return;
     for (const [key] of pairs.slice(0, MAX_NODES)) labels.add(key);
@@ -83,7 +86,7 @@ function topology(variable: TraceVariable, inf?: number) {
       if ((row.listLength ?? 0) > row.items!.length) limited = true;
       for (const item of row.items!) {
         const pair = item.items;
-        const to = label(pair ? pair[0] : item);
+        const to = plain(label(pair ? pair[0] : item));
         const weight = pair ? label(pair[1]) : undefined;
         if (to === undefined || (pair && (pair.length !== 2 || weight === undefined))) {
           limited = true;
@@ -142,25 +145,25 @@ export function createGraphTracker(code: string) {
         const pairs = dist.fields ? entries(dist) : (dist.items ?? []).map((v,i): [string,TraceValue] => [String(i),v]);
         for (const [id,d] of pairs) {
           if (known.has(id) && label(d) !== undefined) distances.set(id,
-            d.display === 'inf' || (inf !== undefined && Number(d.display) === inf) ? '∞' : d.display);
+            d.display === 'inf' || d.display === 'Infinity' || (inf !== undefined && Number(d.display) === inf) ? '∞' : d.display);
         }
       }
 
       const visited = new Set<string>();
       const flags = find(/^(visited|vis|seen|used)$/i)?.value;
       if (flags?.items) {
-        const byIndex = c || (flags.type === 'list' && flags.items.every(v => v.type === 'bool'));
+        const byIndex = c || (isListType(flags.type) && flags.items.every(v => /^bool(?:ean)?$/.test(v.type)));
         flags.items.forEach((item,i) => {
           const id = byIndex ? String(i) : label(item);
-          if (id !== undefined && known.has(id) && (!byIndex || !['0','False'].includes(item.display))) visited.add(id);
+          if (id !== undefined && known.has(id) && (!byIndex || !['0','False','false'].includes(item.display))) visited.add(id);
         });
       } else if (flags?.fields) {
-        for (const [id,v] of entries(flags)) if (known.has(id) && ['True','1'].includes(v.display)) visited.add(id);
+        for (const [id,v] of entries(flags)) if (known.has(id) && ['True','true','1'].includes(v.display)) visited.add(id);
       }
 
       // 파이썬 order와 C의 선형 큐에서 실제로 꺼낸 앞부분만 방문 순서로 사용한다.
       const sequence = !c ? find(/^order$/i)?.value : undefined;
-      let explicit = sequence && ['list','tuple'].includes(sequence.type) ? sequence.items : undefined;
+      let explicit = sequence && (isListType(sequence.type) || sequence.type === 'tuple') ? sequence.items : undefined;
       if (explicit && (sequence?.listLength ?? 0) > explicit.length) base.limited = true;
       if (c && dist && !flags) {
         const q = find(/^(q|queue)$/i)?.value.items;

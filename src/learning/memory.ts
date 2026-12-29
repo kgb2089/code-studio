@@ -1,4 +1,4 @@
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 
 export function sharingCode(initial: number, first: number, last: number) {
   return {

@@ -1,5 +1,5 @@
 import type { TraceStep, TraceVariable, TraceValue } from '../types/trace';
-import { sameItem } from '../engines/pythonValues';
+import { isListType, sameItem } from '../engines/pythonValues';
 
 export interface ArrayEntry {
   names: string[];
@@ -36,10 +36,10 @@ export function ringBuffers(step: TraceStep, vars: TraceVariable[]) {
   const buffers = new Map<string, { entry: ArrayEntry; counters: Map<string, number> }>();
   for (const block of step.heap) {
     const f = block.fields;
-    if (block.kind !== 'struct' || f?.buf?.type !== 'list' || !f.buf.items || !f.buf.address) continue;
+    if (block.kind !== 'struct' || !isListType(f?.buf?.type) || !f?.buf || !f.buf.items || !f.buf.address) continue;
     const counters = new Map<string, number>();
     for (const key of ['front', 'rear', 'count', 'cnt']) {
-      if (f[key]?.type === 'int' && Number.isSafeInteger(f[key].raw)) counters.set(key, Number(f[key].raw));
+      if (/^(?:int|number)$/.test(f[key]?.type ?? '') && Number.isSafeInteger(f[key].raw)) counters.set(key, Number(f[key].raw));
     }
     if (!counters.has('front') || !counters.has('rear') || counters.size < 3) continue;
     const names = vars.filter(v => v.value.targetAddress === block.address).map(v => v.name + '.buf');
@@ -55,7 +55,7 @@ export function projectLinear(entry: ArrayEntry, counters: Map<string, number>, 
   const raw = value.items ?? [];
   const cLength = /^(?:int|double)\[(\d+)\]$/.exec(value.type);
   const fixed = !!cLength || objectBuffer;
-  if (!fixed && value.type !== 'list' && value.type !== 'deque') return entry;
+  if (!fixed && !isListType(value.type) && value.type !== 'deque') return entry;
   const stack = names.some(n => stackName.test(n));
   const deque = names.some(n => /^(dq|deque)$/i.test(n)) ||
     (value.type === 'deque' && !names.some(n => /^(q|queue)$/i.test(n)));
@@ -102,6 +102,8 @@ const same = (a: TraceValue[], b: TraceValue[]) => a.length === b.length && a.ev
 // 복합식, 조건문, 다른 객체의 호출은 해석하지 않는다.
 function endHint(line: string, names: string[], adding: boolean): 'first' | 'last' | undefined {
   const match = /^(?:\w+\s*=\s*)?(\w+)\.(appendleft|append|pop|popleft)\(\s*(-?\d+|\w+)?\s*\)\s*(?:#.*)?$/.exec(line);
+  const js = /^(?:(?:const|let|var)\s+\w+\s*=\s*|\w+\s*=\s*)?(\w+)\.(push|pop|unshift|shift)\([^()]*\)\s*;?\s*(?:\/\/.*)?$/.exec(line);
+  if (js && names.includes(js[1])) return adding === /^(?:push|unshift)$/.test(js[2]) ? (js[2].endsWith('shift') ? 'first' : 'last') : undefined;
   if (!match || !names.includes(match[1])) return;
   const [, , method, arg] = match;
   if (adding && method.startsWith('append')) return method === 'appendleft' ? 'first' : 'last';
@@ -154,7 +156,7 @@ export function createLinearTracker() {
   return (entries: ArrayEntry[], step: TraceStep, previousLine: string) => {
     const changes = new Map<number, LinearChange>();
     const alive = new Set(step.heap.map(b => b.address));
-    for (const key of last.keys()) if (key.startsWith('py_') && !alive.has(key)) last.delete(key);
+    for (const key of last.keys()) if (/^(?:py|js)_/.test(key) && !alive.has(key)) last.delete(key);
     entries.forEach(({linear, variable, names},index) => {
       if (!linear) return;
       const address = variable.value.address ?? variable.name;

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { bagSelection, observeBag, type BagState } from '../learning/knapsack';
 import type { PracticeRunner } from '../learning/prediction';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import { usePracticeCheck } from './usePracticeCheck';
 
 interface Props {

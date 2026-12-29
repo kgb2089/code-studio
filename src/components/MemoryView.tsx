@@ -1,4 +1,5 @@
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { languageName } from '../engines/languages';
 import type { Language } from '../types/ide';
 import type { MemoryRow, MemorySnapshot } from './memorySteps';
 
@@ -39,7 +40,7 @@ function Target({row, python}: {row:MemoryRow; python:boolean}) {
         </div>
         {row.detail && row.detail !== row.title && <div>{row.detail}</div>}
         {row.address && <code className="block text-[10px] text-[var(--text-secondary)]">
-          {python ? 'ID ' + row.address.replace(/^py_/,'') : row.address}
+          {python ? 'ID ' + row.address.replace(/^(?:py|js)_/,'') : row.address}
         </code>}
         {expired && row.refs.length > 0 && <p className="m-0">해제된 주소와 일치 · 접근 금지</p>}
         {row.state === 'live' && row.values[0]?.startsWith('[') && <div>int 해석 · 초기화 여부 미확인</div>}
@@ -54,8 +55,8 @@ function Target({row, python}: {row:MemoryRow; python:boolean}) {
 export function MemoryView({language, state, previous, next, jump}: {
   language:Language; state?:MemorySnapshot; previous?:number; next?:number; jump:(index:number)=>void;
 }) {
-  const python = language === 'python';
-  const title = python ? 'Python 객체와 참조' : 'C17 주소와 수명';
+  const python = language !== 'c';
+  const title = python ? `${languageName(language)} 객체와 참조` : 'C17 주소와 수명';
   return <section aria-label={title} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 space-y-2 text-[11px] text-[var(--text-primary)]">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <div><strong className="text-xs">{title}</strong>

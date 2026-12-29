@@ -1,0 +1,15 @@
+.today-ask > article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.today-ask > article > * { margin: 0; }
+.study-board .today-start { min-width: 160px; margin-top: 8px; padding: 0 18px; font-weight: 700; color: #0f2747; background: #5eead4; }
+.study-board .today-start:hover { background: #99f6e4; }
+.today-line b { display: block; font-weight: 600; }
+.today-right { flex: none; color: #10b981; }
+.today-wrong { flex: none; color: #f59e0b; }
+.study-board .today-after { border: 2px solid #f59e0b; }
+.study-board .today-after[data-right=true] { border-color: #10b981; }
+.today-days { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.today-days li { display: flex; gap: 8px; padding: 8px 12px; border-radius: 9px; background: var(--bg-root); }
+.today-rule { padding: 0 12px; border-radius: 13px; background: var(--bg-surface); }
+.today-rule summary { min-height: 44px; padding: 12px 0; font-weight: 600; cursor: pointer; }
+.today-rule ul { padding-bottom: 12px; }
+.today-board button:disabled { opacity: .5; }

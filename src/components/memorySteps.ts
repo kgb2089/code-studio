@@ -1,4 +1,6 @@
+import { containerWords, isSetType } from '../engines/pythonValues';
 import type { Language } from '../types/ide';
+import { outerVariables } from './variableWatch';
 import type { HeapBlock, MemoryEvent, TraceStep, TraceValue, TraceVariable } from '../types/trace';
 
 export interface MemoryRef {
@@ -47,7 +49,7 @@ function bindings(step: TraceStep, python: boolean) {
     const ref = { name:v.name, scope, target, storage: python ? undefined : v.value.address };
     result.push({id:id + ':' + v.name + ':' + (v.firstSeenStep ?? ''), ref, variable:v});
   }
-  for (const v of step.globals) add(v, '전역', 'global');
+  for (const v of outerVariables(step)) add(v, '전역', 'global');
   let depth = 0;
   for (const frame of step.frames) {
     if (frame.functionName === '<전역>') continue;
@@ -75,7 +77,7 @@ function describe(e: MemoryEvent) {
 function objectValues(block: HeapBlock, titles: Map<string,string>) {
   const show = (value: TraceValue) => value.targetAddress
     ? '→ ' + (titles.get(value.targetAddress) ?? '기록 범위 밖') : value.display;
-  if (block.items) return block.items.map((v,i) => (block.typeName === 'set' ? '' : '[' + i + '] ') + show(v));
+  if (block.items) return block.items.map((v,i) => (isSetType(block.typeName) ? '' : '[' + i + '] ') + show(v));
   const fields = block.fields ?? {};
   const keys = block.dictKeys ?? Object.keys(fields).map(field => ({field,label:field}));
   return keys.map(k => {
@@ -112,7 +114,7 @@ interface Connection {
 }
 
 export function createMemoryTracker(language: Language) {
-  const python = language === 'python';
+  const python = language !== 'c', words = containerWords(language);
   let serial = 0;
   let priorRows = new Map<string,MemoryRow>();
   let priorTitles = new Map<string,string>();
@@ -139,7 +141,7 @@ export function createMemoryTracker(language: Language) {
     if (python) {
       for (const b of heap) {
         const id = b.address;
-        const name = lists.has(id) ? '리스트 #' + lists.get(id) : dicts.has(id) ? '딕셔너리 #' + dicts.get(id) :
+        const name = lists.has(id) ? words.list + ' #' + lists.get(id) : dicts.has(id) ? words.dict + ' #' + dicts.get(id) :
           (priorRows.get(id)?.detail === b.label || priorTitles.get(id)?.startsWith((b.typeName ?? '객체') + ' #')
             ? priorTitles.get(id) : undefined) ?? (b.typeName ?? '객체') + ' #' + (++serial);
         titles.set(id,name);

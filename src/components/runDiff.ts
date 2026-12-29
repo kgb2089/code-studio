@@ -1,7 +1,7 @@
 import { firstDifference, type Difference } from '../grading/compare';
 import type { Language } from '../types/ide';
 import type { TraceResult, TraceStep, TraceValue, TraceVariable } from '../types/trace';
-import { watchDifference, watchTarget, watchText, type WatchChange } from './variableWatch';
+import { outerVariables, watchDifference, watchTarget, watchText, type WatchChange } from './variableWatch';
 
 export interface CodeLine { line: number; text: string }
 export interface CodeHunk { before: CodeLine[]; after: CodeLine[] }
@@ -118,7 +118,7 @@ function settle(value: TraceValue, language: Language): TraceValue {
 
 function variablesOf(step: TraceStep, language: Language): Map<string, TraceVariable> {
   const scope = scopeOf(step);
-  const found = new Map(step.globals.map(v => ['|' + v.name, v]));
+  const found = new Map(outerVariables(step).map(v => ['|' + v.name, v]));
   const shared = new Set(step.globals.map(v => v.name + ':' + v.value.address));
   if (scope) for (const v of step.frames[step.frames.length - 1]?.locals ?? []) {
     if (language !== 'c' || !shared.has(v.name + ':' + v.value.address)) found.set(scope + '|' + v.name, v);

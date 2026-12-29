@@ -1,4 +1,4 @@
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 
 // 각 언어의 예제가 입력의 사본 여섯 개를 독립적으로 정렬한다.
 export function sortCode(values:number[],lang:Language) {

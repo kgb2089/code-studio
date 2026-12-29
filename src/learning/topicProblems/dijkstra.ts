@@ -1,3 +1,4 @@
+import { heap, costs, shortest } from '../jsParts';
 import { raw, repeat, topicSet, type Head, type List } from './spec';
 import { chain, graphSpec, type GraphKind } from './graphInput';
 
@@ -139,6 +140,11 @@ for (int i = 1; i <= n; i++) {
     printf("%s%d", i > 1 ? " " : "", far[i] < INF ? far[i] : -1);
 }
 printf("\n");` },
+    js: { top: raw`${heap}
+
+${shortest}`, body: raw`${costs}
+const far = shortest(near, 1);
+console.log(far.slice(1).map(time => time < Infinity ? time : -1).join(' '));` },
   },
   {
     id: 'AL-1202', title: '가까운 곳부터 정해지는 순서', level: '입문', tags: ['확정 순서', '시간 고치기'],
@@ -190,6 +196,21 @@ for (int i = 0; i < n && far[order[i]] < INF; i++) {
     printf("%s%d", i ? " " : "", order[i]);
 }
 printf("\n");` },
+    js: { top: heap, body: raw`${costs}
+const order = [], done = Array(n + 1).fill(false);
+// 시간을 먼저, 같으면 번호를 비교한다
+const heap = new Heap((p, q) => p[0] < q[0] || (p[0] === q[0] && p[1] < q[1]));
+heap.push([0, 1]);
+while (heap.size > 0) {
+  const [time, port] = heap.pop();
+  if (done[port]) continue; // 더 짧은 시간으로 이미 적었다
+  done[port] = true;
+  order.push(port);
+  for (const [other, cost] of near[port]) {
+    if (!done[other]) heap.push([time + cost, other]);
+  }
+}
+console.log(order.join(' '));` },
   },
   {
     id: 'AL-1203', title: '다녀오는 데 걸리는 시간', level: '입문', tags: ['방향 그래프', '돌아오는 길'],
@@ -222,6 +243,12 @@ int total = far[x];
 shortest(n, x, far);
 total += far[1];
 printf("%d\n", total < INF ? total : -1);` },
+    js: { top: raw`${heap}
+
+${shortest}`, body: raw`const near = Array.from({ length: n + 1 }, () => []);
+for (const [u, v, cost] of edges) near[u].push([v, cost]); // 한쪽으로만 간다
+const total = shortest(near, 1)[x] + shortest(near, x)[1];
+console.log(total < Infinity ? total : -1);` },
   },
   {
     id: 'AL-1204', title: '가장 빠른 길 적어 오기', level: '기초', tags: ['경로 되살리기', '바로 앞 지점'],
@@ -274,6 +301,20 @@ while (length > 0) {
     printf("%d%s", path[length], length ? " " : "");
 }
 printf("\n");` },
+    js: { top: raw`${heap}
+
+${shortest}`, body: raw`${costs}
+const far = shortest(near, 1);
+const path = [n];
+while (far[n] < Infinity && path.at(-1) !== 1) {
+  const now = path.at(-1);
+  let before = Infinity; // 가장 빠른 길로 바로 앞에 올 수 있는 곳 가운데 가장 작은 번호
+  for (const [place, cost] of near[now]) {
+    if (far[place] + cost === far[now]) before = Math.min(before, place);
+  }
+  path.push(before);
+}
+console.log(far[n] < Infinity ? path.reverse().join(' ') : 0);` },
   },
   {
     id: 'AL-1205', title: '정류장마다 기다리는 시간', level: '기초', tags: ['정점의 비용', '비용 합치기'],
@@ -305,6 +346,16 @@ a[0] = 0;  // 떠나는 곳에서는 기다리지 않는다
 connect(n, m);
 shortest(n, 1, far);
 printf("%d\n", far[n] < INF ? far[n] : -1);` },
+    js: { top: raw`${heap}
+
+${shortest}`, body: raw`a[0] = 0; // 떠나는 곳에서는 기다리지 않는다
+const near = Array.from({ length: n + 1 }, () => []);
+for (const [u, v, cost] of edges) {
+  near[u].push([v, a[u - 1] + cost]); // 떠나기 전에 기다리는 시간을 길에 더한다
+  near[v].push([u, a[v - 1] + cost]);
+}
+const best = shortest(near, 1)[n];
+console.log(best < Infinity ? best : -1);` },
   },
   {
     id: 'AL-1206', title: '꽃집에 들렀다 가기', level: '기초', tags: ['거쳐 가기', '두 번 구하기'],
@@ -334,6 +385,12 @@ print(total if total < INF else -1)` },
 connect(n, m);
 shortest(n, x, far);
 printf("%d\n", far[1] + far[n] < INF ? far[1] + far[n] : -1);` },
+    js: { top: raw`${heap}
+
+${shortest}`, body: raw`${costs}
+const far = shortest(near, x); // 꽃집에서 양쪽까지 한 번에 구한다
+const total = far[1] + far[n];
+console.log(total < Infinity ? total : -1);` },
   },
   {
     id: 'AL-1207', title: '소방서에서 가장 먼 집', level: '기초', tags: ['여러 시작점', '가장 가까운 곳'],
@@ -400,6 +457,25 @@ for (int i = 1; i <= n; i++) {
     }
 }
 printf("%d\n", worst < INF ? worst : -1);` },
+    js: { top: heap, body: raw`${costs}
+const far = Array(n + 1).fill(Infinity);
+const heap = new Heap((p, q) => p[0] < q[0]);
+for (const station of a) { // 모든 소방서에서 함께 떠난다
+  far[station] = 0;
+  heap.push([0, station]);
+}
+while (heap.size > 0) {
+  const [time, place] = heap.pop();
+  if (time > far[place]) continue;
+  for (const [other, cost] of near[place]) {
+    if (time + cost < far[other]) {
+      far[other] = time + cost;
+      heap.push([far[other], other]);
+    }
+  }
+}
+const worst = far.slice(1).reduce((most, time) => Math.max(most, time));
+console.log(worst < Infinity ? worst : -1);` },
   },
   {
     id: 'AL-1208', title: '가장 덜 높이 오르는 고갯길', level: '중급', tags: ['최대의 최소', '합 대신 최댓값'],
@@ -428,6 +504,23 @@ print(best if best < INF else -1)` },
 connect(n, m);
 shortest(n, 1, far);
 printf("%d\n", far[n] < INF ? far[n] : -1);` },
+    js: { top: heap, body: raw`${costs}
+const far = Array(n + 1).fill(Infinity); // 곳마다 넘어야 하는 가장 높은 고개
+far[1] = 0;
+const heap = new Heap((p, q) => p[0] < q[0]);
+heap.push([0, 1]);
+while (heap.size > 0) {
+  const [height, place] = heap.pop();
+  if (height > far[place]) continue; // 더 낮은 길로 이미 다녀갔다
+  for (const [other, cost] of near[place]) {
+    const highest = Math.max(height, cost);
+    if (highest < far[other]) {
+      far[other] = highest;
+      heap.push([highest, other]);
+    }
+  }
+}
+console.log(far[n] < Infinity ? far[n] : -1);` },
   },
   {
     id: 'AL-1209', title: '순간 이동권 한 장', level: '중급', tags: ['상태 늘리기', '두 겹 그래프'],
@@ -495,5 +588,27 @@ while (size > 0) {
 }
 int best = far[n] < far[2 * n] ? far[n] : far[2 * n];
 printf("%d\n", best < INF ? best : -1);` },
+    js: { top: heap, body: raw`${costs}
+const far = Array.from({ length: n + 1 }, () => [Infinity, Infinity]); // 이동권을 쓰기 전, 쓴 뒤
+far[1][0] = 0;
+const heap = new Heap((p, q) => p[0] < q[0]);
+heap.push([0, 1, 0]);
+
+function reach(time, city, used) { // 더 빠르면 기록하고 후보에 넣는다
+  if (time >= far[city][used]) return;
+  far[city][used] = time;
+  heap.push([time, city, used]);
+}
+
+while (heap.size > 0) {
+  const [time, city, used] = heap.pop();
+  if (time > far[city][used]) continue;
+  for (const [other, cost] of near[city]) {
+    reach(time + cost, other, used);
+    if (used === 0) reach(time, other, 1);
+  }
+}
+const best = Math.min(...far[n]);
+console.log(best < Infinity ? best : -1);` },
   },
 ]);

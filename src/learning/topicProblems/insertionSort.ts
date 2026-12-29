@@ -1,3 +1,4 @@
+import { lower } from '../jsParts';
 import { raw, repeat, topicSet, type Head, type InputSpec } from './spec';
 
 const cards = (max = 1000, more: readonly Head[] = [], small: readonly [number, number] = [1, 9]): InputSpec =>
@@ -36,6 +37,9 @@ while (place > 0 && a[place - 1] > x) {
     place--;
 }
 printf("%d %d\n", place + 1, n - place);`,
+    js: raw`let place = n + 1;
+while (place > 1 && a[place - 2] > x) place--;
+console.log(place, n + 1 - place);`,
   },
   {
     id: 'AL-0502', title: 'K장까지 정리한 모습', level: '입문', tags: ['정렬된 앞부분', '중간 과정'],
@@ -77,6 +81,16 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", a[i]);
 }
 printf("\n");`,
+    js: raw`for (let i = 1; i < k; i++) {
+  const card = a[i];
+  let at = i;
+  while (at > 0 && a[at - 1] > card) {
+    a[at] = a[at - 1];
+    at--;
+  }
+  a[at] = card;
+}
+console.log(a.join(' '));`,
   },
   {
     id: 'AL-0503', title: '카드를 모두 몇 번 견줄까', level: '기초', tags: ['비교 횟수', '멈추는 때'],
@@ -124,6 +138,19 @@ for (int i = 1; i < n; i++) {
     a[at] = card;
 }
 printf("%d\n", count);`,
+    js: raw`let count = 0;
+for (let i = 1; i < n; i++) {
+  const card = a[i];
+  let at = i;
+  while (at > 0) {
+    count++;
+    if (a[at - 1] <= card) break;
+    a[at] = a[at - 1];
+    at--;
+  }
+  a[at] = card;
+}
+console.log(count);`,
   },
   {
     id: 'AL-0504', title: '들어온 순간의 등수', level: '기초', tags: ['정렬 유지', '동점'],
@@ -163,6 +190,13 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", at + 1);
 }
 printf("\n");`,
+    js: { top: lower, body: raw`const line = [], ranks = [];
+for (const record of a) {
+  const at = lowerBound(line, record); // 같은 기록의 맨 앞자리
+  ranks.push(at + 1);
+  line.splice(at, 0, record);
+}
+console.log(ranks.join(' '));` },
   },
   {
     id: 'AL-0505', title: '띄엄띄엄 끼우기', level: '기초', tags: ['셸 정렬', '간격'],
@@ -204,6 +238,16 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", a[i]);
 }
 printf("\n");`,
+    js: raw`for (let i = k; i < n; i++) {
+  const card = a[i];
+  let at = i;
+  while (at >= k && a[at - k] > card) {
+    a[at] = a[at - k];
+    at -= k;
+  }
+  a[at] = card;
+}
+console.log(a.join(' '));`,
   },
   {
     id: 'AL-0506', title: '연습실 예약 받기', level: '기초', tags: ['정렬 유지', '앞뒤 확인'],
@@ -257,6 +301,17 @@ for (int i = 0; i < n; i++) {
     total += end - start;
 }
 printf("%d %d\n", count, total);`,
+    js: raw`const taken = []; // 시작하는 순서로 늘어놓은 예약
+let hours = 0;
+for (const [start, end] of asks) {
+  let at = taken.length;
+  while (at > 0 && taken[at - 1][0] > start) at--;
+  if (at > 0 && taken[at - 1][1] > start) continue;
+  if (at < taken.length && taken[at][0] < end) continue;
+  taken.splice(at, 0, [start, end]);
+  hours += end - start;
+}
+console.log(taken.length, hours);`,
   },
   {
     id: 'AL-0507', title: '가장 적게 뽑아 다시 끼우기', level: '중급', tags: ['남길 카드', '이진 탐색'],
@@ -305,6 +360,9 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d\n", n - length);`,
+    js: { top: lower, body: raw`const ends = []; // 길이마다 가장 작은 마지막 번호
+for (const card of a) ends[lowerBound(ends, card)] = card;
+console.log(n - ends.length);` },
   },
   {
     id: 'AL-0508', title: '밀린 횟수로 되살린 순서', level: '중급', tags: ['거꾸로 풀기', '남은 번호'],
@@ -348,6 +406,12 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", line[i]);
 }
 printf("\n");`,
+    js: raw`const left = Array.from({ length: n }, (_, i) => i + 1);
+const line = Array(n).fill(0);
+for (let i = n - 1; i >= 0; i--) {
+  [line[i]] = left.splice(left.length - 1 - a[i], 1);
+}
+console.log(line.join(' '));`,
   },
   {
     id: 'AL-0509', title: '맨 앞으로만 옮기는 정리', level: '중급', tags: ['거꾸로 보기', '탐욕'],
@@ -382,5 +446,10 @@ for (int i = n - 1; i >= 0; i--) {
     }
 }
 printf("%d\n", want);`,
+    js: raw`let want = n;
+for (let i = n - 1; i >= 0; i--) {
+  if (a[i] === want) want--; // 이 책은 그대로 둔다
+}
+console.log(want);`,
   },
 ]);

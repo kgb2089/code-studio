@@ -1,14 +1,14 @@
 # Code Studio 인수인계
 
-2026-12-27 한국 시간 기준 · 소스 v1.0.0 · 5차 개발 91단계 완료 · 89단계까지 배포 완료 · 90~91단계는 배포 전
+2026-12-29 한국 시간 기준 · 소스 v1.0.0 · 5차 개발 99단계 완료 · 91단계까지 배포 완료 · 92~99단계는 배포 전
 
-> **이 ZIP이 91단계 기준본이다.** 직전 전달본 CodeStudio-Stage90.zip을 기준으로 작업했다. 공개 main은 89단계 커밋 [a80cf72](https://github.com/kgb2089/code-studio/commit/a80cf721ec0044522a01d722cb6181bf0a860aaa)이다. 90~91단계 변경은 공개 저장소에 없으므로 GitHub의 파일로 덮어쓰지 않는다. 실제 iPad 검증은 보류 중이다.
+> **이 ZIP이 99단계 기준본이다.** 직전 전달본 CodeStudio-Stage98.zip을 기준으로 작업했다. 공개 main은 91단계 커밋 [6836b9f](https://github.com/kgb2089/code-studio/commit/6836b9f380bbbffa07511ed387f3ee5819dcf12a)이다. 92~99단계 변경은 공개 저장소에 없으므로 GitHub의 파일로 덮어쓰지 않는다. 실제 iPad 검증은 보류 중이다.
 
 [전체 문서 25개](../README.md) · [공통 작업 지침](../AGENTS.md) · [Claude Code 지침](../CLAUDE.md) · [할 일](../TODO.md) · [검증 기록](developer/TESTING.md)
 
 ## 1. 새 대화에서 바로 사용할 요청문
 
-> Code Studio 1차 개발 1~37단계와 2차 개발 38~58단계, 3차 개발 59~79단계, 4차 개발 80~88단계, 5차 개발 89~91단계를 완료했어. 89단계까지 커밋 a80cf72로 GitHub 반영과 배포를 마쳤고 90~91단계는 배포 전이야. CodeStudio-Stage91.zip을 최신 개발본으로 사용하고 README.md, AGENTS.md, CLAUDE.md, docs/HANDOFF.md, docs/DEVELOPMENT_LOG.md, TODO.md, ROADMAP.md를 먼저 읽어 줘. 3차 개발은 79단계까지, 4차 개발은 80~88단계 계획이야. iPad 확인 결과와 써 본 의견을 먼저 물어보고, 로드맵의 후보 가운데 다음에 만들 것을 정해 줘. 편집 중인 파일과 풀이 파일, 표준 입력과 내 테스트 케이스, 학습 데이터, 진도, 대시보드, 오답 노트, 복습 추천, 목표와 일별 기록, 문제은행 24문제와 숨겨진 테스트, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 심화 실습, 실행 중 입력, 문법 학습 기록, 백업 v1·v2 호환성을 유지해 줘. 기존 130개 파일 5,567건을 유지하고 새 테스트를 추가해 전체 자동 테스트와 빌드를 검증해 줘. 개발 기록과 인수인계, 로드맵을 갱신하고 전체 소스 ZIP을 제공해 줘. GitHub 추가 배포는 별도로 요청할 때 진행해 줘.
+> Code Studio 1차 개발 1~37단계와 2차 개발 38~58단계, 3차 개발 59~79단계, 4차 개발 80~88단계, 5차 개발 89~99단계를 완료했어. 91단계까지 커밋 6836b9f로 GitHub 반영과 배포를 마쳤고 92~99단계는 배포 전이야. CodeStudio-Stage99.zip을 최신 개발본으로 사용하고 README.md, AGENTS.md, CLAUDE.md, docs/HANDOFF.md, docs/DEVELOPMENT_LOG.md, TODO.md, ROADMAP.md를 먼저 읽어 줘. 3차 개발은 79단계까지, 4차 개발은 80~88단계 계획이야. iPad 확인 결과와 써 본 의견을 먼저 물어보고, 로드맵의 후보 가운데 다음에 만들 것을 정해 줘. 편집 중인 파일과 풀이 파일, 표준 입력과 내 테스트 케이스, 학습 데이터, 진도, 대시보드, 오답 노트, 복습 추천, 목표와 일별 기록, 문제은행 24문제와 숨겨진 테스트, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 심화 실습, 실행 중 입력, 문법 학습 기록, 백업 v1·v2 호환성을 유지해 줘. 기존 148개 파일 5,845건을 유지하고 새 테스트를 추가해 전체 자동 테스트와 빌드를 검증해 줘. 개발 기록과 인수인계, 로드맵을 갱신하고 전체 소스 ZIP을 제공해 줘. GitHub 추가 배포는 별도로 요청할 때 진행해 줘.
 
 새 대화에는 이 문서와 최신 소스 ZIP을 함께 첨부한다. 아래 공개 저장소에는 미배포 변경이 없을 수 있다. ZIP의 경우 압축을 풀어 package.json이 있는 폴더에서 작업한다. GitHub 다운로드 ZIP에는 보통 Git 이력이 없으므로 변경 이력이 필요하면 저장소를 복제한다.
 
@@ -58,7 +58,7 @@
 
 ## 4. 검증 기준과 한계
 
-91단계 검증 환경은 Linux, Node.js 22.24.0, npm 10.9.9다. 배포 환경도 Node.js 22다. 새 환경에서는 잠금 파일을 유지하고 다음 순서로 재검증한다.
+99단계 검증 환경은 Linux, Node.js 22.24.0, npm 10.9.9다. 배포 환경도 Node.js 22다. 새 환경에서는 잠금 파일을 유지하고 다음 순서로 재검증한다.
 
 ```sh
 npm ci
@@ -70,14 +70,14 @@ npm run preview
 
 Node.js 24와 26에서는 내장 저장소와 jsdom 충돌을 피하기 위해 테스트 명령 앞에 `NODE_OPTIONS=--no-experimental-webstorage`를 붙인다. 빌드가 엔진 복사와 오프라인 목록 생성을 포함한다. `npm run preview`는 브라우저 확인용이다. [자동 테스트와 재현 절차](developer/TESTING.md)에서 각 단계의 기록을 확인할 수 있다.
 
-| 구분 | 91단계 완료 시점의 근거와 남은 범위 |
+| 구분 | 99단계 완료 시점의 근거와 남은 범위 |
 |---|---|
-| 자동 검증 | 130개 파일 5,567건 통과. TypeScript와 Vite 빌드, 모의 오프라인 응답 31개와 두 언어의 실행·추적 확인 |
+| 자동 검증 | 148개 파일 5,845건 통과. TypeScript와 Vite 빌드, 모의 오프라인 응답 31개와 두 언어의 실행·추적 확인 |
 | 사용한 환경 | Linux 개발 환경, jsdom과 모의 IndexedDB, CodeMirror와 실제 Pyodide·Clang/WASM. 워커 메시지와 다운로드를 모의함 |
 | 미해결·한계 | 다중 창의 같은 파일 편집, 복잡한 C 구문 추적, 기기별 경로·저장 용량 한계. [알려진 문제](developer/KNOWN_ISSUES.md) 참고 |
 | 추가 검증 | 로컬 Chromium의 1024px, 390px, 320px 창에서 풀이 시작, 예시와 숨겨진 테스트 채점, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 43단계 빌드에서 업데이트한 뒤 데이터 유지와 오프라인 채점 확인. 확대, 실기기 입력과 실제 ZIP 다운로드는 추가 확인 필요 |
-| 보류 | iPad Safari·홈 화면 앱의 장시간 사용, 비행기 모드, 업데이트와 저장 유지 검증. 90단계 이후의 GitHub 반영과 배포는 별도 요청 시 진행 |
-| 다음 개발 | 정해진 다음 단계는 없다. 설명을 써 본 의견과 실제 iPad 확인 결과를 먼저 반영하고, 로드맵의 후보 가운데 다음에 만들 것을 고른다. |
+| 보류 | iPad Safari·홈 화면 앱의 장시간 사용, 비행기 모드, 업데이트와 저장 유지 검증. 92단계 이후의 GitHub 반영과 배포는 별도 요청 시 진행 |
+| 다음 개발 | 정해진 다음 단계는 없다. 5차 개발을 써 본 의견과 실제 iPad 확인 결과를 먼저 반영하고, 로드맵의 후보 가운데 다음에 만들 것을 고른다. |
 
 ## 5. 3단계 완료 · S1과 S2
 
@@ -107,7 +107,7 @@ Node.js 24와 26에서는 내장 저장소와 jsdom 충돌을 피하기 위해 �
 - 엔진 준비와 실행 제한을 나눴다. 선택한 언어의 캐시가 준비됐으면 한 개만 미리 초기화한다. 전체 전송량이나 기기별 초기화 속도가 개선됐다고 단정하지 않는다.
 - [오프라인 설계](developer/PWA.md)에 따라 이전 엔진을 검증해 옮기고 앱 필수 파일을 함께 설치한다. 실기기 검사는 보류했다.
 
-## 6. 6~91단계 완료와 다음 후보
+## 6. 6~99단계 완료와 다음 후보
 
 | 항목 | 변경 전 | 현재 확인 기준 |
 |---|---|---|
@@ -641,6 +641,73 @@ Python에서 `print([7][1])`, C17에서 `int main(void){ return missing; }`을 �
 - 한 창의 여러 화면은 한 목록에 적고, 화면에 있는 것만 번호를 매긴다. 문제 설명과 풀이 시작은 문제은행, 모의시험과 내 문제가 같은 글을 쓴다.
 - 창에서는 같은 단추가 카드마다 되풀이되므로 처음 보이는 하나만 가리킨다. 본 화면에서는 `first`를 단 항목만 그렇게 한다.
 - 설명은 창 밖(body)에 그린다. 창의 단추 모양을 물려받지 않고, 누른 것과 Escape가 창으로 올라가지 않는다.
+
+### 92단계 · E230~E235 · 오늘의 복습
+
+- 규칙은 [today.ts](../src/learning/today.ts)에 순수 함수로 있다. 문법, SQL, 오답 노트와 시험의 기록에서 틀린 문제를 찾고, 이 기능의 기록에는 다시 낼 날만 적는다. 원래 기록의 형식은 바꾸지 않았다.
+- 답한 화면은 [useToday](../src/components/useToday.ts)의 `AnsweredContext`로 결과만 알린다. 새 문제 화면을 만들면 `useAnswered()`를 한 번 부른다. 번호는 `grammar:PY-0101`, `sql:SQL-0101`, `note:…`, `bank:CS-101` 모양이다.
+- 오늘 몫은 처음 답할 때 저장하고 하루 동안 바꾸지 않는다. 그 전에는 볼 때마다 다시 계산한다.
+- 카드보다 나중에 틀린 기록이 있으면 그것부터 다시 센다. 그래서 이전 버전에서 쓴 기록이나 합친 기록도 따로 옮기지 않는다.
+- 복습용 풀이 파일은 [todayFiles](../src/learning/todayFiles.ts)의 이름을 쓴다. 이 이름의 파일을 열면 위쪽에 돌아가는 줄이 나온다.
+- 창이 하나 늘어 [help-windows](../tests/help-windows.test.ts)의 창 목록에 한 줄을 더했다. 다른 기존 테스트 파일은 수정하지 않았다.
+
+### 93단계 · E236~E240 · 코드 읽기 시험
+
+- 기록과 규칙은 [records](../src/learning/reading/records.ts), 문제 고르기와 채점은 [draw](../src/learning/reading/draw.ts)에 순수 함수로 있다. 세션에 `readings`를 더했고 코드 쓰기 시험의 `exams`는 그대로다.
+- 문제 화면은 문법의 `GrammarQuestion`에 `mode`를 주어 쓴다. `paper`는 답만 받고 `review`는 해설을 보여 준다. 시험지에서는 출력의 줄 수를 짐작하지 못하게 답 칸의 높이를 고정한다.
+- 앱과 잇는 부분은 [useReading](../src/components/useReading.ts)이다. 바로 채점할 수 있는 문제를 먼저 적고, 실행이 필요한 빈칸은 뒤에 한다. 실행하지 못하면 답을 둔 채 이어서 채점하기를 보여 준다.
+- 치르는 중인 시험의 문제는 `testLocked`로 문법 화면과 오늘의 복습에서 가린다.
+- 시계는 [exam/records](../src/learning/exam/records.ts)의 `remaining`과 `isPaused`를 함께 쓴다.
+- 창이 하나 늘어 [help-windows](../tests/help-windows.test.ts)의 창 목록에 한 줄을 더했다. 다른 기존 테스트 파일은 수정하지 않았다.
+
+### 94단계 · E241~E245 · 내 문제로 모의시험
+
+- 시험 결과의 문제 기록 `ExamItem`에 `own`을 더했다. 문제의 제목, 만든 시각과 관련 주제가 들어 있다. 번호가 같아도 만든 시각이 다르면 다른 문제다. [records](../src/learning/exam/records.ts)의 `isSameProblem`이 판단한다.
+- `examProblems`는 없어진 내 문제 자리에 `gone` 표시가 있는 문제를 채운다. 시험을 치르는 사이에 문제가 없어져도 남은 문제를 풀고 채점할 수 있다. `gone`인 문제의 시작 코드나 숨겨진 테스트를 읽지 않는다.
+- 내 문제만 낼 때는 [ExamDialog](../src/components/ExamDialog.tsx)가 고른 문제를 바로 시험으로 만들고 `drawProblems`를 쓰지 않는다. 섞어 낼 때만 뽑는다.
+- [merge/plan](../src/storage/merge/plan.ts)에서 번호가 바뀐 내 문제를 시험 결과와 오늘의 복습에도 옮겨 적는다. 92단계의 복습 기록에 빠져 있던 처리다.
+- 기존 테스트 파일은 수정하지 않았다.
+
+### 95단계 · E246~E250 · 사용법 찾아보기
+
+- 찾을 내용은 [find](../src/help/find.ts)에 모았다. 설명 글은 90~91단계의 topics와 windows를 그대로 쓰고, 여기에는 위치(`place`), 여는 방법(`at`)과 늘 보이지 않는 단추가 나오는 때(`mainNeeds`, `windowNeeds`)만 적는다.
+- 새 단추에 설명을 더할 때 그 단추가 늘 보이지 않으면 나오는 때도 적는다. 적지 않으면 화면이 넓거나 내용이 있을 때 나온다는 말이 대신 나온다.
+- App의 `goToHelp`가 화면을 연다. 본 화면은 `HelpGuide`의 `start`로, 창은 `WindowLanding`으로 가리킨다. 창이 열린 뒤에 띄워야 설명이 창보다 위에 놓인다.
+- 백업 미리보기와 합치기는 파일을 고르기 전에 열 수 없다. 설정의 백업 불러오기를 대신 가리킨다. 시험을 치르는 중이면 시험 화면을 연다.
+- 문제은행, 대시보드와 오답 노트는 학습 패널 안에 있어 `LearningPanel`의 `enter`로 연다.
+
+### 96단계 · E251~E255 · 따라 하기 안내
+
+- 순서와 판단은 [tours](../src/help/tours.ts)에 순수한 값과 함수로 있다. 각 단계의 `at`은 90단계의 `data-help`이고, `done`은 단계를 시작할 때의 모습과 지금을 견준다.
+- 화면은 [TourGuide](../src/components/TourGuide.tsx)가 그린다. 대화상자가 아니며 테두리는 누르는 것을 막지 않는다. 앱의 상태는 App이 `state`로 넘긴다.
+- 연습 프로젝트는 `useWorkspace`의 `beginPractice`와 `endPractice`가 맡는다. 열린 탭, 최근 파일과 언어를 기억했다가 되돌린다. 자기가 만든 프로젝트만 지운다.
+- 어디까지 했는지는 저장하지 않는다. 새 저장 항목이 없다.
+- 단추의 자리나 이름을 바꾸면 tours의 설명도 함께 고친다. [tour](../tests/tour.test.ts)가 가리키는 단추가 있는지 검사한다.
+
+### 97단계 · E256~E260 · JavaScript 실행
+
+- `Language`에 `javascript`를 더했다. 설명과 문제는 `StudyLanguage`(두 언어)를 쓴다. 확장자, 이름과 파일로 언어 찾기는 [languages](../src/engines/languages.ts)만 쓴다. `python이 아니면 C`라고 가르는 코드를 새로 쓰지 않는다.
+- 실행기는 [runner](../src/engines/js/runner.ts)다. 타이머, `setImmediate`, `nextTick`과 입력을 직접 차례로 돌린다. Node.js에서도 돌므로 테스트가 실제 `node`와 출력을 견준다.
+- [inspect](../src/engines/js/inspect.ts)는 Node.js의 `util.inspect`를 옮긴 것이다. 고치면 `js-inspect` 테스트가 실제 결과와 3,000개를 견준다.
+- 워커는 실행 한 번마다 버린다. 배포한 앱에서는 모듈이 아닌 워커이고 `importScripts`로 사용자 코드를 불러온다. WebKit이 `eval` 코드의 오류 줄을 알려 주지 않기 때문이다. [vite 설정](../vite.config.ts)이 이 워커를 함수로 감싼다.
+- `react-dom/client`를 vendor 묶음으로 옮겨 앱의 첫 파일이 490 kB에서 278 kB로 줄었다.
+- `acorn`과 `@codemirror/lang-javascript`를 의존성에 더했다. 앞의 것은 워커에, 뒤의 것은 JavaScript 파일을 처음 열 때만 불러온다.
+
+### 98단계 · E261~E265 · JavaScript 실행 추적
+
+- [instrument](../src/engines/js/instrument.ts)가 끼워 넣을 글의 자리를 정하고 [tracer](../src/engines/js/tracer.ts)가 단계를 남긴다. 끼워 넣는 이름은 모두 `__cs_`로 시작한다. 사용자의 이름과 겹치지 않게 **짧은 이름을 새로 쓰지 않는다.** 처음에 `n`을 썼다가 사용자의 `n`을 가렸다.
+- 단계의 모양과 뜻은 Python과 같다. 줄을 실행하기 직전의 값이고, 파일 맨 바깥은 `<전역>`이다. 화면은 `language === 'c'`인지로만 가른다. Python인지로 가르면 JavaScript가 C17처럼 보인다.
+- [values](../src/engines/js/values.ts)는 접근자와 사용자의 함수를 부르지 않는다. 값을 적는 동안에는 `busy`로 추적을 멈춘다.
+- 조건은 두 곳에서 계산한다. 실행 중에는 진짜 값을, 기록을 찾을 때는 [jsRecord](../src/components/jsRecord.ts)로 적어 둔 값을 읽고, 계산은 [condition](../src/engines/js/condition.ts) 하나가 한다.
+- 오류의 열은 [columnFinder](../src/engines/js/modules.ts)가 원래 코드의 자리로 되돌린다.
+- 파일을 확장자로 가르는 코드가 App에 남아 있어 중단점이 켜지지 않던 것을 Chrome에서 찾았다. `runnableLanguage`만 쓴다.
+
+### 99단계 · E266~E270 · JavaScript로 문제 풀기
+
+- 문제, 시험, 내 문제와 복습의 언어는 `Language`(셋)다. `StudyLanguage`(둘)는 문법, 코드 읽기, 예측 실습과 알고리즘 설명에만 쓴다. 언어 목록은 [languages](../src/engines/languages.ts)의 `allLanguages`를 돈다.
+- 시작 코드는 [problemSolve](../src/learning/problemSolve.ts)가 입력 모양에서 만든다. 변수 이름은 세 언어가 같다. 새 문제를 더하면 `js` 풀이도 적어야 타입 검사가 통과한다.
+- 예시 풀이가 함께 쓰는 `Heap`, `Node`, `find` 등은 [jsParts](../src/learning/jsParts.ts)에 있다. 고치면 그 조각을 쓰는 풀이가 모두 바뀐다.
+- 주의할 점은 풀이에 쓴 것을 보고 [modelAnswers](../src/learning/modelAnswers.ts)의 `cautions`에서 두 개까지 고른다. 문제마다 따로 적지 않았다.
 - [다음 작업](../TODO.md)은 iPad 확인 결과 반영과 다음 후보 고르기다.
 
 ## 7. 기존 앱을 유지하면서 업데이트하는 법
@@ -659,4 +726,4 @@ Python에서 `print([7][1])`, C17에서 `int main(void){ return missing; }`을 �
 - 실기기에서 확인한 범위와 남은 위험
 - 커밋·배포 여부와 다음 작업 한 가지
 
-**현재 기록** — 91단계 전체 소스 ZIP이며 앱 버전은 v1.0.0이다. 공개 앱은 89단계이며 배포 커밋은 [a80cf72](https://github.com/kgb2089/code-studio/commit/a80cf721ec0044522a01d722cb6181bf0a860aaa)이다. 90~91단계는 배포하지 않았다. 다음 작업은 iPad 확인 결과 반영과 다음 후보 고르기다.
+**현재 기록** — 99단계 전체 소스 ZIP이며 앱 버전은 v1.0.0이다. 공개 앱은 91단계이며 배포 커밋은 [6836b9f](https://github.com/kgb2089/code-studio/commit/6836b9f380bbbffa07511ed387f3ee5819dcf12a)이다. 92~99단계는 배포하지 않았다. 다음 작업은 iPad 확인 결과 반영과 다음 후보 고르기다.

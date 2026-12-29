@@ -1,3 +1,4 @@
+import { heap, sift } from '../jsParts';
 import { raw, repeat, topicSet, type Head, type InputSpec, type Values } from './spec';
 
 const plain = (max: number, more: readonly Head[] = [], small: readonly [number, number] = [1, 9]): InputSpec =>
@@ -87,6 +88,7 @@ while (n > 0) {
     floors++;
 }
 printf("%d %d\n", last, floors);`,
+    js: raw`console.log(Math.floor(n / 2), n.toString(2).length); // 이진수의 자릿수가 층수와 같다`,
   },
   {
     id: 'AL-0802', title: '맨 위 한 칸만 정리하기', level: '입문', tags: ['내려 보내기', '큰 자식'],
@@ -113,6 +115,9 @@ printf("%d %d\n", last, floors);`,
 print(*heap[1:])`,
     c: { top: cDown(10000), body: cLoad + raw`sift(1, n);
 ` + cPrint },
+    js: { top: sift, body: raw`const heap = [0, ...a]; // 0번 칸은 비워 둔다
+sift(heap, 1, n);
+console.log(heap.slice(1).join(' '));` },
   },
   {
     id: 'AL-0803', title: '가장 큰 값을 맨 뒤로', level: '입문', tags: ['맨 위 꺼내기', '줄어드는 힙'],
@@ -141,6 +146,10 @@ print(*heap[1:])`,
     c: { top: cDown(10000), body: cLoad + raw`swap(1, n);
 sift(1, n - 1);  // 마지막 칸은 빼 놓는다
 ` + cPrint },
+    js: { top: sift, body: raw`const heap = [0, ...a]; // 0번 칸은 비워 둔다
+[heap[1], heap[n]] = [heap[n], heap[1]];
+sift(heap, 1, n - 1); // 마지막 칸은 빼 놓는다
+console.log(heap.slice(1).join(' '));` },
   },
   {
     id: 'AL-0804', title: '아래에서부터 힙으로 만들기', level: '기초', tags: ['힙 만들기', '거꾸로 올라가기'],
@@ -170,6 +179,9 @@ print(*heap[1:])`,
     sift(at, n);
 }
 ` + cPrint },
+    js: { top: sift, body: raw`const heap = [0, ...a]; // 0번 칸은 비워 둔다
+for (let at = Math.floor(n / 2); at > 0; at--) sift(heap, at, n);
+console.log(heap.slice(1).join(' '));` },
   },
   {
     id: 'AL-0805', title: 'K개를 뒤로 보낸 배열', level: '기초', tags: ['중간 과정', '힙 정렬'],
@@ -206,6 +218,13 @@ for (int size = n; size > n - k; size--) {
     sift(1, size - 1);
 }
 ` + cPrint },
+    js: { top: sift, body: raw`const heap = [0, ...a]; // 0번 칸은 비워 둔다
+for (let at = Math.floor(n / 2); at > 0; at--) sift(heap, at, n);
+for (let size = n; size > n - k; size--) {
+  [heap[1], heap[size]] = [heap[size], heap[1]];
+  sift(heap, 1, size - 1);
+}
+console.log(heap.slice(1).join(' '));` },
   },
   {
     id: 'AL-0806', title: '힙 정렬이 바꾼 횟수', level: '기초', tags: ['교환 횟수', '두 단계'],
@@ -258,6 +277,14 @@ for (int size = n; size > 1; size--) {
     sift(1, size - 1);
 }
 printf("%d\n", count);` },
+    js: { top: sift, body: raw`const heap = [0, ...a]; // 0번 칸은 비워 둔다
+let total = 0;
+for (let at = Math.floor(n / 2); at > 0; at--) total += sift(heap, at, n);
+for (let size = n; size > 1; size--) {
+  [heap[1], heap[size]] = [heap[size], heap[1]];
+  total += 1 + sift(heap, 1, size - 1);
+}
+console.log(total);` },
   },
   {
     id: 'AL-0807', title: '힙을 지나온 번호표', level: '기초', tags: ['안정 정렬', '함께 옮기기'],
@@ -311,6 +338,23 @@ for (int size = n; size > 1; size--) {
     sift(1, size - 1);
 }
 ` + cPrint },
+    js: { top: raw`// 점수만 견주고 묶음째 바꾼다
+function sift(heap, start, size) {
+  let at = start;
+  while (at * 2 <= size) {
+    let child = at * 2;
+    if (child < size && heap[child + 1].score > heap[child].score) child++;
+    if (heap[child].score <= heap[at].score) break;
+    [heap[at], heap[child]] = [heap[child], heap[at]];
+    at = child;
+  }
+}`, body: raw`const heap = [null, ...a.map((score, i) => ({ score, card: i + 1 }))]; // 0번 칸은 비워 둔다
+for (let at = Math.floor(n / 2); at > 0; at--) sift(heap, at, n);
+for (let size = n; size > 1; size--) {
+  [heap[1], heap[size]] = [heap[size], heap[1]];
+  sift(heap, 1, size - 1);
+}
+console.log(heap.slice(1).map(entry => entry.card).join(' '));` },
   },
   {
     id: 'AL-0808', title: '깜빡이는 등대들', level: '중급', tags: ['여러 줄 합치기', '우선순위 큐'],
@@ -367,6 +411,13 @@ for (int i = 1; i < k; i++) {
     sift(0, n);
 }
 printf("%d\n", lights[0][0]);` },
+    js: { top: heap, body: raw`const heap = new Heap((p, q) => p[0] < q[0]);
+for (const light of lights) heap.push(light);
+for (let i = 0; i < k - 1; i++) {
+  const [time, gap] = heap.pop();
+  heap.push([time + gap, gap]);
+}
+console.log(heap.top[0]);` },
   },
   {
     id: 'AL-0809', title: '두 줄에서 고른 작은 합', level: '중급', tags: ['후보 넓히기', '작은 합 K개'],
@@ -430,6 +481,15 @@ for (int i = 0; i < k; i++) {
     sift(1);
 }
 printf("\n");` },
+    js: { top: heap, body: raw`const heap = new Heap((p, q) => p.total < q.total);
+for (let i = 0; i < Math.min(n, k); i++) heap.push({ total: a[i] + b[0], i, j: 0 });
+const answer = [];
+while (answer.length < k) {
+  const { total, i, j } = heap.pop();
+  answer.push(total);
+  if (j + 1 < m) heap.push({ total: a[i] + b[j + 1], i, j: j + 1 });
+}
+console.log(answer.join(' '));` },
   },
   {
     id: 'AL-0810', title: '만들 수 있는 힙의 수', level: '중급', tags: ['왼쪽 크기', '경우의 수'],
@@ -479,6 +539,19 @@ for (int size = 2; size <= n; size++) {
     ways[size] = choose[size - 1][left] * ways[left] % MOD * ways[size - 1 - left] % MOD;
 }
 printf("%lld\n", ways[n]);` },
+    js: raw`const MOD = 1000000007;
+const ways = [1, 1];
+let choose = [1, 1]; // choose[r]는 size - 1개에서 r개를 고르는 방법
+for (let size = 2; size <= n; size++) {
+  if (size > 2) choose = [1, ...choose.slice(1).map((value, r) => (choose[r] + value) % MOD), 1];
+  const full = 2 ** Math.floor(Math.log2(size)); // 마지막 층의 첫 번호
+  const last = size - full + 1; // 마지막 층에 놓인 수
+  const left = full / 2 - 1 + Math.min(last, full / 2);
+  // 곱이 안전한 정수를 넘으므로 BigInt로 곱한다
+  const product = BigInt(choose[left]) * BigInt(ways[left]) % BigInt(MOD) * BigInt(ways[size - 1 - left]);
+  ways.push(Number(product % BigInt(MOD)));
+}
+console.log(ways[n]);`,
   },
 ]);
 

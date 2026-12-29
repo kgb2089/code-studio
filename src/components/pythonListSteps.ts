@@ -1,5 +1,6 @@
 import { createReferenceTracker } from './pythonReferences';
 import { diffList, type ListDiff } from '../engines/pythonLists';
+import type { Language } from '../types/ide';
 import type { TraceStep, TraceValue, TraceVariable } from '../types/trace';
 
 export function is2DArray(items: TraceValue[]): boolean {
@@ -17,8 +18,8 @@ export interface ListStep {
   cells: Map<string, Map<string, string>>;
 }
 
-export function createListTracker() {
-  const track = createReferenceTracker('list');
+export function createListTracker(language: Language = 'python') {
+  const track = createReferenceTracker('list', language);
   return (step: TraceStep, visible: TraceVariable[], managed?: Set<string>): ListStep => {
     const { numbers, notes, groups } = track(step, visible);
     const diffs = new Map<string, ListDiff>();

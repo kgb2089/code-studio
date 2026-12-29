@@ -1,8 +1,9 @@
+import { allLanguages, extensionOf, languageName, languageOf } from '../engines/languages';
 import type { FileNode, Language, TestCase } from '../types/ide';
 import { loadedProblems } from './topicProblems';
 import { problemBank, type CodingProblem } from './problemBank';
 
-// 입력 모양만 기록한다. 시작 코드와 읽기 규칙은 여기서 두 언어로 만든다.
+// 입력 모양만 기록한다. 시작 코드와 읽기 규칙은 여기서 언어마다 만든다.
 interface Part {
   name: string;
   /** 한 줄에 놓인 값의 개수 또는 줄 수를 담은 변수 */
@@ -60,14 +61,16 @@ const shapes: Record<string, Shape> = {
   'CS-308': { head: ['r', 'c'], parts: [{ name: 'grid', count: 'r', max: 100, cols: 'c', maxCols: 100 }], output: 'one' },
 };
 
-export const languageLabel = (lang: Language) => lang === 'python' ? 'Python' : 'C17';
-export const otherLanguage = (lang: Language): Language => lang === 'python' ? 'c' : 'python';
+export const languageLabel = languageName;
+export const otherLanguages = (lang: Language): Language[] => allLanguages.filter(each => each !== lang);
 
 /** 풀이를 적을 자리. 시작 코드마다 한 번만 나온다. */
 export const solveHere = '여기에 풀이를 작성하세요.';
 
 /** 직접 만든 문제는 입력 모양을 알 수 없어 풀이 자리만 만든다. */
-const ownStarter = ({ id, title }: CodingProblem, lang: Language) => lang === 'python'
+const ownStarter = ({ id, title }: CodingProblem, lang: Language) => lang === 'javascript'
+  ? `// ${id} · ${title}\nconst lines = require('fs').readFileSync(0, 'utf8').split('\\n');\n\n// ${solveHere} 답은 console.log()로 출력합니다.\n`
+  : lang === 'python'
   ? `# ${id} · ${title}\n\n# ${solveHere} 답은 print()로 출력합니다.\n`
   : `// ${id} · ${title}\n#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    // ${solveHere} 답은 printf()로 출력합니다.\n\n    return 0;\n}\n`;
 
@@ -87,6 +90,24 @@ export function starterCode(problem: CodingProblem, lang: Language): string {
         : `${part.name} = [list(map(int, input().split())) for _ in range(${part.count})]`);
     }
     out.push('', `# ${solveHere} 답은 print()로 출력합니다.`, '');
+    return out.join('\n');
+  }
+  if (lang === 'javascript') {
+    out.push(`// ${problem.id} · ${problem.title}`, "const lines = require('fs').readFileSync(0, 'utf8').split('\\n');");
+    let line = 0, rows = '';
+    /** 앞에 여러 줄짜리 자료가 있으면 그 줄 수를 더한다. */
+    const at = () => rows ? `${line} + ${rows}` : String(line);
+    for (const { name } of words) out.push(`const ${name} = lines[${line++}].trim();`);
+    if (head.length === 1) out.push(`const ${head[0]} = Number(lines[${line++}]);`);
+    else if (head.length) out.push(`const [${head.join(', ')}] = lines[${line++}].split(' ').map(Number);`);
+    for (const part of parts) {
+      if (part.label) out.push(`// ${part.name}[i] = [${part.label}]`);
+      if (part.cols === undefined) { out.push(`const ${part.name} = lines[${at()}].split(' ').map(Number);`); line++; continue; }
+      const from = at();
+      rows = rows ? `${rows} + ${part.count}` : part.count;
+      out.push(`const ${part.name} = lines.slice(${from}, ${at()}).map(line => line.split(' ').map(Number));`);
+    }
+    out.push('', `// ${solveHere} 답은 console.log()로 출력합니다.`, '');
     return out.join('\n');
   }
   out.push(`// ${problem.id} · ${problem.title}`, '#include <stdio.h>', '#include <stdlib.h>', '');
@@ -119,7 +140,28 @@ export function starterCode(problem: CodingProblem, lang: Language): string {
 
 export interface IoRules { input: string[]; output: string[] }
 
+/** 시작 코드가 하는 일을 줄마다 설명한다. */
+function jsRules(problem: CodingProblem): IoRules {
+  const shape = problem.own ? undefined : problem.pack?.shape ?? shapes[problem.id];
+  const input = ["readFileSync(0, 'utf8')로 입력 전체를 읽고 split('\\n')으로 줄마다 나눕니다. lines[0]이 첫 줄입니다."];
+  if (!shape) input.push("읽은 값은 글자입니다. 숫자 하나는 Number(lines[0]), 한 줄의 여러 숫자는 lines[0].split(' ').map(Number)로 바꿉니다.");
+  else {
+    if (shape.text ?? shape.texts) input.push('글자는 lines의 한 줄을 그대로 씁니다. trim()은 줄 끝에 남은 공백을 뺍니다.');
+    if (shape.head.length || shape.parts.length) input.push(shape.head.length > 1 || shape.parts.length ? "숫자는 split(' ')으로 나눈 뒤 map(Number)로 바꿉니다. 바꾸지 않고 더하면 글자가 이어 붙습니다." : '숫자 하나는 Number()로 바꿉니다. 바꾸지 않고 더하면 글자가 이어 붙습니다.');
+    if (shape.parts.some(part => part.cols !== undefined)) input.push('여러 줄은 slice로 필요한 줄만 잘라 읽습니다. 줄 수가 0이면 빈 배열이 됩니다.');
+  }
+  const output = !shape ? ['답은 console.log()로 출력합니다. 질문을 보여 주는 prompt의 안내 문구도 출력에 포함됩니다.']
+    : [shape.output === 'one' ? '답 하나를 console.log()로 출력합니다.'
+      : shape.output === 'line' ? "여러 값은 console.log(a, b)처럼 쓰면 공백 하나로 구분됩니다. 배열은 join(' ')으로 이어서 출력합니다."
+        : "답을 배열에 모아 join('\\n')으로 한 번에 출력하거나, 답마다 console.log()를 부릅니다.",
+    '배열을 그대로 출력하면 [ 1, 2 ]처럼 괄호와 쉼표가 함께 나옵니다.'];
+  if (problem.output.includes('−1')) output.push('−1은 키보드의 빼기 기호로 -1이라고 씁니다.');
+  output.push('줄 끝의 공백과 출력 앞뒤의 빈 줄은 채점에서 무시합니다.' + (shape ? ' 그 밖의 공백과 줄바꿈은 같아야 합니다.' : ''));
+  return { input, output };
+}
+
 export function ioRules(problem: CodingProblem, lang: Language): IoRules {
+  if (lang === 'javascript') return jsRules(problem);
   if (problem.own) return lang === 'python' ? {
     input: ['input()은 한 줄을 문자열로 읽습니다. 숫자 하나는 int(input())으로 바꿉니다.', '한 줄의 여러 숫자는 map(int, input().split())으로 읽습니다.'],
     output: ['답은 print()로 출력합니다. input("N: ")의 안내 문구도 출력에 포함됩니다.', '줄 끝의 공백과 출력 앞뒤의 빈 줄은 채점에서 무시합니다.'],
@@ -169,13 +211,13 @@ export function ioRules(problem: CodingProblem, lang: Language): IoRules {
   return { input, output: result };
 }
 
-export const solutionName = (id: string, lang: Language) => id + (lang === 'python' ? '.py' : '.c');
+export const solutionName = (id: string, lang: Language) => id + extensionOf(lang);
 
-/** CS-101.py와 CS-101_다른풀이.py를 같은 문제의 풀이로 본다. 별도 기록을 저장하지 않는다. */
+/** CS-101.py, CS-101.js와 CS-101_다른풀이.py를 같은 문제의 풀이로 본다. 별도 기록을 저장하지 않는다. */
 export function problemOfFile(name: string, own: readonly CodingProblem[] = []): { problem: CodingProblem; language: Language } | undefined {
-  const match = /^(CS-\d{3}|[A-Z]{2}-\d{4})(?:_.*)?\.(py|c)$/.exec(name);
+  const match = /^(CS-\d{3}|[A-Z]{2}-\d{4})(?:_.*)?\.(?:py|c|js)$/.exec(name);
   const problem = match && [...problemBank, ...loadedProblems(), ...own].find(p => p.id === match[1]);
-  return problem ? { problem, language: match[2] === 'py' ? 'python' : 'c' } : undefined;
+  return problem ? { problem, language: languageOf(name)! } : undefined;
 }
 
 /** 이어서 풀 파일. 현재 프로젝트, 최근 수정 순으로 고르며 이름이 정확히 같은 파일만 찾는다. */

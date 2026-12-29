@@ -6,7 +6,7 @@ import { observeTabulation, tabulationCode, type Tabulation } from '../learning/
 import { useState } from 'react';
 import { fibComparisonCode, observeFibComparison, type FibComparison } from '../learning/fibComparison';
 import type { PracticeRunner } from '../learning/prediction';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import { usePracticeCheck } from './usePracticeCheck';
 
 const option = 'min-h-11 rounded-lg border border-[var(--border-strong)] px-3 font-semibold aria-pressed:border-sky-500 aria-pressed:bg-sky-500/15 disabled:opacity-40';

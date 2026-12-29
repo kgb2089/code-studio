@@ -1,5 +1,7 @@
+import { extensionOf, isLanguage } from '../../engines/languages';
 import type { Language } from '../../types/ide';
-import { problemBank } from '../problemBank';
+import { getLearningTopicById } from '../index';
+import { problemBank, type CodingProblem } from '../problemBank';
 import { topicOfProblem } from '../topicProblems';
 
 /** 치르는 중인 시험. 문제의 내용은 넣지 않고 번호만 기억한다. */
@@ -21,7 +23,13 @@ export interface ExamSheet {
 }
 /** 처음으로 통과하지 못한 까닭 */
 export type ExamTrouble = 'compile' | 'runtime' | 'timeout' | 'output';
-export interface ExamItem { id: string; passed: number; total: number; trouble?: ExamTrouble; empty?: true }
+export interface ExamItem { id: string; passed: number; total: number; trouble?: ExamTrouble; empty?: true; /** 내 문제는 지우거나 번호가 바뀔 수 있어 이름을 함께 남긴다. */ own?: OwnMark }
+/** at은 문제를 만든 시각이다. 번호가 같아도 만든 시각이 다르면 다른 문제다. */
+export interface OwnMark { title: string; at: number; topicId?: string }
+/** 결과에 적힌 문제와 지금 있는 문제가 같은가 */
+export const isSameProblem = (item: ExamItem, problem: CodingProblem | undefined): problem is CodingProblem => !!problem && !problem.gone && (item.own ? problem.own?.createdAt === item.own.at : !problem.own);
+/** 주제를 정하지 않은 내 문제는 주제가 없다. */
+export const itemTopic = (item: ExamItem) => item.own ? item.own.topicId : topicOf(item.id);
 export interface ExamResult {
   no: number;
   startedAt: number;
@@ -39,7 +47,7 @@ export const maxResults = 50;
 export const maxProblems = 8;
 export const examMinutes = [20, 30, 40, 60, 90, 120, 150, 180] as const;
 
-export const examFileName = (id: string, no: number, lang: Language) => `${id}_exam${no}.${lang === 'python' ? 'py' : 'c'}`;
+export const examFileName = (id: string, no: number, lang: Language) => `${id}_exam${no}${extensionOf(lang)}`;
 export const topicOf = (id: string) => topicOfProblem(id) ?? problemBank.find(problem => problem.id === id)?.topicId;
 export const solved = (item: ExamItem) => !item.empty && item.passed === item.total;
 
@@ -47,10 +55,12 @@ export function startExam(book: ExamBook = emptyExams, problems: string[], minut
   const no = book.count + 1;
   return { ...book, count: no, current: { no, startedAt: now, minutes, language, problems, endsAt: now + minutes * 60000, pauses: 0, graded: [] } };
 }
+/** 시간을 재는 데 필요한 것. 코드 읽기 시험도 같은 시계를 쓴다. */
+export type Clocked = Pick<ExamSheet, 'minutes' | 'endsAt' | 'left'> & { handed?: unknown };
 /** 남은 시간. 기기의 시계를 되돌려도 처음 정한 시간을 넘지 않는다. */
-export const remaining = (sheet: ExamSheet, now = Date.now()) =>
+export const remaining = (sheet: Clocked, now = Date.now()) =>
   sheet.handed ? 0 : Math.max(0, Math.min(sheet.minutes * 60000, sheet.left ?? sheet.endsAt! - now));
-export const isPaused = (sheet: ExamSheet) => !sheet.handed && sheet.left !== undefined;
+export const isPaused = (sheet: Clocked) => !sheet.handed && sheet.left !== undefined;
 
 const change = (book: ExamBook | undefined, no: number, next: (sheet: ExamSheet) => ExamSheet) =>
   book?.current?.no === no ? { ...book, current: next(book.current) } : book;
@@ -91,10 +101,10 @@ export interface TopicScore { topicId: string; tried: number; missed: number }
 /** 시험에서 틀린 주제. 같은 문제를 뒤에 맞혔으면 뒤의 결과만 센다. */
 export function topicScores(results: readonly ExamResult[]): TopicScore[] {
   const latest = new Map<string, ExamItem>();
-  for (const result of results) for (const item of result.items) if (!latest.has(item.id)) latest.set(item.id, item);
+  for (const result of results) for (const item of result.items) { const key = item.own ? `${item.id}/${item.own.at}` : item.id; if (!latest.has(key)) latest.set(key, item); }
   const scores = new Map<string, TopicScore>();
   for (const item of latest.values()) {
-    const topicId = topicOf(item.id);
+    const topicId = itemTopic(item);
     if (!topicId) continue;
     const score = scores.get(topicId) ?? { topicId, tried: 0, missed: 0 };
     scores.set(topicId, { topicId, tried: score.tried + 1, missed: score.missed + Number(!solved(item)) });
@@ -108,15 +118,18 @@ const integer = (x: unknown, low: number, high = Number.MAX_SAFE_INTEGER): x is 
 const time = (x: unknown): x is number => integer(x, 1, 8640000000000000);
 const idPattern = /^(?:CS-\d{3}|[A-Z]{2}-\d{4})$/;
 const troubles: readonly unknown[] = ['compile', 'runtime', 'timeout', 'output'];
-const languages: readonly unknown[] = ['python', 'c'];
 
+function readMark(raw: unknown): OwnMark | undefined {
+  if (!object(raw) || typeof raw.title !== 'string' || !raw.title || raw.title.length > 60 || !time(raw.at) || (raw.topicId !== undefined && typeof raw.topicId !== 'string')) return;
+  return { title: raw.title, at: raw.at, ...(raw.topicId && getLearningTopicById(raw.topicId as string) ? { topicId: raw.topicId as string } : {}) };
+}
 function readItem(raw: unknown): ExamItem | undefined {
   if (!object(raw)) return;
-  const { id, passed, total, trouble, empty } = raw;
+  const { id, passed, total, trouble, empty } = raw, own = raw.own === undefined ? undefined : readMark(raw.own);
   if (typeof id !== 'string' || !idPattern.test(id) || !integer(total, 1, 1000) || !integer(passed, 0, total)
     || (trouble !== undefined && !troubles.includes(trouble)) || (empty !== undefined && (empty !== true || passed > 0))
-    || (passed === total && trouble !== undefined)) return;
-  return { id, passed, total, ...(trouble ? { trouble: trouble as ExamTrouble } : {}), ...(empty ? { empty } : {}) };
+    || (passed === total && trouble !== undefined) || (raw.own !== undefined && (!own || !id.startsWith('MY-')))) return;
+  return { id, passed, total, ...(trouble ? { trouble: trouble as ExamTrouble } : {}), ...(empty ? { empty } : {}), ...(own ? { own } : {}) };
 }
 const readItems = (raw: unknown) => {
   if (!Array.isArray(raw)) return;
@@ -125,7 +138,7 @@ const readItems = (raw: unknown) => {
 };
 function readBase(raw: Record<string, unknown>) {
   const { no, startedAt, minutes, pauses, language } = raw;
-  return integer(no, 1) && time(startedAt) && integer(minutes, 1, 600) && integer(pauses, 0) && languages.includes(language)
+  return integer(no, 1) && time(startedAt) && integer(minutes, 1, 600) && integer(pauses, 0) && isLanguage(language)
     ? { no, startedAt, minutes, pauses, language: language as Language } : undefined;
 }
 function readResult(raw: unknown): ExamResult | undefined {

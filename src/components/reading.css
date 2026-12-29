@@ -1,0 +1,6 @@
+.reading-numbers { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.study-board .reading-numbers .exam-button { padding: 4px 0; font-variant-numeric: tabular-nums; }
+.study-board .reading-numbers [data-filled=true]:not([aria-pressed=true]) { border-color: #10b981; background: #10b98126; }
+.reading-question > article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.reading-question > article > * { margin: 0; }
+.reading-move { justify-content: space-between; }

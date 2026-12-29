@@ -162,14 +162,15 @@ export interface Draft extends Pick<CodingProblem, 'title' | 'tags' | 'statement
   guide: ProblemGuide;
   python: string | AnswerPart;
   c: string | AnswerPart;
+  js: string | AnswerPart;
 }
 const part = (value: string | AnswerPart) => typeof value === 'string' ? { body: value } : value;
 
 export const topicSet = (topicId: string, concept: string, drafts: readonly Draft[]): CodingProblem[] =>
-  drafts.map(({ id, title, level, tags, statement, output, samples, spec, shape, hidden, guide, python, c }) => ({
+  drafts.map(({ id, title, level, tags, statement, output, samples, spec, shape, hidden, guide, python, c, js }) => ({
     id, title, level, concept, topicId, tags, statement, input: inputText(spec), output,
     samples: samples.map(([input, answer]) => ({ input, output: answer })),
-    pack: { spec, shape: shapeOf(spec, shape), hidden, guide, answers: { python: part(python), c: part(c) } },
+    pack: { spec, shape: shapeOf(spec, shape), hidden, guide, answers: { python: part(python), c: part(c), javascript: part(js) } },
   }));
 
 /** 큰 숨겨진 입력을 만들 때 쓴다. */

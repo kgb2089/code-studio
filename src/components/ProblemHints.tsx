@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { modelAnswer } from '../learning/modelAnswers';
+import { jsCautions, modelAnswer } from '../learning/modelAnswers';
 import { Lightbulb } from 'lucide-react';
 import type { Language } from '../types/ide';
 import type { CodingProblem } from '../learning/problemBank';
@@ -72,7 +72,7 @@ function GuideHints({ problem, language, hints, failed = [], solved = false, onO
       <p className="m-0"><b>풀이 방법</b><br />{guide.method}</p>
       <p className="m-0"><b>예시 1 따라가기</b><br />{guide.walk}</p>
       <p className="m-0"><b>계산량</b><br />{guide.cost}</p>
-      <p className="m-0"><b>{languageLabel(language)}에서 주의할 점</b><br />{language === 'python' ? guide.python : guide.c}</p>
+      <p className="m-0"><b>{languageLabel(language)}에서 주의할 점</b><br />{language === 'javascript' ? jsCautions(problem) : language === 'python' ? guide.python : guide.c}</p>
     </div>}
     {level >= answerLevel && <div role="group" aria-label="예시 풀이" className="grid grid-cols-1 gap-2.5 border-t border-[var(--border-strong)] pt-2.5">
       <p className="m-0"><b>{languageLabel(language)} 예시 풀이</b><br />여러 방법 가운데 하나입니다. 내 코드와 다르더라도 모두 통과했다면 틀린 것이 아닙니다.</p>

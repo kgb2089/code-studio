@@ -1,6 +1,8 @@
-export type Language = 'python' | 'c';
+export type Language = 'python' | 'c' | 'javascript';
+/** 설명과 실습이 있는 언어 */
+export type StudyLanguage = 'python' | 'c';
 
-export type SupportedExtension = '.py' | '.c' | '.h' | '.txt';
+export type SupportedExtension = '.py' | '.c' | '.h' | '.js' | '.txt';
 
 export type FileNodeType = 'file' | 'folder';
 
@@ -145,6 +147,10 @@ export interface WorkspaceSession {
   /** SQL 실습의 문제 기록. 문법 기록과 모양이 같다. */
   sql?: import('../learning/grammar/records').GrammarBook;
   ownProblems?: import('../learning/own/records').OwnBook;
+  /** 코드 읽기 시험을 처음 시작할 때부터 생긴다. */
+  readings?: import('../learning/reading/records').ReadingBook;
+  /** 오늘의 복습. 처음 답할 때부터 생긴다. */
+  review?: import('../learning/today').TodayBook;
   learningProgress?: import('../learning/progress').LearningProgress;
   activeProjectId: string;
   activeFileId: string | null;

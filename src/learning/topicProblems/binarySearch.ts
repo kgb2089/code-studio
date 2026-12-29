@@ -51,6 +51,19 @@ while (low <= high && place == 0) {
     }
 }
 printf("%d %d\n", count, place);`,
+    js: raw`let low = 1, high = n;
+let count = 0, place = 0;
+while (low <= high) {
+  const middle = Math.floor((low + high) / 2);
+  count++;
+  if (a[middle - 1] === x) {
+    place = middle;
+    break;
+  }
+  if (a[middle - 1] < x) low = middle + 1;
+  else high = middle - 1;
+}
+console.log(count, place);`,
   },
   {
     id: 'AL-0202', title: '처음으로 넉넉한 상자', level: '입문', tags: ['하한', '첫 자리'],
@@ -92,6 +105,16 @@ print(*answer)` },
     printf("%s%d", i ? " " : "", low < n ? low + 1 : 0);
 }
 printf("\n");`,
+    js: raw`const answer = asks.map(size => {
+  let low = 0, high = n; // size 이상인 첫 자리
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (a[middle] >= size) high = middle;
+    else low = middle + 1;
+  }
+  return low < n ? low + 1 : 0;
+});
+console.log(answer.join(' '));`,
   },
   {
     id: 'AL-0203', title: '타일로 만드는 큰 정사각형', level: '입문', tags: ['제곱근', '답을 찾기'],
@@ -133,6 +156,13 @@ while (over - fits > 1) {
     }
 }
 printf("%d %d\n", fits, n - fits * fits);`,
+    js: raw`let fits = 1, over = 50000; // 되는 길이와 안 되는 길이
+while (over - fits > 1) {
+  const middle = Math.floor((fits + over) / 2);
+  if (middle * middle <= n) fits = middle;
+  else over = middle;
+}
+console.log(fits, n - fits * fits);`,
   },
   {
     id: 'AL-0204', title: '중간부터 꽂힌 백과사전', level: '기초', tags: ['회전한 배열', '정렬된 절반'],
@@ -200,6 +230,23 @@ print(*answer)`,
     printf("%s%d", i ? " " : "", place);
 }
 printf("\n");`,
+    js: raw`const answer = asks.map(x => {
+  let low = 0, high = n - 1;
+  while (low <= high) {
+    const middle = Math.floor((low + high) / 2);
+    if (a[middle] === x) return middle + 1;
+    if (a[low] <= a[middle]) { // 앞쪽이 정렬되어 있다
+      if (a[low] <= x && x < a[middle]) high = middle - 1;
+      else low = middle + 1;
+    } else if (a[middle] < x && x <= a[high]) {
+      low = middle + 1;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return 0;
+});
+console.log(answer.join(' '));`,
   },
   {
     id: 'AL-0205', title: '같은 길이로 자르는 리본', level: '기초', tags: ['매개 변수 탐색', '최댓값'],
@@ -245,6 +292,16 @@ while (over - fits > 1) {
     }
 }
 printf("%d\n", fits);`,
+    js: raw`let fits = 0, over = 1; // 되는 길이와 안 되는 길이
+for (const length of a) over = Math.max(over, length + 1);
+while (over - fits > 1) {
+  const size = Math.floor((fits + over) / 2);
+  let pieces = 0;
+  for (const length of a) pieces += Math.floor(length / size);
+  if (pieces >= k) fits = size;
+  else over = size;
+}
+console.log(fits);`,
   },
   {
     id: 'AL-0206', title: '붕어빵이 모두 나오는 때', level: '기초', tags: ['매개 변수 탐색', '최솟값'],
@@ -291,6 +348,15 @@ while (enough - less > 1) {
     }
 }
 printf("%d\n", enough);`,
+    js: raw`let short = 0, enough = a[0] * k; // 모자라는 때와 넉넉한 때
+while (enough - short > 1) {
+  const time = Math.floor((short + enough) / 2);
+  let made = 0;
+  for (const each of a) made += Math.floor(time / each);
+  if (made >= k) enough = time;
+  else short = time;
+}
+console.log(enough);`,
   },
   {
     id: 'AL-0207', title: '가장 넓게 띄워 앉기', level: '중급', tags: ['최소 거리의 최댓값', '정렬'],
@@ -359,6 +425,26 @@ while (over - fits > 1) {
     }
 }
 printf("%d\n", fits);` },
+    js: raw`a.sort((x, y) => x - y);
+
+function seated(gap) { // gap 이상 띄울 때 앉는 수
+  let count = 1, last = a[0];
+  for (const place of a) {
+    if (place - last >= gap) {
+      count++;
+      last = place;
+    }
+  }
+  return count;
+}
+
+let fits = 1, over = a[n - 1] - a[0] + 1; // 되는 거리와 안 되는 거리
+while (over - fits > 1) {
+  const gap = Math.floor((fits + over) / 2);
+  if (seated(gap) >= k) fits = gap;
+  else over = gap;
+}
+console.log(fits);`,
   },
   {
     id: 'AL-0208', title: '곱셈표의 K번째 수', level: '중급', tags: ['개수로 찾기', '값의 이진 탐색'],
@@ -404,5 +490,14 @@ while (enough - less > 1) {
     }
 }
 printf("%d\n", enough);`,
+    js: raw`let less = 0, enough = n * n; // K개가 안 되는 수와 되는 수
+while (enough - less > 1) {
+  const middle = Math.floor((less + enough) / 2);
+  let count = 0;
+  for (let row = 1; row <= n; row++) count += Math.min(Math.floor(middle / row), n);
+  if (count >= k) enough = middle;
+  else less = middle;
+}
+console.log(enough);`,
   },
 ]);

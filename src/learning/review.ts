@@ -1,4 +1,4 @@
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import { parseBag, type Bag } from './knapsack';
 import { memoryExamples } from './memory';
 import { predictionLesson } from './prediction';

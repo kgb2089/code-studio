@@ -35,6 +35,11 @@ for (int i = 1; i <= n; i++) {
     }
 }
 printf("%d\n", ways[n]);`,
+    js: raw`let before = 0, now = 1; // 물가에 서는 방법은 1가지
+for (const missing of a) {
+  [before, now] = [now, missing === 1 ? 0 : (before + now) % 1000007];
+}
+console.log(now);`,
   },
   {
     id: 'AL-1302', title: '가장 적은 동전으로 내기', level: '입문', tags: ['최소 개수', '작은 금액부터'],
@@ -75,6 +80,14 @@ for (int money = 1; money <= k; money++) {
     }
 }
 printf("%d\n", count[k] < never ? count[k] : -1);`,
+    js: raw`const count = Array(k + 1).fill(Infinity); // 금액마다 가장 적은 동전 수
+count[0] = 0;
+for (let money = 1; money <= k; money++) {
+  for (const coin of a) {
+    if (coin <= money) count[money] = Math.min(count[money], count[money - coin] + 1);
+  }
+}
+console.log(count[k] < Infinity ? count[k] : -1);`,
   },
   {
     id: 'AL-1303', title: '가장 기분 좋은 며칠', level: '기초', tags: ['최대 구간 합', '이어 가기'],
@@ -110,6 +123,12 @@ for (int i = 1; i < n; i++) {
     }
 }
 printf("%d\n", best);`,
+    js: raw`let ending = a[0], best = a[0];
+for (let i = 1; i < n; i++) {
+  ending = Math.max(ending + a[i], a[i]); // 이어 가거나 새로 시작한다
+  best = Math.max(best, ending);
+}
+console.log(best);`,
   },
   {
     id: 'AL-1304', title: '배낭에 넣을 물건 고르기', level: '기초', tags: ['배낭 문제', '한 번씩만'],
@@ -147,6 +166,13 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d\n", best[k]);`,
+    js: raw`const best = Array(k + 1).fill(0); // 한도마다 가장 큰 값어치
+for (const [weight, value] of items) {
+  for (let limit = k; limit >= weight; limit--) { // 큰 한도부터 고친다
+    best[limit] = Math.max(best[limit], best[limit - weight] + value);
+  }
+}
+console.log(best[k]);`,
   },
   {
     id: 'AL-1305', title: '두 낱말에 함께 숨은 글자', level: '기초', tags: ['최장 공통 부분 수열', '두 겹의 표'],
@@ -188,6 +214,15 @@ for (i = 1; s[i - 1]; i++) {
     }
 }
 printf("%d\n", best[i - 1][j - 1]);`,
+    js: raw`let above = Array(t.length + 1).fill(0);
+for (const one of s) {
+  const row = [0];
+  for (let j = 0; j < t.length; j++) {
+    row.push(one === t[j] ? above[j] + 1 : Math.max(above[j + 1], row[j]));
+  }
+  above = row;
+}
+console.log(above[t.length]);`,
   },
   {
     id: 'AL-1306', title: '거꾸로 읽어도 같은 이름표', level: '중급', tags: ['구간 DP', '회문'],
@@ -236,6 +271,16 @@ for (int start = size - 2; start >= 0; start--) {
     }
 }
 printf("%d\n", need[0][size - 1]);` },
+    js: raw`const need = Array(s.length).fill(0); // need[end]는 start부터 end까지의 답
+for (let start = s.length - 2; start >= 0; start--) {
+  let inner = 0; // 양 끝을 뺀 구간의 답
+  for (let end = start + 1; end < s.length; end++) {
+    const old = need[end];
+    need[end] = s[start] === s[end] ? inner : Math.min(need[end], need[end - 1]) + 1;
+    inner = old;
+  }
+}
+console.log(need.at(-1));`,
   },
   {
     id: 'AL-1307', title: '이웃한 모래 더미 합치기', level: '중급', tags: ['구간 DP', '나누는 자리'],
@@ -285,5 +330,19 @@ for (int size = 2; size <= n; size++) {
     }
 }
 printf("%d\n", best[0][n]);`,
+    js: raw`const reach = [0];
+for (const weight of a) reach.push(reach.at(-1) + weight);
+const best = Array.from({ length: n + 1 }, () => Array(n + 1).fill(0)); // start번부터 end번 앞까지
+for (let size = 2; size <= n; size++) {
+  for (let start = 0; start + size <= n; start++) {
+    const end = start + size;
+    let split = Infinity;
+    for (let middle = start + 1; middle < end; middle++) {
+      split = Math.min(split, best[start][middle] + best[middle][end]);
+    }
+    best[start][end] = split + reach[end] - reach[start];
+  }
+}
+console.log(best[0][n]);`,
   },
 ]);

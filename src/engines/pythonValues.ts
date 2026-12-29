@@ -1,11 +1,19 @@
+import type { Language } from '../types/ide';
 import type { TraceValue } from '../types/trace';
 
+/** Python의 리스트·딕셔너리와 JavaScript의 배열·객체는 화면에서 같은 방식으로 다룬다. */
+export const isListType = (type?: string) => type === 'list' || type === 'Array';
+export const isDictType = (type?: string) => type === 'dict' || type === 'Object' || type === 'Map';
+export const isSetType = (type?: string) => type === 'set' || type === 'Set';
+/** 화면에 적을 이름 */
+export const containerWords = (language: Language) => language === 'javascript' ? { list: '배열', dict: '객체' } : { list: '리스트', dict: '딕셔너리' };
+
 export function listId(value?: TraceValue) {
-  return value?.type === 'list' && value.kind === 'array' ? value.address : undefined;
+  return isListType(value?.type) && value!.kind === 'array' ? value!.address : undefined;
 }
 
 export function dictId(value?: TraceValue) {
-  return value?.type === 'dict' && value.kind === 'object' ? value.address : undefined;
+  return isDictType(value?.type) && value!.kind === 'object' ? value!.address : undefined;
 }
 
 // 이미 직렬화된 범위만 비교한다. 순환 경로는 targetAddress를 가진 말단 참조로 끝난다.

@@ -17,7 +17,9 @@ interface Graded {
 
 // 예시와 숨겨진 테스트는 문제 자료에서 바로 읽고 판정은 화면에만 둔다. 저장하는 테스트 케이스와 백업에 섞지 않는다.
 const none: readonly CodingProblem[] = [];
-export function useSampleGrading(activeFile: FileNode | null, showToast: (message: string) => void, ownProblems = none) {
+export function useSampleGrading(activeFile: FileNode | null, showToast: (message: string) => void, ownProblems = none,
+  /** 숨겨진 테스트까지 끝까지 채점했을 때만 부른다. 컴파일하지 못했거나 멈춘 것은 틀린 것으로 보지 않는다. */
+  onGraded?: (id: string, right: boolean, name: string) => void) {
   const name = activeFile?.type === 'file' ? activeFile.name : '';
   // 주제별 문제의 풀이 파일을 열면 그 주제의 문제를 불러온 뒤 연결한다.
   const [arrived, setArrived] = useState('');
@@ -46,20 +48,24 @@ export function useSampleGrading(activeFile: FileNode | null, showToast: (messag
         ? old.results.filter(r => !cases.some(tc => tc.id === r.testCaseId)) : [],
     }));
     setProgress({ done: 0, total: list.length });
+    let latest: TestCaseRunResult[] = [], built = true;
     try {
-      const message = await gradeCases(list, run, isCurrent, results => {
+      const message = await gradeCases(list, async input => { const result = await run(input); if (result.terminatedReason === 'compile_error') built = false; return result; }, isCurrent, results => {
         setProgress({ done: results.length, total: list.length });
-        const latest = results[results.length - 1];
+        latest = results;
+        const last = results[results.length - 1];
         // 숨겨진 입력과 긴 출력은 판정만 남긴다.
-        const shown = secret.has(latest.testCaseId) ? { ...latest, actualOutput: '' } : latest;
+        const shown = secret.has(last.testCaseId) ? { ...last, actualOutput: '' } : last;
         setGraded(old => old && old.fileId === fileId && old.content === content
           ? { ...old, results: [...old.results, shown] } : old);
       }, result => all && result.terminatedReason === 'timeout');
       if (message && isCurrent()) showToast(`${solution.problem.id} · ${message}`);
+      const right = latest.length === list.length && latest.every(result => result.status === 'pass');
+      if (message && isCurrent() && built && latest.length && (all || !hidden.length) && !message.startsWith('채점을 중단')) onGraded?.(solution.problem.id, right, name);
     } finally {
       setProgress(undefined);
     }
-  }, [activeFile, solution, cases, hidden, name, showToast]);
+  }, [activeFile, solution, cases, hidden, name, showToast, onGraded]);
 
   const grade = useCallback<Grade>((run, isCurrent) => start(false, run, isCurrent), [start]);
   const gradeAll = useCallback<Grade>((run, isCurrent) => start(true, run, isCurrent), [start]);

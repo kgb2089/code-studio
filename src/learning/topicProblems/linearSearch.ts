@@ -40,6 +40,7 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d %d\n", first, last);`,
+    js: raw`console.log(a.indexOf(x) + 1, a.lastIndexOf(x) + 1); // 없으면 -1이라서 1을 더하면 0이 된다`,
   },
   {
     id: 'AL-0102', title: '신기록이 나온 날', level: '입문', tags: ['지금까지의 최댓값', '세기'],
@@ -80,6 +81,15 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d %d\n", count, day);`,
+    js: raw`let best = -1, count = 0, day = 0;
+for (let i = 0; i < n; i++) {
+  if (a[i] > best) {
+    best = a[i];
+    count++;
+    day = i + 1;
+  }
+}
+console.log(count, day);`,
   },
   {
     id: 'AL-0103', title: '찾은 책은 맨 앞에', level: '기초', tags: ['맨 앞으로 옮기기', '견준 횟수'],
@@ -128,6 +138,18 @@ print(*counts)`,
     }
 }
 printf("\n");`,
+    js: raw`const counts = [];
+for (const book of asks) {
+  const at = a.indexOf(book);
+  if (at >= 0) {
+    a.splice(at, 1);
+    a.unshift(book);
+    counts.push(at + 1);
+  } else {
+    counts.push(n);
+  }
+}
+console.log(counts.join(' '));`,
   },
   {
     id: 'AL-0104', title: '가장 오래 이어진 오르막', level: '기초', tags: ['이어진 구간', '길이 세기'],
@@ -166,6 +188,15 @@ for (int i = 1; i < n; i++) {
     }
 }
 printf("%d %d\n", best, start);`,
+    js: raw`let best = 1, start = 1, length = 1;
+for (let i = 1; i < n; i++) {
+  length = a[i] > a[i - 1] ? length + 1 : 1;
+  if (length > best) {
+    best = length;
+    start = i - length + 2;
+  }
+}
+console.log(best, start);`,
   },
   {
     id: 'AL-0105', title: '조건에 맞는 가장 싼 텐트', level: '기초', tags: ['여러 기준', '조건 탐색'],
@@ -207,6 +238,14 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d\n", best + 1);`,
+    js: raw`let best = -1;
+for (let i = 0; i < n; i++) {
+  const [price, seats] = tents[i];
+  if (seats < x) continue;
+  // 값이 싼 것을 먼저, 같으면 많이 들어가는 것을 고른다
+  if (best < 0 || price < tents[best][0] || (price === tents[best][0] && seats > tents[best][1])) best = i;
+}
+console.log(best + 1);`,
   },
   {
     id: 'AL-0106', title: '두 번 적힌 번호와 빠진 번호', level: '기초', tags: ['있는지 표시', '빠진 값'],
@@ -252,6 +291,14 @@ while (seen[missing]) {
     missing++;
 }
 printf("%d %d\n", twice, missing);`,
+    js: raw`const seen = Array(n + 1).fill(false);
+let twice = 0;
+for (const number of a) {
+  if (seen[number]) twice = number;
+  seen[number] = true;
+}
+const missing = seen.indexOf(false, 1); // 0번은 쓰지 않는다
+console.log(twice, missing);`,
   },
   {
     id: 'AL-0107', title: '절반이 넘는 깃발', level: '중급', tags: ['과반수', '짝지어 지우기'],
@@ -293,6 +340,13 @@ for (int i = 0; i < n; i++) {
     count += a[i] == candidate;  // 정말 절반을 넘는지 다시 센다
 }
 printf("%d\n", count * 2 > n ? candidate : 0);`,
+    js: raw`let candidate = 0, count = 0;
+for (const flag of a) {
+  if (count === 0) candidate = flag;
+  count += flag === candidate ? 1 : -1;
+}
+const times = a.filter(flag => flag === candidate).length;
+console.log(times * 2 > n ? candidate : 0);`,
   },
   {
     id: 'AL-0108', title: '블록 사이에 고인 빗물', level: '중급', tags: ['왼쪽과 오른쪽 최댓값', '두 방향'],
@@ -331,6 +385,12 @@ for (int i = 0; i < n; i++) {
     water += (left < right[i] ? left : right[i]) - a[i];
 }
 printf("%d\n", water);`,
+    js: raw`const left = Array(n).fill(0), right = Array(n).fill(0); // 자기를 포함해 그쪽에서 가장 높은 블록
+for (let i = 0; i < n; i++) left[i] = Math.max(a[i], left[i - 1] ?? 0);
+for (let i = n - 1; i >= 0; i--) right[i] = Math.max(a[i], right[i + 1] ?? 0);
+let water = 0;
+for (let i = 0; i < n; i++) water += Math.min(left[i], right[i]) - a[i];
+console.log(water);`,
   },
   {
     id: 'AL-0109', title: '순서를 어지럽힌 구간', level: '중급', tags: ['두 방향 훑기', '경계 찾기'],
@@ -383,5 +443,16 @@ for (int i = n - 1; i >= 0; i--) {
     }
 }
 printf("%d %d\n", first, last);`,
+    js: raw`let first = 0, last = 0;
+let largest = a[0], smallest = a[n - 1];
+for (let i = 0; i < n; i++) {
+  largest = Math.max(largest, a[i]);
+  if (a[i] < largest) last = i + 1; // 앞에 더 큰 것이 있다
+}
+for (let i = n - 1; i >= 0; i--) {
+  smallest = Math.min(smallest, a[i]);
+  if (a[i] > smallest) first = i + 1; // 뒤에 더 작은 것이 있다
+}
+console.log(first, last);`,
   },
 ]);

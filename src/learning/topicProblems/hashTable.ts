@@ -59,6 +59,16 @@ for (int i = 0; i < n && order == 0; i++) {
     seen[a[i]] = 1;
 }
 printf("%d %d\n", number, order);`,
+    js: raw`const seen = new Set();
+let answer = '0 0';
+for (let i = 0; i < n; i++) {
+  if (seen.has(a[i])) {
+    answer = a[i] + ' ' + (i + 1);
+    break;
+  }
+  seen.add(a[i]);
+}
+console.log(answer);`,
   },
   {
     id: 'DS-0902', title: '한 장뿐인 우표', level: '입문', tags: ['종류 세기', '횟수'],
@@ -99,6 +109,10 @@ for (int number = 1; number <= 100000; number++) {
     }
 }
 printf("%d %d\n", kinds, alone);`,
+    js: raw`const count = new Map();
+for (const number of a) count.set(number, (count.get(number) ?? 0) + 1);
+const alone = [...count.values()].filter(times => times === 1).length;
+console.log(count.size, alone);`,
   },
   {
     id: 'DS-0903', title: '우편함에 나누어 담기', level: '입문', tags: ['해시 함수', '버킷'],
@@ -134,6 +148,9 @@ for (int i = 0; i < k; i++) {
     printf("%s%d", i ? " " : "", boxes[i]);
 }
 printf("\n");`,
+    js: raw`const boxes = Array(k).fill(0);
+for (const number of a) boxes[number % k]++;
+console.log(boxes.join(' '));`,
   },
   {
     id: 'DS-0904', title: '가장 많이 불린 신청곡', level: '기초', tags: ['횟수 세기', '큰 번호'],
@@ -170,6 +187,14 @@ for (int slot = 1; slot < SIZE; slot++) {
     }
 }
 printf("%d %d\n", keys[best], count[best]);` },
+    js: raw`const count = new Map();
+for (const song of a) count.set(song, (count.get(song) ?? 0) + 1);
+let best = a[0];
+for (const [song, times] of count) {
+  const gap = times - count.get(best);
+  if (gap > 0 || (gap === 0 && song < best)) best = song;
+}
+console.log(best, count.get(best));`,
   },
   {
     id: 'DS-0905', title: '두 반이 함께 고른 책', level: '기초', tags: ['교집합', '한 번씩만'],
@@ -217,6 +242,10 @@ if (!found) {
     printf("0");
 }
 printf("\n");`,
+    js: raw`const other = new Set(b);
+// delete는 지운 것이 있을 때만 true라서 같은 책을 다시 적지 않는다
+const both = a.filter(book => other.delete(book));
+console.log(both.length > 0 ? both.join(' ') : 0);`,
   },
   {
     id: 'DS-0906', title: '사물함의 지금 주인', level: '기초', tags: ['두 방향으로 찾기', '고쳐 쓰기'],
@@ -270,6 +299,14 @@ for (int i = 0; i < q; i++) {
     printf("%s%d", i ? " " : "", locker[find(asks[i])]);
 }
 printf("\n");` },
+    js: raw`const locker = new Map(), owner = new Map(); // 학생 → 사물함, 사물함 → 학생
+for (const [student, number] of gives) {
+  if (owner.has(number)) locker.delete(owner.get(number));
+  if (locker.has(student)) owner.delete(locker.get(student));
+  locker.set(student, number);
+  owner.set(number, student);
+}
+console.log(asks.map(student => locker.get(student) ?? 0).join(' '));`,
   },
   {
     id: 'DS-0907', title: '비어 있는 다음 서랍', level: '기초', tags: ['선형 조사', '충돌'],
@@ -312,6 +349,15 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", at);
 }
 printf("\n");`,
+    js: raw`const full = Array(k).fill(false);
+const places = [];
+for (const key of a) {
+  let at = key % k;
+  while (full[at]) at = (at + 1) % k; // 다음 서랍을 본다
+  full[at] = true;
+  places.push(at);
+}
+console.log(places.join(' '));`,
   },
   {
     id: 'DS-0908', title: '합이 딱 맞는 구간', level: '중급', tags: ['누적 합', '횟수 세기'],
@@ -364,6 +410,14 @@ for (int i = 0; i < n; i++) {
     count[slot]++;
 }
 printf("%lld\n", answer);` },
+    js: raw`const count = new Map([[0, 1]]); // 누적 합마다 나온 횟수
+let total = 0, answer = 0;
+for (const value of a) {
+  total += value;
+  answer += count.get(total - k) ?? 0;
+  count.set(total, (count.get(total) ?? 0) + 1);
+}
+console.log(answer);`,
   },
   {
     id: 'DS-0909', title: '숫자를 섞으면 같은 카드', level: '중급', tags: ['열쇠 만들기', '묶기'],
@@ -410,6 +464,12 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d %d\n", kinds, largest);` },
+    js: raw`const groups = new Map();
+for (const card of a) {
+  const key = [...String(card)].sort().join(''); // 숫자를 정렬하면 섞은 카드끼리 같아진다
+  groups.set(key, (groups.get(key) ?? 0) + 1);
+}
+console.log(groups.size, Math.max(...groups.values()));`,
   },
   {
     id: 'DS-0910', title: '사탕 K종류까지만 담기', level: '중급', tags: ['투 포인터', '횟수 줄이기'],
@@ -464,5 +524,21 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d %d\n", best, start);` },
+    js: raw`const count = new Map(); // 구간 안의 종류마다 개수
+let left = 0, best = 0, start = 0;
+for (let i = 0; i < n; i++) {
+  count.set(a[i], (count.get(a[i]) ?? 0) + 1);
+  while (count.size > k) {
+    const rest = count.get(a[left]) - 1;
+    if (rest === 0) count.delete(a[left]);
+    else count.set(a[left], rest);
+    left++;
+  }
+  if (i - left + 1 > best) {
+    best = i - left + 1;
+    start = left + 1;
+  }
+}
+console.log(best, start);`,
   },
 ]);

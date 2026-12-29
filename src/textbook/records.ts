@@ -1,3 +1,4 @@
+import { isLanguage } from '../engines/languages';
 import type { Language } from '../types/ide';
 import { readInk, type Stroke } from './ink';
 
@@ -98,7 +99,6 @@ const text = (value: unknown, limit: number): value is string => typeof value ==
 const count = (value: unknown, max = Number.MAX_SAFE_INTEGER): value is number => Number.isSafeInteger(value) && (value as number) >= 0 && (value as number) <= max;
 const list = <T,>(value: unknown, check: (item: unknown) => item is T, max: number): value is T[] => Array.isArray(value) && value.length <= max && value.every(check);
 const word = (value: unknown): value is string => text(value, 2000), index = (value: unknown): value is number => count(value, 10_000);
-const isLanguage = (value: unknown): value is Language => value === 'python' || value === 'c';
 
 function readItem(raw: unknown): SceneItem | undefined {
   if (!isRaw(raw) || !word(raw.name)) return;

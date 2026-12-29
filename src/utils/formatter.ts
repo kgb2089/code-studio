@@ -1,4 +1,5 @@
 import type { Language } from '../types/ide';
+import { formatJavaScript } from './jsFormatter';
 
 /**
  * 지원 범위 내 코드 포맷터 (외부 서버 없이 클라이언트 즉시 처리)
@@ -9,6 +10,7 @@ export function formatCode(code: string, language: Language, tabSize = 4): strin
   const indentUnit = ' '.repeat(tabSize);
   const rawLines = code.replace(/\r\n/g, '\n').split('\n');
 
+  if (language === 'javascript') return formatJavaScript(code, tabSize);
   if (language === 'python') {
     const out: string[] = [];
     let consecutiveBlank = 0;

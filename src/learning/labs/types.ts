@@ -1,4 +1,4 @@
-import type { Language } from '../../types/ide';
+import type { StudyLanguage as Language } from '../../types/ide';
 
 /** 칸이나 노드의 뜻. 화면은 색과 함께 글자로도 알려 준다. */
 export type LabTone = 'active' | 'seen' | 'good' | 'bad' | 'muted';

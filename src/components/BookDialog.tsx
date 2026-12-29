@@ -1,3 +1,4 @@
+import { languageOf, runnableLanguage } from '../engines/languages';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, ChevronRight, X } from 'lucide-react';
 import type { RunSnippets } from '../learning/exam/grade';
@@ -66,10 +67,10 @@ function BlockForm({ block, change, done, run, busy, stop }: Pick<Props, 'run' |
     {draft.type === 'text' && <label className="own-field"><b>글</b><small># 큰 제목, ## 작은 제목, - 목록, **굵게**, `코드`를 쓸 수 있습니다.</small>
       <textarea ref={first} rows={8} maxLength={limits.text} value={draft.text} onChange={event => edit({ ...draft, text: event.target.value })} /></label>}
     {draft.type === 'code' && <>
-      <div className="own-row"><label className="own-field"><b>언어</b><select value={draft.language} onChange={event => edit({ ...draft, language: event.target.value as Language })}><option value="python">Python</option><option value="c">C17</option></select></label>
+      <div className="own-row"><label className="own-field"><b>언어</b><select value={draft.language} onChange={event => edit({ ...draft, language: event.target.value as Language })}><option value="python">Python</option><option value="c">C17</option><option value="javascript">JavaScript</option></select></label>
         <label className="own-field"><b>이름</b><input type="text" maxLength={limits.title} value={draft.name} onChange={event => edit({ ...draft, name: event.target.value })} /></label></div>
       <label className="own-field"><b>코드</b><textarea ref={first} {...typing} className="own-code" rows={10} value={draft.code} onChange={event => edit({ ...draft, code: event.target.value })} /></label>
-      <label className="own-field"><b>입력</b><small>input()이나 scanf()로 읽을 값. 비워도 됩니다.</small><textarea {...typing} className="own-code" rows={2} value={draft.input ?? ''} onChange={event => edit({ ...draft, input: event.target.value || undefined })} /></label>
+      <label className="own-field"><b>입력</b><small>실행할 때 표준 입력으로 읽을 값. 비워도 됩니다.</small><textarea {...typing} className="own-code" rows={2} value={draft.input ?? ''} onChange={event => edit({ ...draft, input: event.target.value || undefined })} /></label>
       <label className="own-field"><b>출력</b><textarea {...typing} className="own-code" rows={3} value={draft.output ?? ''} onChange={event => edit({ ...draft, output: event.target.value || undefined })} /></label>
       <div className="exam-row"><button type="button" className={plain} disabled={busy || !draft.code.trim()} onClick={() => void output()}>실행해서 출력 넣기</button>{busy && stop && <button type="button" className={plain} onClick={stop}>멈추기</button>}</div></>}
     {draft.type === 'sheet' && <div className="own-row"><label className="own-field"><b>종이</b><select value={draft.paper} onChange={event => edit({ ...draft, paper: event.target.value as typeof draft.paper })}><option value="lined">줄</option><option value="grid">모눈</option><option value="plain">빈 종이</option></select></label>
@@ -184,8 +185,8 @@ export function BookDialog({ close, pending: asked, suggestion, current, run, bu
   /** 비워 둔 글은 남기지 않는다. */
   function finish(block: Block) { setForm(undefined); const now = latest.current.find(item => item.id === open)?.blocks.find(item => item.id === block.id); if (now?.type === 'text' && !now.text.trim()) update(old => dropBlock(old, block.id)); }
   const back = () => { if (inking) { setInking(undefined); return; } if (form && book) finish(book.blocks.find(block => block.id === form)!); if (book) setOpen(undefined); else close(); };
-  const usable = current && /\.(py|c)$/i.test(current.name) ? current : undefined;
-  const codeOf = (node: FileNode): NewBlock => ({ type: 'code', language: /\.c$/i.test(node.name) ? 'c' : 'python', name: node.name, code: node.content });
+  const usable = current && runnableLanguage(current.name) ? current : undefined;
+  const codeOf = (node: FileNode): NewBlock => ({ type: 'code', language: languageOf(node.name) ?? 'python', name: node.name, code: node.content });
   const heading = pending ? '교재에 담기' : inking && book ? `필기 · ${book.title}` : book ? book.title : '내 교재';
 
   const list = books && !pending && !book && <>

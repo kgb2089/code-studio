@@ -37,10 +37,11 @@ import { TraceLinkedList } from './TraceLinkedList';
 import { TraceGraph } from './TraceGraph';
 import { DictionaryView } from './DictionaryView';
 import { createDictTracker, type DictStep } from './pythonDictSteps';
-import { listId } from '../engines/pythonValues';
+import { containerWords, listId } from '../engines/pythonValues';
 import { createListTracker, is2DArray, type ListStep } from './pythonListSteps';
 import { matchArrayPointers, type PointerTargets } from './arrayPointers';
 import type { SceneSource } from '../textbook/scene';
+import { languageName } from '../engines/languages';
 import type { Language } from '../types/ide';
 import type { TraceResult, TraceStep, TraceValue, TraceVariable } from '../types/trace';
 
@@ -220,8 +221,8 @@ function buildEnrichedSteps(steps: TraceStep[], sourceCode: string, language: La
   const trackLinear = createLinearTracker();
   const trackLinked = createLinkedListTracker(steps, language);
   const trackGraphs = createGraphTracker(sourceCode);
-  const trackLists = createListTracker();
-  const trackDicts = createDictTracker();
+  const trackLists = createListTracker(language);
+  const trackDicts = createDictTracker(language);
   let prevStdoutLen = 0;
 
   const seen = new Map<number, number>();
@@ -237,7 +238,7 @@ function buildEnrichedSteps(steps: TraceStep[], sourceCode: string, language: La
     const tree = trackTree(step);
     const linked = trackLinked(step, vars.allVars);
     const previousStep = steps[rawIndex - 1];
-    const previousLine = language === 'python' && previousStep?.event === 'line' &&
+    const previousLine = language !== 'c' && previousStep?.event === 'line' &&
       previousStep.frames.at(-1)?.id === step.frames.at(-1)?.id
       ? (codeLines[previousStep.line - 1] ?? '').trim() : '';
     const linearChanges = trackLinear(vars.arrays1D, step, previousLine);
@@ -295,7 +296,7 @@ function buildEnrichedSteps(steps: TraceStep[], sourceCode: string, language: La
     else arraysByFrame.set(frameId, nextArrays);
 
     // Python 리스트는 객체마다 따로 강조한다. 나머지는 첫 배열이 그대로여도 새로 선언되거나 바뀐 다른 배열의 단계를 보인다.
-    const isCondLine = /^(if|elif|else\s+if|while)\b/.test(codeLine);
+    const isCondLine = (language === 'javascript' ? /^(?:\}\s*)?(?:if|else\s+if|while)\b/ : /^(if|elif|else\s+if|while)\b/).test(codeLine);
     const comparedName = isCondLine ? codeLine.match(/\b([A-Za-z_]\w*)\s*\[/)?.[1] : undefined;
     let arrayIndex = arrays.findIndex(({ before, items }) => before &&
       (items.length !== before.length || items.some((item, i) => item.display !== before[i].display)));
@@ -362,7 +363,7 @@ function buildEnrichedSteps(steps: TraceStep[], sourceCode: string, language: La
         if (comparedIndices.length >= 2) {
           const a = comparedIndices[0];
           const b = comparedIndices[1];
-          const opMatch = codeLine.match(/(<=|>=|==|!=|<|>)/);
+          const opMatch = codeLine.match(/(<=|>=|===?|!==?|<|>)/);
           const op = opMatch ? opMatch[1] : 'vs';
           compareExpr = `${primaryArr[a].display} ${op} ${primaryArr[b].display}`;
         } else {
@@ -522,8 +523,9 @@ function RealArraySimulationView({
   swappedPair,
   indexPointers,
   pointerTargets,
-  linear, change,
+  linear, change, listWord,
 }: {
+  listWord: string;
   label: string;
   listNumber?: number;
   listLength?: number;
@@ -561,7 +563,7 @@ function RealArraySimulationView({
     return {
       ...attrs,
       'data-list-change': index,
-      'aria-label': '리스트 #' + listNumber + '[' + index + '] 변경 ' + items[index].display,
+      'aria-label': listWord + ' #' + listNumber + '[' + index + '] 변경 ' + items[index].display,
     };
   }
   const [userMode, setUserMode] = useState<ArrayViewMode>('auto');
@@ -580,7 +582,7 @@ function RealArraySimulationView({
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
           <BarChart3 className="w-3.5 h-3.5 text-sky-400" />
           <span className="break-all font-bold text-[var(--text-primary)]">{label}</span>
-          {listNumber && <span className="text-sky-400">리스트 #{listNumber}</span>}
+          {listNumber && <span className="text-sky-400">{listWord} #{listNumber}</span>}
           <span className="text-[var(--text-muted)]">({linear?.warning ? '?' : linear?.count ?? listLength ?? items.length})</span>
           {!linear && listLength !== undefined && listLength > items.length &&
             <span className="text-amber-500">앞 {items.length}개만 기록</span>}
@@ -892,7 +894,8 @@ function RealArraySimulationView({
 /**
  * 2차원 배열 / DP 테이블 시각화
  */
-function RealMatrix2DView({ name, value, changes, pointerTargets, numbers }: {
+function RealMatrix2DView({ name, value, changes, pointerTargets, numbers, listWord }: {
+  listWord: string;
   numbers: Map<string, number>;
   pointerTargets: PointerTargets;
   name: string;
@@ -911,7 +914,7 @@ function RealMatrix2DView({ name, value, changes, pointerTargets, numbers }: {
       <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-root)]/40 text-[11px] font-mono font-bold text-indigo-400">
         {shape ? '2차원 배열' : '2D 테이블 / DP 배열'} <span className="text-[var(--text-primary)]">{name}</span>
         {' '}({shape?.rows ?? rows.length}×{shape?.columns ?? fullCols})
-        {number && <span className="ml-2">리스트 #{number}</span>}
+        {number && <span className="ml-2">{listWord} #{number}</span>}
         {clippedRows && <div className="mt-1 text-amber-500">긴 행은 앞 40개만 기록합니다.</div>}
         {shape && <span className="ml-2 text-[var(--text-secondary)]">{value.type} · {value.address}</span>}
         {cropped && <div className="mt-1 text-amber-500">앞 {rows.length}행 × {maxCols}열만 기록합니다.</div>}
@@ -932,7 +935,7 @@ function RealMatrix2DView({ name, value, changes, pointerTargets, numbers }: {
                 <th scope="row" className="px-2 py-1 border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[10px] font-bold">{rIdx}
                   {numbers.has(row.address ?? '') && (
                     <span className="ml-1 text-sky-400" data-list-row={numbers.get(row.address!)}>
-                      리스트 #{numbers.get(row.address!)}
+                      {listWord} #{numbers.get(row.address!)}
                     </span>
                   )}
                 </th>
@@ -1014,6 +1017,7 @@ export function TraceVisualizer({
   const rawSteps = traceResult?.steps ?? noSteps;
 
   const traceLanguage = traceResult?.language ?? language;
+  const listWord = containerWords(traceLanguage).list;
   const stopRun = traceResult?.breakpoints;
   const enrichedAll = useMemo(
     () => buildEnrichedSteps(rawSteps, sourceCode, traceLanguage, !!stopRun),
@@ -1364,8 +1368,8 @@ export function TraceVisualizer({
           <div className="flex flex-col items-center justify-center py-12 gap-3 text-sky-400">
             <RotateCcw className="w-6 h-6 animate-spin" />
             <p className="text-xs font-medium">
-              {language === 'python'
-                ? 'Python 코드를 실제 실행하며 시뮬레이션 장면을 기록하는 중...'
+              {language !== 'c'
+                ? `${languageName(language)} 코드를 실제 실행하며 시뮬레이션 장면을 기록하는 중...`
                 : 'C17 코드를 Clang으로 컴파일하고 시뮬레이션 장면을 기록하는 중...'}
             </p>
           </div>
@@ -1516,7 +1520,7 @@ export function TraceVisualizer({
               const id = listId(variable.value);
               const diff = id ? current.lists.diffs.get(id) : undefined;
               const number = id ? current.lists.numbers.get(id) : undefined;
-              return <RealArraySimulationView
+              return <RealArraySimulationView listWord={listWord}
                 key={number ? 'list:' + number : names.join('_')}
                 listNumber={number}
                 listLength={variable.value.listLength}
@@ -1534,7 +1538,7 @@ export function TraceVisualizer({
 
             {/* 2D DP 테이블 */}
             {stepVars.arrays2D.map((mat) => (
-              <RealMatrix2DView
+              <RealMatrix2DView listWord={listWord}
                 key={mat.name}
                 numbers={current.lists.numbers}
                 name={mat.name}
@@ -1545,7 +1549,7 @@ export function TraceVisualizer({
             ))}
 
             {current.dicts.cards.map(card => (
-              <DictionaryView key={card.number} card={card} lists={current.lists.numbers}
+              <DictionaryView language={traceLanguage} key={card.number} card={card} lists={current.lists.numbers}
                 dicts={current.dicts.numbers} previous={enrichedAll[current.rawIndex - 1]} />
             ))}
 

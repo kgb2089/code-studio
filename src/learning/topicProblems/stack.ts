@@ -54,6 +54,17 @@ for (int i = 0; s[i] != '\0'; i++) {
     }
 }
 printf("%d\n", deepest);`,
+    js: raw`const stack = [];
+let deepest = 0;
+for (const mark of s) {
+  if (mark === '(') {
+    stack.push(mark);
+    deepest = Math.max(deepest, stack.length);
+  } else {
+    stack.pop();
+  }
+}
+console.log(deepest);`,
   },
   {
     id: 'DS-0502', title: '설거지하고 남은 접시', level: '입문', tags: ['후입선출', 'top'],
@@ -91,6 +102,11 @@ if (left > 0) {
 } else {
     printf("0 0\n");
 }`,
+    js: raw`const stack = [];
+for (const plate of a) stack.push(plate);
+for (let i = 0; i < k; i++) stack.pop();
+if (stack.length > 0) console.log(stack.at(-1), stack.length);
+else console.log(0, 0);`,
   },
   {
     id: 'DS-0503', title: '처음으로 어긋난 단추', level: '기초', tags: ['괄호 짝', '오류 위치'],
@@ -144,6 +160,19 @@ if (answer == 0 && count > 0) {
     answer = i + 1;  // 끝까지 갔는데 남아 있다
 }
 printf("%d\n", answer);` },
+    js: raw`const pair = { ')': '(', ']': '[', '}': '{' };
+const stack = [];
+let answer = 0;
+for (let i = 0; i < s.length; i++) {
+  if (!(s[i] in pair)) {
+    stack.push(s[i]);
+  } else if (stack.pop() !== pair[s[i]]) { // 비어 있으면 undefined라서 함께 걸러진다
+    answer = i + 1;
+    break;
+  }
+}
+if (answer === 0 && stack.length > 0) answer = s.length + 1;
+console.log(answer);`,
   },
   {
     id: 'DS-0504', title: '만나면 터지는 풍선', level: '기초', tags: ['이웃 지우기', 'top 비교'],
@@ -189,6 +218,12 @@ for (int i = 0; i < count; i++) {
     printf("%s%d", i ? " " : "", a[i]);
 }
 printf("\n");`,
+    js: raw`const stack = [];
+for (const color of a) {
+  if (stack.at(-1) === color) stack.pop(); // 둘이 함께 터진다
+  else stack.push(color);
+}
+console.log(stack.length > 0 ? stack.join(' ') : 0);`,
   },
   {
     id: 'DS-0505', title: '기호가 뒤에 오는 계산기', level: '기초', tags: ['후위 표기식', '계산'],
@@ -237,6 +272,17 @@ for (int i = 0; s[i] != '\0'; i++) {
     }
 }
 printf("%d\n", stack[0]);`,
+    js: raw`const stack = [];
+for (const mark of s) {
+  if (mark >= '0' && mark <= '9') {
+    stack.push(Number(mark));
+  } else {
+    const right = stack.pop(); // 먼저 나온 것이 오른쪽 값이다
+    const left = stack.pop();
+    stack.push(mark === '+' ? left + right : left - right);
+  }
+}
+console.log(stack[0]);`,
   },
   {
     id: 'DS-0506', title: '건물 벽의 큰 현수막', level: '중급', tags: ['단조 스택', '직사각형'],
@@ -285,6 +331,18 @@ for (int i = 0; i <= n; i++) {
     }
 }
 printf("%d\n", best);` },
+    js: raw`a.push(0); // 끝에서 모두 꺼내지게 한다
+const stack = []; // 높이가 커지는 순서로 번호를 쌓는다
+let best = 0;
+for (let i = 0; i < a.length; i++) {
+  while (stack.length > 0 && a[stack.at(-1)] >= a[i]) {
+    const tall = a[stack.pop()];
+    const left = stack.length > 0 ? stack.at(-1) + 1 : 0;
+    best = Math.max(best, tall * (i - left));
+  }
+  stack.push(i);
+}
+console.log(best);`,
   },
   {
     id: 'DS-0507', title: '가장 작은 번호판', level: '중급', tags: ['단조 스택', '탐욕'],
@@ -329,5 +387,15 @@ for (int i = 0; s[i] != '\0'; i++) {
 }
 stack[size] = '\0';  // 덜 뗐으면 뒤에서 마저 뗀다
 printf("%s\n", stack);` },
+    js: raw`let left = k; // 더 뗄 수 있는 장수
+const stack = [];
+for (const digit of s) {
+  while (left > 0 && stack.length > 0 && stack.at(-1) > digit) {
+    stack.pop();
+    left--;
+  }
+  stack.push(digit);
+}
+console.log(stack.slice(0, s.length - k).join('')); // 덜 뗐으면 뒤에서 마저 뗀다`,
   },
 ]);

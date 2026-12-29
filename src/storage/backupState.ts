@@ -1,7 +1,10 @@
+import { isLanguage } from '../engines/languages';
 import { readDaily } from '../learning/daily';
 import { portableExams, readExams } from '../learning/exam/records';
 import { readGrammar } from '../learning/grammar/records';
 import { portableOwn, readOwn } from '../learning/own/records';
+import { portableReading, readReading } from '../learning/reading/records';
+import { readToday } from '../learning/today';
 import { readNotebook } from '../learning/review';
 import { readProgress } from '../learning/progress';
 import { readBases, type SqlBase } from '../sql/records';
@@ -65,7 +68,7 @@ export function readExtras(data: RecordValue, projects: Set<string>, files: Map<
     || !validIds(openFileIds) || !validIds(recentFileIds)
     || (activeFileId !== null && (typeof activeFileId !== 'string' || !openFileIds.includes(activeFileId)
       || files.get(activeFileId)?.projectId !== activeProjectId))
-    || (language !== 'python' && language !== 'c') || typeof stdin !== 'string') {
+    || !isLanguage(language) || typeof stdin !== 'string') {
     throw new Error('백업의 열린 파일, 프로젝트 또는 입력 정보가 올바르지 않습니다.');
   }
   // 이전 v2의 필드 누락과 사용자가 명시적으로 비운 진도를 구분한다.
@@ -76,9 +79,11 @@ export function readExtras(data: RecordValue, projects: Set<string>, files: Map<
   const sql = session.sql === undefined ? {} : { sql: readGrammar(session.sql, true, 'sql') };
   const exams = session.exams === undefined ? {} : { exams: readExams(session.exams, true) };
   const own = session.ownProblems === undefined ? {} : { ownProblems: readOwn(session.ownProblems, true) };
+  const review = session.review === undefined ? {} : { review: readToday(session.review, true) };
+  const readings = session.readings === undefined ? {} : { readings: readReading(session.readings, true) };
   const books = data.textbooks === undefined ? {} : { textbooks: readBooks(data.textbooks) };
   const bases = data.databases === undefined ? {} : { databases: readBases(data.databases) };
-  return { settings, layout, ...books, ...bases, session: { ...daily, ...notes, ...grammar, ...sql, ...exams, ...own, activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, ...progress } };
+  return { settings, layout, ...books, ...bases, session: { ...daily, ...notes, ...grammar, ...sql, ...exams, ...own, ...review, ...readings, activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, ...progress } };
 }
 
 // 기존 세션에는 삭제한 파일이 최근 목록에 남을 수 있다. 내보낼 사본에서만 정리한다.
@@ -97,6 +102,8 @@ export function portableSession(session: WorkspaceSession, projects: Project[], 
     ...(session.sql === undefined ? {} : { sql: session.sql }),
     ...(session.exams === undefined ? {} : { exams: portableExams(session.exams) }),
     ...(session.ownProblems === undefined ? {} : { ownProblems: portableOwn(session.ownProblems) }),
+    ...(session.readings === undefined ? {} : { readings: portableReading(session.readings) }),
+    ...(session.review === undefined ? {} : { review: session.review }),
     ...(session.learningProgress === undefined ? {} : { learningProgress: session.learningProgress }),
     language: session.language, stdin: session.stdin, testCases: session.testCases ?? [],
   };

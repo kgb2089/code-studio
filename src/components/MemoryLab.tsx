@@ -2,7 +2,7 @@ import { PredictionLab } from './PredictionLab';
 import type { PracticeRunner } from '../learning/prediction';
 import { useState } from 'react';
 import { memoryExamples, memoryFilename } from '../learning/memory';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 
 export function MemoryLab({names, copy, runPractice, busy}: {
   runPractice: PracticeRunner;

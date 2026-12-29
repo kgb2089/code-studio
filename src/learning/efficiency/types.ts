@@ -1,4 +1,4 @@
-import type { Language } from '../../types/ide';
+import type { StudyLanguage as Language } from '../../types/ide';
 
 /** 이론에서 말하는 늘어나는 모양 */
 export interface Growth { id: string; label: string; of(n: number): number; about: string }

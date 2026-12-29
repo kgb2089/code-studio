@@ -312,6 +312,7 @@ export function BottomPanel({
                   <span>
                     {language === 'c'
                       ? 'Clang/LLVM으로 C17 컴파일 및 WASI 실행 중...'
+                      : language === 'javascript' ? 'JavaScript 실행 중...'
                       : 'Pyodide(Python 3) 실행 중...'}
                   </span>
                 </div>
@@ -420,8 +421,8 @@ export function BottomPanel({
                 ) : (
                   <span>
                     {canAsk && !stdin ? '비워 두면 실행 중에 물어봅니다. 여기에 적으면 ' : '실행 전에 입력할 값을 미리 작성하세요. '}
-                    Python의 <code className="text-sky-400">input()</code>과 C언어의{' '}
-                    <code className="text-emerald-400">scanf()</code>에 순서대로 전달됩니다.
+                    Python의 <code className="text-sky-400">input()</code>, C언어의{' '}
+                    <code className="text-emerald-400">scanf()</code>, JavaScript의 <code className="text-amber-500">prompt()</code>나 readline에 순서대로 전달됩니다.
                   </span>
                 )}
                 <button
@@ -582,7 +583,7 @@ export function BottomPanel({
                 <div className="p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                   <div className="text-[10px] text-[var(--text-muted)]">선택 엔진</div>
                   <div className="font-semibold mt-0.5">
-                    {language === 'python' ? 'Pyodide (Python 3)' : 'YoWASP Clang (C17)'}
+                    {language === 'python' ? 'Pyodide (Python 3)' : language === 'c' ? 'YoWASP Clang (C17)' : '브라우저 (JavaScript)'}
                   </div>
                 </div>
                 <div className="p-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)]">

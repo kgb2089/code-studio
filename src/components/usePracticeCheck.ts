@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { PracticeRunner } from '../learning/prediction';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import type { TraceResult } from '../types/trace';
 
 // 내장 실습은 문제별로 결과만 보관하고 실패 시 작성한 답을 유지한다.

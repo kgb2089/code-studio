@@ -1,4 +1,4 @@
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import { getLearningTopicById, generateLearningSteps } from './index';
 import { graphInput, isTraversal } from './graphComparison';
 import { parseBag } from './knapsack';

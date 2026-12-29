@@ -1,3 +1,4 @@
+import { heap } from '../jsParts';
 import { raw, repeat, topicSet, type Values, type InputSpec } from './spec';
 
 // 1번부터 세는 배열에 담은 최소 힙. 큰 값이 먼저 필요하면 부호를 바꾸어 넣는다.
@@ -62,6 +63,8 @@ export default topicSet('ds-heap', '힙', [
 print(x // 2, left if left <= n else 0, right if right <= n else 0)`,
     c: raw`int left = 2 * x, right = 2 * x + 1;
 printf("%d %d %d\n", x / 2, left <= n ? left : 0, right <= n ? right : 0);`,
+    js: raw`const left = 2 * x, right = 2 * x + 1;
+console.log(Math.floor(x / 2), left <= n ? left : 0, right <= n ? right : 0);`,
   },
   {
     id: 'DS-1002', title: '가벼운 짐부터 내리기', level: '입문', tags: ['최소 힙', '넣고 꺼내기'],
@@ -103,6 +106,13 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d %d\n", total, size);` },
+    js: { top: heap, body: raw`const cart = new Heap((a, b) => a < b);
+let total = 0;
+for (const weight of a) {
+  if (weight > 0) cart.push(weight);
+  else if (cart.size > 0) total += cart.pop();
+}
+console.log(total, cart.size);` },
   },
   {
     id: 'DS-1003', title: '규칙이 깨진 첫 칸', level: '입문', tags: ['힙 조건', '부모와 비교'],
@@ -140,6 +150,14 @@ for (int i = 2; i <= n && answer == 0; i++) {
     }
 }
 printf("%d\n", answer);`,
+    js: raw`let answer = 0;
+for (let i = 2; i <= n; i++) {
+  if (a[i - 1] < a[Math.floor(i / 2) - 1]) { // 배열은 0번부터 센다
+    answer = i;
+    break;
+  }
+}
+console.log(answer);`,
   },
   {
     id: 'DS-1004', title: '힙의 맨 끝에 끼어들기', level: '기초', tags: ['올려 보내기', '교환'],
@@ -185,6 +203,15 @@ for (int i = 1; i <= n + 1; i++) {
     printf("%s%d", i > 1 ? " " : "", heap[i]);
 }
 printf("\n");`,
+    js: raw`const heap = [0, ...a, x]; // 0번 칸은 비워 둔다
+let at = n + 1;
+while (at > 1) {
+  const parent = Math.floor(at / 2);
+  if (heap[parent] <= heap[at]) break;
+  [heap[parent], heap[at]] = [heap[at], heap[parent]];
+  at = parent;
+}
+console.log(heap.slice(1).join(' '));`,
   },
   {
     id: 'DS-1005', title: '맨 위를 K번 꺼낸 힙', level: '기초', tags: ['내려 보내기', '작은 자식'],
@@ -254,6 +281,22 @@ for (int i = 1; i <= size; i++) {
     printf("%s%d", i > 1 ? " " : "", heap[i]);
 }
 printf("\n");`,
+    js: raw`const heap = [0, ...a]; // 0번 칸은 비워 둔다
+for (let turn = 0; turn < k; turn++) {
+  const last = heap.pop();
+  if (heap.length === 1) break;
+  heap[1] = last;
+  const size = heap.length - 1;
+  let at = 1;
+  while (at * 2 <= size) {
+    let child = at * 2;
+    if (child < size && heap[child + 1] < heap[child]) child++; // 오른쪽이 더 작다
+    if (heap[child] >= heap[at]) break;
+    [heap[at], heap[child]] = [heap[child], heap[at]];
+    at = child;
+  }
+}
+console.log(heap.length > 1 ? heap.slice(1).join(' ') : 0);`,
   },
   {
     id: 'DS-1006', title: '지금까지의 K등 점수', level: '기초', tags: ['크기 K인 힙', '흐르는 자료'],
@@ -293,6 +336,14 @@ print(*answer)` },
     printf("%s%d", i ? " " : "", size == k ? heap[1] : 0);
 }
 printf("\n");` },
+    js: { top: heap, body: raw`const best = new Heap((a, b) => a < b); // 지금까지의 상위 K개
+const answer = [];
+for (const score of a) {
+  best.push(score);
+  if (best.size > k) best.pop();
+  answer.push(best.size === k ? best.top : 0);
+}
+console.log(answer.join(' '));` },
   },
   {
     id: 'DS-1007', title: '밧줄을 하나로 잇기', level: '기초', tags: ['작은 것 두 개', '다시 넣기'],
@@ -333,6 +384,15 @@ while (size > 1) {
     push(first + second);  // 이은 밧줄도 다시 후보가 된다
 }
 printf("%lld\n", total);` },
+    js: { top: heap, body: raw`const ropes = new Heap((a, b) => a < b);
+for (const rope of a) ropes.push(rope);
+let total = 0;
+while (ropes.size > 1) {
+  const joined = ropes.pop() + ropes.pop();
+  total += joined;
+  ropes.push(joined); // 이은 밧줄도 다시 후보가 된다
+}
+console.log(total);` },
   },
   {
     id: 'DS-1008', title: '한 명 올 때마다 가운데 키', level: '중급', tags: ['힙 두 개', '중앙값'],
@@ -404,6 +464,16 @@ int pop(struct Heap *heap) {
     printf("%s%d", i ? " " : "", -small.items[1]);
 }
 printf("\n");` },
+    js: { top: heap, body: raw`const small = new Heap((a, b) => a > b); // 작은 쪽 절반. 맨 위가 가장 크다
+const large = new Heap((a, b) => a < b); // 큰 쪽 절반. 맨 위가 가장 작다
+const answer = [];
+for (const height of a) {
+  small.push(height);
+  large.push(small.pop());
+  if (large.size > small.size) small.push(large.pop());
+  answer.push(small.top);
+}
+console.log(answer.join(' '));` },
   },
   {
     id: 'DS-1009', title: '책상을 몇 개 놓을까', level: '중급', tags: ['끝나는 때', '겹치는 시간'],
@@ -449,6 +519,13 @@ for (int i = 0; i < n; i++) {
     push(uses[i][1]);
 }
 printf("%d\n", size);` },
+    js: { top: heap, body: raw`uses.sort((a, b) => a[0] - b[0]);
+const desks = new Heap((a, b) => a < b); // 책상마다 비는 때
+for (const [start, end] of uses) {
+  if (desks.size > 0 && desks.top <= start) desks.pop(); // 가장 먼저 빈 책상을 이어 쓴다
+  desks.push(end);
+}
+console.log(desks.size);` },
   },
   {
     id: 'DS-1010', title: '하루에 하나씩 하는 심부름', level: '중급', tags: ['마감', '바꾸어 넣기'],
@@ -496,5 +573,14 @@ while (size > 0) {
     total += pop();
 }
 printf("%d\n", total);` },
+    js: { top: heap, body: raw`jobs.sort((a, b) => a[0] - b[0]);
+const chosen = new Heap((a, b) => a < b); // 하기로 한 심부름의 용돈
+let total = 0;
+for (const [day, money] of jobs) {
+  chosen.push(money);
+  total += money;
+  if (chosen.size > day) total -= chosen.pop(); // 날이 모자라면 가장 적은 것을 버린다
+}
+console.log(total);` },
   },
 ]);

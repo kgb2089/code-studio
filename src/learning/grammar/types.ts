@@ -1,4 +1,4 @@
-import type { Language } from '../../types/ide';
+import type { StudyLanguage as Language } from '../../types/ide';
 
 export type Level = '입문' | '기초' | '중급';
 export type Form = 'output' | 'blank' | 'bug' | 'write';

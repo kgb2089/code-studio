@@ -54,6 +54,22 @@ void choose(int n, int m, int count, int low) {  // low번부터 고를 수 있�
         choose(n, m, count + 1, student + 1);
     }
 }`, body: raw`choose(n, m, 0, 1);` },
+    js: raw`const chosen = [], rows = [];
+
+function choose(low) { // low번부터 고를 수 있다
+  if (chosen.length === m) {
+    rows.push(chosen.join(' '));
+    return;
+  }
+  for (let student = low; student <= n; student++) {
+    chosen.push(student);
+    choose(student + 1);
+    chosen.pop(); // 되돌린다
+  }
+}
+
+choose(1);
+console.log(rows.join('\n'));`,
   },
   {
     id: 'AL-1502', title: '키 차이가 크지 않은 줄', level: '입문', tags: ['순열', '가지 자르기'],
@@ -108,6 +124,21 @@ int stand(int n, int k, int count, int last) {  // last 다음에 설 사람을 
     }
     return ways;
 }`, body: raw`printf("%d\n", stand(n, k, 0, 0));` },
+    js: raw`const used = Array(n).fill(false);
+
+function stand(count, last) { // last 다음에 설 사람을 고른다
+  if (count === n) return 1;
+  let ways = 0;
+  for (let i = 0; i < n; i++) {
+    if (used[i] || (count > 0 && Math.abs(a[i] - last) > k)) continue;
+    used[i] = true;
+    ways += stand(count + 1, a[i]);
+    used[i] = false; // 되돌린다
+  }
+  return ways;
+}
+
+console.log(stand(0, 0));`,
   },
   {
     id: 'AL-1503', title: '저울 한도에 가장 가깝게', level: '입문', tags: ['부분집합', '넣거나 빼거나'],
@@ -151,6 +182,13 @@ print(load(0, 0))`,
     }
     return best;
 }`, body: raw`printf("%d\n", load(n, k, 0, 0));` },
+    js: raw`function load(i, total) { // i번째 돌부터 고른다
+  if (i === n) return total;
+  const skip = load(i + 1, total); // 올리지 않는다
+  return total + a[i] <= k ? Math.max(skip, load(i + 1, total + a[i])) : skip;
+}
+
+console.log(load(0, 0));`,
   },
   {
     id: 'AL-1504', title: '구멍 난 판의 퀸', level: '기초', tags: ['N퀸', '놓을 수 없는 칸'],
@@ -214,6 +252,22 @@ int place(int n, int row) {
     }
     return ways;
 }`, body: raw`printf("%d\n", place(n, 0));` },
+    js: raw`const queens = []; // 줄마다 퀸을 놓은 칸
+
+function place(row) {
+  if (row === n) return 1;
+  let ways = 0;
+  for (let col = 0; col < n; col++) {
+    const safe = queens.every((old, i) => col !== old && Math.abs(col - old) !== row - i);
+    if (land[row][col] !== 0 || !safe) continue;
+    queens.push(col);
+    ways += place(row + 1);
+    queens.pop(); // 되돌린다
+  }
+  return ways;
+}
+
+console.log(place(0));`,
   },
   {
     id: 'AL-1505', title: '글자 조각으로 만든 사전', level: '기초', tags: ['겹치지 않는 순열', '사전 순서'],
@@ -279,6 +333,28 @@ while (s[size]) {
     size++;
 }
 printf("%s\n", build(k, size, 0) ? word : "0");` },
+    js: raw`const letters = [...s].sort();
+const used = letters.map(() => false);
+let count = 0, answer = '0';
+
+function build(word) {
+  if (word.length === letters.length) {
+    count++;
+    if (count === k) answer = word;
+    return;
+  }
+  let before = ''; // 이 자리에 방금 써 본 글자
+  for (let i = 0; i < letters.length && count < k; i++) {
+    if (used[i] || letters[i] === before) continue; // 같은 글자는 한 번만
+    before = letters[i];
+    used[i] = true;
+    build(word + letters[i]);
+    used[i] = false; // 되돌린다
+  }
+}
+
+build('');
+console.log(answer);`,
   },
   {
     id: 'AL-1506', title: '모든 방을 한 번씩 순찰하기', level: '기초', tags: ['격자 탐색', '모두 지나기'],
@@ -347,6 +423,19 @@ for (int i = 0; i < r; i++) {
     }
 }
 printf("%d\n", walk(r, c, 0, 0, rooms - 1));` },
+    js: raw`function walk(i, j, left) { // left는 아직 지나지 않은 방의 수
+  if (i === r - 1 && j === c - 1) return left === 0 ? 1 : 0;
+  let ways = 0;
+  land[i][j] = 1;
+  for (const [x, y] of [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]]) {
+    if (land[x]?.[y] === 0) ways += walk(x, y, left - 1); // 판 밖이면 undefined다
+  }
+  land[i][j] = 0; // 되돌린다
+  return ways;
+}
+
+const rooms = land.flat().filter(cell => cell === 0).length;
+console.log(walk(0, 0, rooms - 1));`,
   },
   {
     id: 'AL-1507', title: '실력이 비슷한 두 편', level: '기초', tags: ['반씩 나누기', '조합'],
@@ -398,6 +487,17 @@ print(split(1, 1, a[0]))`,
     }
     return best;
 }`, body: raw`printf("%d\n", split(n, 1, 1, a[0]));` },
+    js: raw`const half = n / 2;
+
+function split(i, count, gap) { // count는 첫째 편의 인원
+  if (i === n) return Math.abs(gap);
+  let best = Infinity;
+  if (count < half) best = split(i + 1, count + 1, gap + a[i]);
+  if (i - count < half) best = Math.min(best, split(i + 1, count, gap - a[i]));
+  return best;
+}
+
+console.log(split(1, 1, a[0]));`,
   },
   {
     id: 'AL-1508', title: '지도에 필요한 물감 수', level: '중급', tags: ['그래프 색칠', '새 색을 아끼기'],
@@ -477,6 +577,30 @@ void paint(int n, int land, int used) {  // used는 지금까지 쓴 색의 수
 best = n;
 paint(n, 0, 0);
 printf("%d\n", best);` },
+    js: raw`const near = Array.from({ length: n + 1 }, () => []);
+for (const [u, v] of edges) {
+  near[u].push(v);
+  near[v].push(u);
+}
+const colors = Array(n + 1).fill(0); // 0은 아직 칠하지 않은 나라
+let best = n;
+
+function paint(country, used) { // used는 지금까지 쓴 색의 수
+  if (used >= best) return; // 더 나아질 수 없다
+  if (country > n) {
+    best = used;
+    return;
+  }
+  for (let color = 1; color <= used + 1; color++) { // 쓴 색과 새 색 하나
+    if (near[country].some(other => colors[other] === color)) continue;
+    colors[country] = color;
+    paint(country + 1, Math.max(used, color));
+    colors[country] = 0; // 되돌린다
+  }
+}
+
+paint(1, 0);
+console.log(best);`,
   },
   {
     id: 'AL-1509', title: '모든 가게를 들르는 배달', level: '중급', tags: ['외판원 순회', '비용으로 자르기'],
@@ -540,6 +664,25 @@ void deliver(int n, int shop, int count, int cost) {
     }
 }`, body: raw`deliver(n, 0, 1, 0);
 printf("%d\n", best);` },
+    js: raw`const visited = Array(n).fill(false);
+let best = Infinity;
+
+function deliver(shop, count, cost) {
+  if (cost >= best) return; // 더 나아질 수 없다
+  if (count === n) {
+    best = Math.min(best, cost + costs[shop][0]);
+    return;
+  }
+  for (let other = 1; other < n; other++) {
+    if (visited[other]) continue;
+    visited[other] = true;
+    deliver(other, count + 1, cost + costs[shop][other]);
+    visited[other] = false; // 되돌린다
+  }
+}
+
+deliver(0, 1, 0);
+console.log(best);`,
   },
   {
     id: 'AL-1510', title: '수 사이에 기호 세 가지', level: '중급', tags: ['식 만들기', '곱셈 먼저'],
@@ -581,5 +724,14 @@ print(build(1, 0, a[0]))`,
         + build(n, k, i + 1, total + term, -a[i])
         + build(n, k, i + 1, total, term * a[i]);
 }`, body: raw`printf("%d\n", build(n, k, 1, 0, a[0]));` },
+    js: raw`function build(i, total, term) { // term은 아직 더하지 않은 마지막 덩어리
+  if (i === n) return total + term === k ? 1 : 0;
+  const plus = build(i + 1, total + term, a[i]);
+  const minus = build(i + 1, total + term, -a[i]);
+  const times = build(i + 1, total, term * a[i]);
+  return plus + minus + times;
+}
+
+console.log(build(1, 0, a[0]));`,
   },
 ]);

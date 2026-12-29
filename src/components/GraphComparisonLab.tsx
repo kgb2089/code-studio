@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import type { Graph, Traversal } from '../learning/graphComparison';
 import { graphCode, matchesGraph } from '../learning/graphCode';
 import type { OutputRunner } from '../learning/sortComparison';

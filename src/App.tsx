@@ -1,3 +1,4 @@
+import { allLanguages, extensionOf, languageOf, runnableLanguage } from './engines/languages';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessoryBar } from './components/AccessoryBar';
 import { BottomPanel } from './components/BottomPanel';
@@ -6,12 +7,18 @@ import { EditorPane, type EditorPaneHandle } from './components/EditorPane';
 import { InstallBanner } from './components/InstallBanner';
 import { firstGrammarView, GrammarPanel } from './components/GrammarPanel';
 import type { Draft } from './components/GrammarQuestion';
-import { solvedByDay } from './learning/grammar/records';
+import { recordAnswer, solvedByDay } from './learning/grammar/records';
 import { LearningPanel } from './components/LearningPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
 import { RestoreDialog } from './components/RestoreDialog';
 import type { ZoneId } from './help/topics';
+import type { Entry, Lesson } from './help/find';
+import type { Tour } from './help/tours';
+import { canWaitForInput } from './engines/inputSupport';
+import type { WindowId } from './help/windows';
+import type { Start } from './components/HelpGuide';
+import type { LearningWindow } from './components/LearningPanel';
 import { SavePanel } from './components/SavePanel';
 import { SaveIndicator, SaveWarning } from './components/SaveIndicator';
 import { StatusBar } from './components/StatusBar';
@@ -22,8 +29,13 @@ import type { PendingBlocks } from './components/BookDialog';
 import type { SqlMemory } from './components/SqlDialog';
 import type { SceneSource } from './textbook/scene';
 import { joinInputs } from './components/LiveInput';
-import { ExamBar, ExamLoadFailed, LoadFailed } from './components/ExamBar';
+import { ExamBar, ReadingBar, ExamLoadFailed, LoadFailed } from './components/ExamBar';
 import { useExam } from './components/useExam';
+import { useReading } from './components/useReading';
+import { AnsweredContext, useToday } from './components/useToday';
+import { TodayBar } from './components/TodayBar';
+import type { TodayMemory } from './components/TodayDialog';
+import { isReviewName } from './learning/todayFiles';
 import { ProblemBank } from './components/ProblemBank';
 import type { ProblemSolver } from './components/ProblemSolve';
 import type { HintState } from './components/ProblemHints';
@@ -35,7 +47,7 @@ import { loadedProblems } from './learning/topicProblems';
 import { useAnswerCompare } from './grading/useAnswerCompare';
 import { modelAnswer, modelAnswerName } from './learning/modelAnswers';
 import { joinFiles, splitFiles } from './learning/grammar/listing';
-import { findFolder, findNamed, findSolution, languageLabel, otherLanguage, solutionName, starterCode } from './learning/problemSolve';
+import { findFolder, findNamed, findSolution, languageLabel, solutionName, starterCode } from './learning/problemSolve';
 import type { BreakStop } from './engines/breakCondition';
 import { useExecution } from './engines/useExecution';
 import {
@@ -49,6 +61,7 @@ import type { FileNode,
   Diagnostic,
   FullscreenMode,
   Language,
+  StudyLanguage,
   RightPanelMode,
   SidebarTab,
 } from './types/ide';
@@ -73,6 +86,16 @@ const MergeDialog = lazy(() => import('./components/MergeDialog').then(module =>
   <LoadFailed name="백업 합치기" close={close}>합치기 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 바뀐 것은 없습니다.</LoadFailed> })));
 const HelpGuide = lazy(() => import('./components/HelpGuide').then(module => ({ default: module.HelpGuide }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="사용법" close={close}>사용법을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 쓰던 내용은 그대로 있습니다.</LoadFailed> })));
+const HelpFinder = lazy(() => import('./components/HelpFinder').then(module => ({ default: module.HelpFinder }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="사용법 찾기" close={close}>사용법 찾기를 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 쓰던 내용은 그대로 있습니다.</LoadFailed> })));
+const TourGuide = lazy(() => import('./components/TourGuide').then(module => ({ default: module.TourGuide }), () => ({ default: ({ finish }: { finish(keep: boolean): void }) =>
+  <LoadFailed name="따라 하기" close={() => finish(false)}>따라 하기를 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 쓰던 파일은 그대로 있습니다.</LoadFailed> })));
+const WindowLanding = lazy(() => import('./components/WindowHelp').then(module => ({ default: module.WindowLanding }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="사용법" close={close}>사용법을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 쓰던 내용은 그대로 있습니다.</LoadFailed> })));
+const ReadingDialog = lazy(() => import('./components/ReadingDialog').then(module => ({ default: module.ReadingDialog }), () => ({ default: ({ reading }: { reading: { close(): void } }) =>
+  <LoadFailed name="코드 읽기 시험" close={reading.close}>코드 읽기 시험을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 적은 답은 그대로 있습니다.</LoadFailed> })));
+const TodayDialog = lazy(() => import('./components/TodayDialog').then(module => ({ default: module.TodayDialog }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="오늘의 복습" close={close}>오늘의 복습을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 복습 기록은 그대로 있습니다.</LoadFailed> })));
 const HistoryDialog = lazy(() => import('./components/HistoryDialog').then(module => ({ default: module.HistoryDialog }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="변경 이력" close={close}>변경 이력 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 남긴 버전은 그대로 있습니다.</LoadFailed> })));
 const noStops: BreakStop[] = [];
@@ -100,10 +123,10 @@ export function App() {
   }, [clearToastTimer]);
 
   const {
-    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, sql, setSql, exams, setExams, ownProblems, setOwnProblems, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
+    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, sql, setSql, exams, setExams, review, setReview, readings, setReadings, ownProblems, setOwnProblems, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
     recoverCopy, captureVersion, restoreFile, openVersion, saveStatus, hydrated, restoring, restoreLock, editorKey, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
-    stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject,
+    stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject, beginPractice, endPractice,
     exportBackup, prepareImport, saveLearningFile, openSolution, openFolder, handleSave, handleUpdateSettings, handleCloseTab,
     handleSelectLanguage, handleCreateNode, handleRenameNode, handleMoveNode, handleDeleteNode,
     handleRenameProject, handleDeleteProject, handleImportFiles, layout,
@@ -119,7 +142,9 @@ export function App() {
   const isCompact = viewport.width < 768;
   const isNarrowSidebar = viewport.width < 960;
   // 사용법을 여는 동안만 접어 둔 구역을 편다. 처음 모습을 기억해 두었다가 되돌린다.
-  const [helpLayout, setHelpLayout] = useState<{ side: boolean; right: boolean; folded: boolean; fullscreen: typeof fullscreen }>();
+  const [helpLayout, setHelpLayout] = useState<{ side: boolean; right: boolean; folded: boolean; fullscreen: typeof fullscreen; start?: Start }>();
+  // 사용법 찾기에서 고른 설명으로 간다. 창 안의 설명은 창이 열린 뒤에 띄운다.
+  const [finding, setFinding] = useState(false), [landing, setLanding] = useState<{ window: WindowId; start: Start }>(), [entering, setEntering] = useState<LearningWindow>();
   const showHelpZone = useCallback((zone: ZoneId) => {
     if (!helpLayout) return;
     setSidebarOpen(zone === 'side' || helpLayout.side && !isNarrowSidebar);
@@ -146,6 +171,9 @@ export function App() {
   const [ownView, setOwnView] = useState<{ id?: string }>();
   const [packageView, setPackageView] = useState<{ id?: string }>();
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [todayOpen, setTodayOpen] = useState(false), todayMemory = useRef<TodayMemory | undefined>(undefined), reviewed = useRef<(id: string, right: boolean) => void>(() => {});
+  // 예시 풀이를 채점한 것은 스스로 푼 것이 아니다.
+  const onGraded = useCallback((id: string, right: boolean, name?: string) => { if (!name || !allLanguages.map(lang => modelAnswerName(id, lang)).includes(name)) reviewed.current(id, right); }, []);
   const [sqlOpen, setSqlOpen] = useState(false), sqlMemory = useRef<SqlMemory | undefined>(undefined);
   const [bookView, setBookView] = useState<{ pending?: PendingBlocks }>();
   const activeProject = projects.find(project => project.id === activeProjectId);
@@ -175,10 +203,10 @@ export function App() {
   // 화면 키보드가 올라오면 편집기에 자리를 내주려고 아래 패널을 숨긴다. 그 패널에 글을 쓰는 중이면 남겨 둔다.
   const bottomRef = useRef<HTMLDivElement>(null);
   const [typingBelow, setTypingBelow] = useState(false);
-  const samples = useSampleGrading(activeFile, showToast, own);
+  const samples = useSampleGrading(activeFile, showToast, own, onGraded);
   const comparison = useAnswerCompare(activeFile, samples.solution);
   const {
-    pythonEngine, cEngine, isOnline, jobKind, getJobKind, isRunning, isTracing, isRunningTests,
+    pythonEngine, cEngine, jsEngine, isOnline, jobKind, getJobKind, isRunning, isTracing, isRunningTests,
     execResult, traceResult, traceStepIdx, setTraceStepIdx,
     runPractice, runPracticeOutput, runSnippets, handleRun, handleTrace, handleBreakRun, handleVersusRun, versus, handleRunAllTestCases, gradeWith, handleStop, handleResetWorker,
     handleDownloadEngine, handleClearReinstallEngine, clearTrace, clearOutput: clearExecution, live, sendInput, canAsk,
@@ -211,7 +239,7 @@ export function App() {
   // 관찰할 변수도 같은 방법으로 기억해, 코드를 고쳐 다시 추적해도 이어서 본다.
   const [watches, setWatches] = useState<Record<string, string[]>>({});
   const [searches, setSearches] = useState<Record<string, RecordQuery | undefined>>({});
-  const activeStops = (activeFile && /\.(py|c)$/i.test(activeFile.name) && breakpoints[activeFile.id]) || noStops;
+  const activeStops = (activeFile && runnableLanguage(activeFile.name) && breakpoints[activeFile.id]) || noStops;
   const activeRuns = activeFile ? ran[runKey(activeFile)] ?? [] : [];
   const activePin = activeFile ? pinned[runKey(activeFile)] : undefined;
   const lastRun = [...activeRuns].reverse().find(code => code !== activeFile?.content);
@@ -257,7 +285,7 @@ export function App() {
   // 코드 자동 정렬
   const handleFormat = useCallback(() => {
     if (!activeFile) return;
-    const lang: Language = activeFile.name.endsWith('.py') ? 'python' : 'c';
+    const lang: Language = languageOf(activeFile.name) ?? 'c';
     const formatted = formatCode(activeFile.content, lang, settings.tabSize);
     handleChangeContent(activeFile.id, formatted);
     showToast('코드를 정리했습니다.');
@@ -418,15 +446,41 @@ export function App() {
     setBottomTab('tests');
     return true;
   }, [getJobKind, openSolution, clearTrace, setBottomCollapsed, showToast]);
-  const exam = useExam({ book: exams, setBook: setExams, ready: hydrated && !restoring, files, activeProjectId, run: runSnippets,
-    stopRun: () => { if (getJobKind()) handleStop(); }, openFile: openExamFile, showToast });
+  const exam = useExam({ own, book: exams, setBook: setExams, ready: hydrated && !restoring, files, activeProjectId, run: runSnippets,
+    stopRun: () => { if (getJobKind()) handleStop(); }, openFile: openExamFile, showToast, graded: onGraded });
 
-  const { show: showExam, locked: examLocked } = exam;
+  const readGraded = useRef<(id: string, right: boolean) => void>(() => {});
+  const reading = useReading({ book: readings, setBook: setReadings, ready: hydrated && !restoring, run: runSnippets, showToast, graded: (id, right) => readGraded.current(id, right) });
+  const { show: showCodeExam, locked: examLocked } = exam, { show: showReading, locked: readingLocked } = reading;
+  // 치르는 중인 시험이 있으면 어느 시험을 열어도 그 시험지로 간다.
+  const readingNow = !!reading.sheet && !exam.sheet;
+  const showExam = useCallback((problem?: string) => readingNow ? showReading() : showCodeExam(problem), [readingNow, showReading, showCodeExam]);
+  const testLocked = useCallback((id: string) => examLocked(id) || readingLocked(id), [examLocked, readingLocked]);
+  const ownIds = useMemo(() => own.map(problem => problem.id), [own]);
+  const today = useToday({ book: review, setBook: setReview, locked: testLocked, grammar, sql, notebook, exams, own: ownIds });
+  // 채점은 여러 화면에서 끝난다. 결과를 복습할 날에 적는다.
+  reviewed.current = (id, right) => { if (hydrated && !restoring) today.answered('bank:' + id, right); };
+  readGraded.current = (id, right) => { setGrammar(old => recordAnswer(old, id, right)); today.answered('grammar:' + id, right); };
+  const grammarTools = {
+    busy: jobKind !== null, run: runSnippets, stop: jobKind === 'practice' ? handleStop : undefined,
+    copy: (code: string, lang: Language, filename: string) => void handleCopyLearningToEditor(code, lang, filename),
+    openFile: openGrammarFile, findFile: (name: string) => findNamed(files, activeProjectId, name),
+    findFolder: (name: string) => {
+      const folder = findFolder(files, activeProjectId, name);
+      const inside = folder && files.filter(f => f.parentId === folder.id && f.type === 'file' && /^[\w.-]+\.[ch]$/.test(f.name));
+      return inside?.length ? joinFiles(inside.map(f => ({ name: f.name, code: f.content }))) : undefined;
+    },
+  };
+  const closeToday = useCallback(() => setTodayOpen(false), []);
+  const reviewing = !!activeFile && (isReviewName(activeFile.name) || files.some(file => file.id === activeFile.parentId && isReviewName(file.name)));
+  // 문법과 그 문제는 두 언어로 되어 있다. JavaScript를 쓰는 중이면 Python을 먼저 보여 준다.
+  const study: StudyLanguage = language === 'javascript' ? 'python' : language;
   const solver = useMemo<ProblemSolver>(() => ({
     language, find: (id, lang) => findSolution(files, activeProjectId, id, lang), open: handleOpenSolution, hints,
     exam: { show: () => showExam(), locked: examLocked },
     own: { show: () => setOwnView({}) },
     book: { show: () => setBookView({}), write: (blocks, what) => setBookView({ pending: { blocks, what, ink: true } }) },
+    today: { show: () => setTodayOpen(true) },
     sql: { show: () => setSqlOpen(true) },
   }), [language, files, activeProjectId, handleOpenSolution, hints, showExam, examLocked]);
 
@@ -442,9 +496,9 @@ export function App() {
   };
   /** 편집기의 코드를 교재에 담고 그 위에 필기한다. 원래 파일은 바꾸지 않는다. */
   const writeOnCode = () => {
-    if (!activeFile || activeFile.type !== 'file' || !/\.(py|c|h)$/i.test(activeFile.name)) { showToast('필기할 Python이나 C 파일을 먼저 여세요.'); return; }
+    if (!activeFile || activeFile.type !== 'file' || !languageOf(activeFile.name)) { showToast('필기할 Python, C나 JavaScript 파일을 먼저 여세요.'); return; }
     if (!activeFile.content.trim()) { showToast('파일이 비어 있습니다. 빈 종이는 내 교재의 빈 필기장으로 만드세요.'); return; }
-    setBookView({ pending: { ink: true, what: '코드', blocks: [{ type: 'code', language: /\.py$/i.test(activeFile.name) ? 'python' : 'c', name: activeFile.name, code: activeFile.content }] } });
+    setBookView({ pending: { ink: true, what: '코드', blocks: [{ type: 'code', language: languageOf(activeFile.name) ?? 'python', name: activeFile.name, code: activeFile.content }] } });
   };
   const keepScene = async (source: SceneSource) => {
     const file = executed.current.trace;
@@ -456,7 +510,7 @@ export function App() {
   /** 교재의 코드를 새 파일로 연다. 같은 이름의 파일이 있으면 번호를 붙여 지금 파일을 지킨다. */
   const openBookCode = async (name: string, lang: Language, code: string) => {
     if (getJobKind()) { showToast('실행이나 채점이 끝난 뒤 파일을 열어 주세요.'); return false; }
-    const ext = lang === 'python' ? '.py' : '.c', stem = (name.replace(/\.(py|c)$/i, '').replace(/[\\/\0]+/g, '_').trim() || '교재') + '_교재';
+    const ext = extensionOf(lang), stem = (name.replace(/\.(py|c|js)$/i, '').replace(/[\\/\0]+/g, '_').trim() || '교재') + '_교재';
     let free = stem + ext;
     for (let i = 2; files.some(file => file.name === free); i++) free = `${stem}${i}${ext}`;
     return openSolution(free, lang, code).then(opened => { if (opened) { clearTrace(); setFullscreen('none'); showToast(`${free}을(를) 새로 만들었습니다.`); } return !!opened; });
@@ -549,6 +603,73 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleSave, dialog, preview, settingsOpen, saveOpen, handleRun, handleTrace, handleStop, getJobKind]);
 
+  const openLearning = (mode: RightPanelMode) => { setRightPanelMode(mode); setRightPanelOpen(true); if (isNarrowSidebar) setSidebarOpen(false); setFullscreen('none'); };
+  /** 찾은 설명이 있는 화면을 열고 그 단추를 가리킨다. 설명을 닫아도 연 화면은 그대로 둔다. */
+  const goToHelp = ({ key, item, need, at }: Entry) => {
+    setFinding(false);
+    if ('window' in at) {
+      // 파일을 고르기 전에는 열 수 없는 창이다. 파일을 고르는 단추로 간다.
+      const chooseFile = at.window === 'restore' || at.window === 'merge', testing = at.window === 'exam' || at.window === 'reading' ? readingNow ? 'reading' : exam.sheet ? 'exam' : undefined : undefined;
+      const window: WindowId = chooseFile ? 'settings' : testing ?? at.window;
+      const open: Partial<Record<WindowId, () => void>> = {
+        settings: () => setSettingsOpen(true), package: () => setPackageView({}), save: () => setSaveOpen(true), history: () => setHistoryOpen(true), book: () => setBookView({}), sql: () => setSqlOpen(true),
+        today: () => setTodayOpen(true), own: () => setOwnView({}), exam: () => showCodeExam(), reading: () => showReading(),
+        bank: () => { openLearning('learning'); setEntering('bank'); }, notes: () => { openLearning('learning'); setEntering('notes'); }, dashboard: () => { openLearning('learning'); setEntering('dashboard'); },
+      };
+      open[window]!();
+      setLanding({ window, start: chooseFile ? { zone: 'settings', item: { ...item, id: 'set-restore' }, need } : { zone: at.window, item, need } });
+      return;
+    }
+    if (at.side) setSidebarTab(at.side);
+    if (at.result) setBottomTab(at.result);
+    if (at.right) setRightPanelMode(at.right);
+    // 문법의 목록에 있는 단추는 주제를 연 채로는 보이지 않는다.
+    if (['grammar-language', 'grammar-progress', 'grammar-list'].includes(key)) setGrammarView(old => ({ ...old, topicId: undefined, questionId: undefined }));
+    setHelpLayout({ side: at.zone === 'side' || sidebarOpen && !isNarrowSidebar, right: at.zone === 'right' || rightPanelOpen, folded: at.zone !== 'result' && bottomCollapsed, fullscreen: 'none', start: { zone: at.zone, item, need } });
+  };
+  const learnFromHelp = ({ id, kind }: Lesson) => {
+    setFinding(false);
+    openLearning(kind === 'grammar' ? 'grammar' : 'learning');
+    if (kind === 'topic') setSelectedTopicId(id);
+    else setGrammarView(old => ({ ...old, language: id.startsWith('C-') ? 'c' : 'python', topicId: id, questionId: undefined, tab: 'lesson', only: 'all' }));
+  };
+  const lostWindow = useCallback(() => { setLanding(undefined); showToast('그 화면을 열지 못했습니다. 인터넷에 연결한 뒤 다시 시도하세요.'); }, [showToast]);
+  // 따라 하기를 시작하기 전의 화면을 기억해 두었다가 그만둘 때 되돌린다.
+  const [touring, setTouring] = useState<{ tour: Tour; fileId?: string; before: { side: boolean; right: boolean; folded: boolean; fullscreen: FullscreenMode; mode: RightPanelMode; tab: BottomTab; list: SidebarTab; ask: boolean; grammar: typeof grammarView } }>();
+  const startTour = async (tour: Tour) => {
+    if (touring || !hydrated || restoring) return;
+    if (getJobKind()) { showToast('실행이나 채점이 끝난 뒤 시작하세요.'); return; }
+    const before = { side: sidebarOpen, right: rightPanelOpen, folded: bottomCollapsed, fullscreen, mode: rightPanelMode, tab: bottomTab, list: sidebarTab, ask: askInput, grammar: grammarView };
+    setFinding(false);
+    let fileId: string | undefined;
+    if (tour.code !== undefined) {
+      const { practiceName, practiceFile } = await import('./help/tours');
+      fileId = await beginPractice(practiceName, practiceFile, 'python', tour.code);
+      if (!fileId) return;
+      clearTrace(); clearOutput(); setBottomTab('output');
+    } else setGrammarView(old => ({ ...old, topicId: undefined, questionId: undefined }));
+    // 적어 둔 표준 입력이 있어도 물어보게 한다.
+    setAskInput(true);
+    setTouring({ tour, fileId, before });
+  };
+  const endTour = async (keep: boolean) => {
+    if (!touring) return;
+    const { before, fileId } = touring;
+    setTouring(undefined);
+    setAskInput(before.ask);
+    if (keep) { await endPractice(true); return; }
+    if (getJobKind()) handleStop();
+    if (fileId) { clearTrace(); clearOutput(); await endPractice(false); }
+    setSidebarOpen(before.side); setRightPanelOpen(before.right); setBottomCollapsed(before.folded); setFullscreen(before.fullscreen); setRightPanelMode(before.mode); setBottomTab(before.tab); setSidebarTab(before.list); setGrammarView(before.grammar);
+  };
+  const showTourZone = useCallback((zone: ZoneId) => {
+    if (zone === 'side') setSidebarOpen(true); else if (isNarrowSidebar) setSidebarOpen(false);
+    if (zone === 'right') setRightPanelOpen(true); else if (zone === 'edit' && isCompact) setRightPanelOpen(false);
+    if (zone === 'result') setBottomCollapsed(false);
+    setFullscreen('none');
+  }, [isNarrowSidebar, isCompact, setSidebarOpen, setRightPanelOpen, setBottomCollapsed]);
+  const openHelp = () => setHelpLayout({ side: sidebarOpen, right: rightPanelOpen, folded: bottomCollapsed, fullscreen });
+
   // 터치(iPad) + 트랙패드/마우스 모두 부드럽게 작동하는 패널 리사이즈 핸들러
   const startResize = (
     axis: 'sidebar' | 'right' | 'bottom' | 'portraitViz',
@@ -596,7 +717,7 @@ export function App() {
     window.addEventListener('pointercancel', onUp);
   };
 
-  const activeEngineStatus = language === 'python' ? pythonEngine : cEngine;
+  const activeEngineStatus = language === 'python' ? pythonEngine : language === 'c' ? cEngine : jsEngine;
   const showAccessory = settings.showAccessoryBar === 'always';
 
   const handleBackup = async () => {
@@ -659,10 +780,12 @@ export function App() {
           handleUpdateSettings({ theme: settings.theme === 'dark' ? 'light' : 'dark' })
         }
         onOpenSettings={() => setSettingsOpen(true)}
-        onOpenHelp={() => setHelpLayout({ side: sidebarOpen, right: rightPanelOpen, folded: bottomCollapsed, fullscreen })}
+        onOpenHelp={openHelp}
       />
 
       {!viewport.keyboardOpen && <ExamBar exam={exam} />}
+      {!viewport.keyboardOpen && !exam.sheet && <ReadingBar reading={reading} />}
+      {!viewport.keyboardOpen && reviewing && <TodayBar open={() => setTodayOpen(true)} />}
 
       {/* 메인 IDE 워크스페이스 (가로 화면은 좌우 분할, 좁은 세로 화면은 상하 분할 + 드래그 크기 조절) */}
       <div
@@ -868,7 +991,7 @@ export function App() {
                       exam: examLocked(samples.solution.problem.id),
                       onShowProblem: () => examLocked(samples.solution!.problem.id) ? showExam(samples.solution!.problem.id)
                         : samples.solution!.problem.own ? setOwnView({ id: samples.solution!.problem.id }) : setShownProblem(samples.solution!.problem),
-                      onOtherLanguage: () => void handleOpenSolution(samples.solution!.problem, otherLanguage(samples.solution!.language)),
+                      onOtherLanguage: lang => void handleOpenSolution(samples.solution!.problem, lang),
                       onUseInput: input => handleUseSampleInput(input),
                       hints, comparison, stdin,
                       onCompare: input => void gradeWith(comparison.compare(input)),
@@ -947,15 +1070,15 @@ export function App() {
                   onChangeStep={setTraceStepIdx}
                   onCapture={source => void keepScene(source)}
                   onRunTrace={handleTrace}
-                  breakpoints={activeFile && /\.(py|c)$/i.test(activeFile.name) ? {
-                    language: /\.c$/i.test(activeFile.name) ? 'c' : 'python', stops: activeStops, onRun: runBreakpoints, onChange: stops => changeBreakpoints(activeFile.id, stops),
+                  breakpoints={activeFile && runnableLanguage(activeFile.name) ? {
+                    language: languageOf(activeFile.name) ?? 'python', stops: activeStops, onRun: runBreakpoints, onChange: stops => changeBreakpoints(activeFile.id, stops),
                     edit: conditionAt?.fileId === activeFile.id ? conditionAt : undefined, onEdit: () => setConditionAt(undefined),
                   } : undefined}
                   watch={activeFile ? {
                     keys: watches[activeFile.id] ?? noWatches,
                     onChange: keys => setWatches(old => ({ ...old, [activeFile.id]: keys })),
                   } : undefined}
-                  versus={activeFile && /\.(py|c)$/i.test(activeFile.name) ? {
+                  versus={activeFile && runnableLanguage(activeFile.name) ? {
                     code: activeFile.content, baseline, run: versus,
                     onRun: () => { if (baseline) void handleVersusRun(baseline.code); },
                     onPin: () => setPinned(old => ({ ...old, [runKey(activeFile)]: activeFile.content })),
@@ -976,22 +1099,15 @@ export function App() {
                       className={`min-h-9 flex-1 rounded-md px-2 text-xs font-semibold ${rightPanelMode === mode
                         ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'}`}>{label}</button>
                   ))}
+                  <button data-help="learn-today" type="button" aria-label={today.today.left.length ? `오늘의 복습 ${today.today.left.length}문제 남음` : '오늘의 복습'} onClick={() => setTodayOpen(true)}
+                    className="flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]">복습{today.today.left.length > 0 && <b className="rounded-full bg-emerald-700 px-1.5 text-white">{today.today.left.length}</b>}</button>
                 </div>
                 <div className="min-h-0 flex-1">
                 {rightPanelMode === 'grammar' ? <GrammarPanel
                   key={String(hydrated) + '-' + editorKey}
                   view={grammarView} setView={setGrammarView} drafts={grammarDrafts} setDraft={setGrammarDraft}
-                  editorLanguage={language} book={grammar} setBook={hydrated && !restoring ? setGrammar : undefined}
-                  tools={{
-                    busy: jobKind !== null, run: runSnippets, stop: jobKind === 'practice' ? handleStop : undefined,
-                    copy: (code, lang, filename) => void handleCopyLearningToEditor(code, lang, filename),
-                    openFile: openGrammarFile, findFile: name => findNamed(files, activeProjectId, name),
-                    findFolder: name => {
-                      const folder = findFolder(files, activeProjectId, name);
-                      const inside = folder && files.filter(f => f.parentId === folder.id && f.type === 'file' && /^[\w.-]+\.[ch]$/.test(f.name));
-                      return inside?.length ? joinFiles(inside.map(f => ({ name: f.name, code: f.content }))) : undefined;
-                    },
-                  }}
+                  editorLanguage={study} book={grammar} setBook={hydrated && !restoring ? setGrammar : undefined}
+                  tools={grammarTools} locked={readingLocked}
                   isFullscreen={fullscreen === 'visualizer'}
                   onToggleFullscreen={() => setFullscreen((f) => (f === 'visualizer' ? 'none' : 'visualizer'))}
                 /> : <LearningPanel
@@ -1012,6 +1128,7 @@ export function App() {
                   topicId={selectedTopicId}
                   isFullscreen={fullscreen === 'visualizer'}
                   onSelectTopic={setSelectedTopicId}
+                  enter={entering} onEntered={() => setEntering(undefined)}
                   onCopyToEditor={handleCopyLearningToEditor}
                   onToggleFullscreen={() =>
                     setFullscreen((f) => (f === 'visualizer' ? 'none' : 'visualizer'))
@@ -1101,20 +1218,37 @@ export function App() {
 
       {exam.view && <div className="learning-panel"><Suspense fallback={null}>
         <ExamDialog exam={exam} language={language} written={id => files.some(f => f.type === 'file' && f.name.startsWith(id))}
-          stop={exam.grading && jobKind === 'practice' ? handleStop : undefined} review={problem => { exam.close(); setShownProblem(problem); }} />
+          toReading={exam.sheet ? undefined : () => { exam.close(); showReading(); }}
+          stop={exam.grading && jobKind === 'practice' ? handleStop : undefined} review={problem => { exam.close(); if (problem.own) setOwnView({ id: problem.id }); else setShownProblem(problem); }} />
       </Suspense></div>}
 
+      {reading.open && <div className="learning-panel"><Suspense fallback={null}>
+        <ReadingDialog reading={reading} grammar={grammar} language={study} tools={grammarTools} toCode={reading.sheet ? undefined : () => { reading.close(); showCodeExam(); }} />
+      </Suspense></div>}
       {bookView && <div className="learning-panel"><Suspense fallback={null}>
         <BookDialog close={() => setBookView(undefined)} pending={bookView.pending} suggestion={`${activeProject?.name ?? '코드'} 정리`}
           current={activeFile ?? undefined} run={runSnippets} busy={!!jobKind} stop={jobKind === 'practice' ? handleStop : undefined} openCode={openBookCode} showToast={showToast} />
+      </Suspense></div>}
+      {todayOpen && <div className="learning-panel"><Suspense fallback={null}>
+        <TodayDialog close={closeToday} state={today} memory={todayMemory} own={own} grammar={grammar} setGrammar={hydrated && !restoring ? setGrammar : undefined} sql={sql} setSql={hydrated && !restoring ? setSql : undefined}
+          notebook={notebook} setNotebook={hydrated && !restoring ? setNotebook : undefined} setDailyLog={hydrated && !restoring ? setDailyLog : undefined} grammarTools={grammarTools}
+          sqlTools={{ run: runSnippets, busy: jobKind !== null, stop: jobKind === 'practice' ? handleStop : undefined }} runPractice={runPractice} files={files} activeProjectId={activeProjectId}
+          openProblem={async (problem, name, lang) => { const opened = await openExamFile(problem, name, lang); if (opened) closeToday(); return opened; }} />
       </Suspense></div>}
       {sqlOpen && <div className="learning-panel"><Suspense fallback={null}>
         <SqlDialog close={() => setSqlOpen(false)} memory={sqlMemory} run={runSnippets} busy={!!jobKind} stop={jobKind === 'practice' ? handleStop : undefined}
           book={sql} setBook={hydrated && !restoring ? setSql : undefined} showToast={showToast} />
       </Suspense></div>}
       {helpLayout && <Suspense fallback={null}>
-        <HelpGuide close={closeHelp} show={showHelpZone} names={{ right: rightPanelMode === 'trace' ? '실행 추적' : rightPanelMode === 'grammar' ? '문법' : '학습 모드' }} />
+        <HelpGuide key={helpLayout.start?.item.id} start={helpLayout.start} find={() => { closeHelp(); setFinding(true); }} close={closeHelp} show={showHelpZone} names={{ right: rightPanelMode === 'trace' ? '실행 추적' : rightPanelMode === 'grammar' ? '문법' : '학습 모드' }} />
       </Suspense>}
+      {finding && <Suspense fallback={null}><HelpFinder close={() => setFinding(false)} back={() => { setFinding(false); openHelp(); }} go={goToHelp} learn={learnFromHelp} follow={tour => void startTour(tour)} canAsk={canWaitForInput()} /></Suspense>}
+      {touring && <Suspense fallback={null}><TourGuide tour={touring.tour} show={showTourZone} finish={keep => void endTour(keep)}
+        away={!!touring.fileId && activeFile?.id !== touring.fileId} back={() => { if (!files.some(file => file.id === touring.fileId)) { void endTour(false); return; } if (touring.fileId) handleSelectFile(touring.fileId); }}
+        reset={() => { if (touring.fileId) handleChangeContent(touring.fileId, touring.tour.code!); }}
+        state={{ code: activeFile?.content ?? '', result: execResult, trace: traceResult, steps: traceResult?.steps.length ?? 0, step: traceStepIdx, running: isRunning || isTracing, waiting: !!live?.waiting, tab: bottomTab, mode: rightPanelOpen ? rightPanelMode : undefined,
+          stops: activeStops.length, line: cursor.line, topic: grammarView.topicId }} /></Suspense>}
+      {landing && <Suspense fallback={null}><WindowLanding window={landing.window} start={landing.start} close={() => setLanding(undefined)} fail={lostWindow} /></Suspense>}
       {historyOpen && activeProject && <div className="learning-panel"><Suspense fallback={null}>
         <HistoryDialog key={activeProject.id} close={() => setHistoryOpen(false)} project={activeProject} files={files} running={!!jobKind}
           capture={captureVersion} restoreFile={restoreFile} openVersion={openVersion} changed={() => { clearTrace(); clearOutput(); }} showToast={showToast}
@@ -1145,14 +1279,14 @@ export function App() {
   );
 
   return (
-    <>
+    <AnsweredContext.Provider value={today.answered}>
       {workspace}
       {restoring && (
         <div role="status" className="fixed inset-0 z-[80] grid place-items-center bg-black/70 text-white">
           전체 백업을 저장하고 있습니다. 잠시 기다려 주세요.
         </div>
       )}
-    </>
+    </AnsweredContext.Provider>
   );
 }
 

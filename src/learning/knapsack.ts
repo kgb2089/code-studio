@@ -1,4 +1,4 @@
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import type { AlgoStep } from '../types/learning';
 import type { TraceResult, TraceVariable } from '../types/trace';
 

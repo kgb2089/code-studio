@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import { compareSorts, matchesSorts, type OutputRunner } from '../learning/sortComparison';
 import { sortCode } from '../learning/sortCode';
 

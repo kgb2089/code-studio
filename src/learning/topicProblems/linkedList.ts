@@ -1,3 +1,4 @@
+import { list } from '../jsParts';
 import { raw, repeat, topicSet, type InputSpec } from './spec';
 
 const chain = (max: number, count = '칸 수', what = '값', small: readonly [number, number] = [-3, 12]): InputSpec =>
@@ -99,6 +100,15 @@ if (k == 1) {
     before->next = gone->next;  // 한 칸을 건너뛴다
 }
 free(gone);`),
+    js: { top: list, body: raw`let head = build(a);
+if (k === 1) {
+  head = head.next;
+} else {
+  let before = head;
+  for (let i = 0; i < k - 2; i++) before = before.next;
+  before.next = before.next.next; // 한 칸을 건너뛴다
+}
+console.log(toArray(head).join(' '));` },
   },
   {
     id: 'DS-0302', title: '구슬 사이에 끼워 넣기', level: '입문', tags: ['삽입', 'next 바꾸기'],
@@ -138,6 +148,15 @@ else:
     }
     before->next = make(x, before->next);  // 뒤쪽을 붙잡은 새 구슬을 잇는다
 }`),
+    js: { top: list, body: raw`let head = build(a);
+if (k === 0) {
+  head = new Node(x, head);
+} else {
+  let before = head;
+  for (let i = 0; i < k - 1; i++) before = before.next;
+  before.next = new Node(x, before.next); // 뒤쪽을 붙잡은 새 구슬을 잇는다
+}
+console.log(toArray(head).join(' '));` },
   },
   {
     id: 'DS-0303', title: '뒤에서 세는 발자국', level: '입문', tags: ['두 포인터', '한 번 훑기'],
@@ -177,6 +196,15 @@ while (ahead != NULL) {
     behind = behind->next;
 }
 printf("%d\n", behind->value);` },
+    js: { top: list, body: raw`const head = build(a);
+let ahead = head;
+for (let i = 0; i < k; i++) ahead = ahead.next; // K칸 먼저 간다
+let behind = head;
+while (ahead) {
+  ahead = ahead.next;
+  behind = behind.next;
+}
+console.log(behind.value);` },
   },
   {
     id: 'DS-0304', title: '홀수 자리와 짝수 자리', level: '기초', tags: ['나누기', '다시 잇기'],
@@ -230,6 +258,22 @@ for (struct Node *node = head; node != NULL; node = node->next) {
 evenEnd->next = NULL;  // 옛 연결을 끊는다
 oddEnd->next = even.next;
 head = odd.next;`),
+    js: { top: list, body: raw`const odd = new Node(0), even = new Node(0); // 앞에 빈 노드를 두어 첫 카드도 똑같이 잇는다
+let oddEnd = odd, evenEnd = even;
+let place = 1;
+for (let node = build(a); node; node = node.next) {
+  if (place % 2 === 1) {
+    oddEnd.next = node;
+    oddEnd = node;
+  } else {
+    evenEnd.next = node;
+    evenEnd = node;
+  }
+  place++;
+}
+oddEnd.next = even.next;
+evenEnd.next = null; // 옛 연결을 끊는다
+console.log(toArray(odd.next).join(' '));` },
   },
   {
     id: 'DS-0305', title: '두 줄 서기를 한 줄로', level: '기초', tags: ['병합', '정렬된 리스트'],
@@ -293,6 +337,21 @@ while (first != NULL && second != NULL) {
 }
 end->next = first != NULL ? first : second;  // 남은 줄을 통째로 잇는다
 show(start.next);` },
+    js: { top: list, body: raw`let first = build(a), second = build(b);
+const start = new Node(0);
+let end = start;
+while (first && second) {
+  if (first.value <= second.value) {
+    end.next = first;
+    first = first.next;
+  } else {
+    end.next = second;
+    second = second.next;
+  }
+  end = end.next;
+}
+end.next = first ?? second; // 남은 줄을 통째로 잇는다
+console.log(toArray(start.next).join(' '));` },
   },
   {
     id: 'DS-0306', title: '메아리 지우기', level: '기초', tags: ['중복 제거', '이웃 비교'],
@@ -332,6 +391,13 @@ while (node->next != NULL) {
         node = node->next;
     }
 }`),
+    js: { top: list, body: raw`const head = build(a);
+let node = head;
+while (node.next) {
+  if (node.next.value === node.value) node.next = node.next.next; // 메아리를 건너뛰고 제자리에 머문다
+  else node = node.next;
+}
+console.log(toArray(head).join(' '));` },
   },
   {
     id: 'DS-0307', title: '키 작은 사람 먼저', level: '기초', tags: ['나누기', '순서 유지'],
@@ -383,6 +449,20 @@ for (struct Node *node = head; node != NULL; node = node->next) {
 restEnd->next = NULL;  // 옛 연결을 끊는다
 smallEnd->next = rest.next;
 head = small.next;`),
+    js: { top: list, body: raw`const small = new Node(0), rest = new Node(0);
+let smallEnd = small, restEnd = rest;
+for (let node = build(a); node; node = node.next) {
+  if (node.value < x) {
+    smallEnd.next = node;
+    smallEnd = node;
+  } else {
+    restEnd.next = node;
+    restEnd = node;
+  }
+}
+restEnd.next = null; // 옛 연결을 끊는다
+smallEnd.next = rest.next;
+console.log(toArray(small.next).join(' '));` },
   },
   {
     id: 'DS-0308', title: 'K칸씩 거꾸로 잇기', level: '중급', tags: ['뒤집기', '묶음 처리'],
@@ -445,6 +525,24 @@ while (1) {
     before = first;  // 뒤집힌 묶음의 끝
 }
 head = start.next;`),
+    js: { top: list, body: raw`const start = new Node(0, build(a));
+let before = start; // 뒤집을 묶음의 바로 앞 칸
+while (true) {
+  let last = before;
+  for (let i = 0; i < k && last; i++) last = last.next;
+  if (!last) break; // K칸이 남지 않았다
+  const first = before.next, after = last.next;
+  let done = after, node = first;
+  while (node !== after) {
+    const next = node.next;
+    node.next = done;
+    done = node;
+    node = next;
+  }
+  before.next = last;
+  before = first; // 뒤집힌 묶음의 끝
+}
+console.log(toArray(start.next).join(' '));` },
   },
   {
     id: 'DS-0309', title: '돌고 도는 안내판', level: '중급', tags: ['고리 찾기', '토끼와 거북이'],
@@ -481,6 +579,13 @@ while (sign != 0 && !seen[sign]) {
     sign = next[sign - 1];
 }
 printf("%d\n", sign);` },
+    js: raw`const seen = Array(n + 1).fill(false);
+let sign = 1;
+while (sign !== 0 && !seen[sign]) {
+  seen[sign] = true;
+  sign = next[sign - 1];
+}
+console.log(sign);`,
   },
   {
     id: 'DS-0310', title: '양 끝에서 번갈아 잇기', level: '중급', tags: ['가운데 찾기', '뒤집기', '합치기'],
@@ -538,5 +643,29 @@ while (turned != NULL) {
     front = frontNext;
     turned = turnedNext;
 }`),
+    js: { top: list, body: raw`const head = build(a);
+let slow = head, fast = head;
+while (fast.next && fast.next.next) {
+  slow = slow.next;
+  fast = fast.next.next;
+}
+let back = slow.next;
+slow.next = null; // 가운데에서 끊는다
+let turned = null;
+while (back) {
+  const next = back.next;
+  back.next = turned;
+  turned = back;
+  back = next;
+}
+let front = head;
+while (turned) {
+  const frontNext = front.next, turnedNext = turned.next;
+  front.next = turned;
+  turned.next = frontNext;
+  front = frontNext;
+  turned = turnedNext;
+}
+console.log(toArray(head).join(' '));` },
   },
 ]);

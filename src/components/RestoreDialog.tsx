@@ -99,6 +99,12 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge 
             ? '모의시험 결과를 백업의 ' + extras.session.exams.results.length + '번으로 교체합니다. 지금 치르는 시험은 그대로 둡니다.'
             : '모의시험 기록이 없는 백업이므로 현재 기록을 유지합니다.'}
         </p>}
+        {all && extras?.session.readings && <p className="text-[var(--text-secondary)]">
+          {'코드 읽기 시험 결과를 백업의 ' + extras.session.readings.results.length + '번으로 교체합니다. 지금 치르는 시험은 그대로 둡니다.'}
+        </p>}
+        {all && extras?.session.review && <p className="text-[var(--text-secondary)]">
+          {'오늘의 복습 기록을 백업의 ' + Object.keys(extras.session.review.cards).length + '문제로 교체합니다.'}
+        </p>}
         {all && <p className="text-[var(--text-secondary)]">
           {extras?.session.ownProblems
             ? '내 문제를 백업의 ' + extras.session.ownProblems.problems.length + '문제로 교체합니다. 지금 쓰던 문제는 그대로 둡니다.'

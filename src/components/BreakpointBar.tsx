@@ -16,7 +16,7 @@ export interface BreakpointActions {
 }
 
 const button = 'min-h-9 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50';
-const examples = { python: ['i == 5', 'total > 100', 'len(stack) > 3'], c: ['i == 5', 'a[j] > a[j + 1]', 'p == NULL'] };
+const examples = { python: ['i == 5', 'total > 100', 'len(stack) > 3'], c: ['i == 5', 'a[j] > a[j + 1]', 'p == NULL'], javascript: ['i === 5', 'total > 100', 'stack.length > 3'] };
 
 function ConditionForm({ stop, language, onSave, onClose }: {
   stop: BreakStop; language: Language; onSave(condition?: string): void; onClose(): void;
@@ -119,7 +119,7 @@ export function BreakpointBar({ actions, run, ended, steps, current, busy, jump 
 }
 
 /** 멈춘 때 열려 있던 호출. 맨 위가 지금 실행 중인 함수다. */
-export function StopStack({ step, language }: { step: TraceStep; language: 'python' | 'c' }) {
+export function StopStack({ step, language }: { step: TraceStep; language: Language }) {
   const frames = [...step.frames].reverse();
   const shown = frames.slice(0, 12);
   const total = step.depth ?? frames.length;
@@ -129,7 +129,7 @@ export function StopStack({ step, language }: { step: TraceStep; language: 'pyth
     <ol className="m-0 grid list-none grid-cols-1 gap-1.5 p-0">
       {shown.map((frame, i) => {
         const locals = frame.functionName === '<전역>' ? []
-          : frame.locals.filter(v => language === 'python' || !globals.has(v.name + ':' + v.value.address));
+          : frame.locals.filter(v => language !== 'c' || !globals.has(v.name + ':' + v.value.address));
         return <li key={frame.id} className="rounded-lg bg-[var(--bg-root)]/70 p-2">
           <div className="font-semibold">{i === 0 ? '실행 중' : '기다리는 중'} · {frame.functionName}{frame.functionName === '<전역>' ? '' : '()'} · {frame.line}줄</div>
           {locals.length > 0 && <div className="mt-1 break-words font-mono text-[11px] text-[var(--text-secondary)]">

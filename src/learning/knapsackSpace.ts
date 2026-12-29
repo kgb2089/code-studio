@@ -1,4 +1,4 @@
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import type { TraceResult, TraceVariable } from '../types/trace';
 import { bagSteps, type Bag, type observeBag } from './knapsack';
 

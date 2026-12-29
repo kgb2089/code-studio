@@ -1,4 +1,4 @@
-import type { EngineStatus, Language } from '../types/ide';
+import type { EngineStatus, StudyLanguage as Language } from '../types/ide';
 
 interface EngineManifestEntry {
   name: string;

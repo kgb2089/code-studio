@@ -1,4 +1,5 @@
 import { packageForModule } from '../engines/packages/catalog';
+import { javascriptFallback, javascriptRules } from './javascript';
 import type { Diagnostic, DiagnosticHelp, ExecutionResult } from '../types/ide';
 
 // 진단은 편집기와 공유한다. 번역으로 덮어쓰지 않고 화면용 안내만 별도로 고른다.
@@ -146,9 +147,10 @@ export function explainDiagnostic(language: ExecutionResult['language'], d: Diag
   if (missing) return help(`${missing.name} 패키지를 받아야 쓸 수 있는 모듈입니다.`,
     '인터넷에 연결하고 아래 단추나 설정의 Python 패키지에서 받으세요. 한 번 받으면 오프라인에서도 쓸 수 있습니다.',
     '받은 뒤에도 같은 오류가 나면 import에 쓴 이름의 철자를 확인하세요.');
-  const rules = language === 'python' ? python : clang;
+  const rules = language === 'python' ? python : language === 'c' ? clang : javascriptRules;
   const match = rules.find(([pattern]) => pattern.test(d.message));
   if (match) return match[1];
+  if (language === 'javascript') return javascriptFallback;
   return language === 'python'
     ? help('원문에서 예외 이름과 발생한 줄을 함께 확인하세요.',
       '실행 결과에서 마지막 예외 메시지를 읽고 그 위에 표시된 내 파일의 줄을 찾으세요.',
@@ -192,6 +194,7 @@ export function explainExecution(result: ExecutionResult): DiagnosticHelp | unde
   if (exitCode !== null && exitCode !== 0) {
     return help(`프로그램이 종료 코드 ${exitCode}로 끝났습니다.`,
       language === 'c' ? 'main에서 돌려준 값과 exit()에 넘긴 값을 확인하세요.'
+        : language === 'javascript' ? 'process.exit()이나 process.exitCode로 종료 값을 직접 지정했는지 확인하세요.'
         : 'sys.exit()나 SystemExit로 종료 값을 직접 지정했는지 확인하세요.',
       '의도한 종료 값인지 확인하고, 같은 입력에서 종료 직전까지 어떤 조건을 거쳤는지 살펴보세요.');
   }

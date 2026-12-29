@@ -1,4 +1,4 @@
-import type { ExecutionResult, Language } from '../types/ide';
+import type { ExecutionResult, StudyLanguage as Language } from '../types/ide';
 import { generateLearningSteps } from './generators';
 
 export const methods = [

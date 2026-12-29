@@ -1,0 +1,20 @@
+.tour { position: fixed; inset: 0; z-index: 65; pointer-events: none; color: var(--text-primary); word-break: keep-all; }
+/* 어둡게 하되 누르는 것은 막지 않는다. */
+.tour-ring { position: absolute; box-sizing: border-box; border: 3px solid #ffb224; border-radius: 10px; box-shadow: 0 0 0 200vmax rgb(2 6 23 / 38%); }
+.tour-card { position: absolute; box-sizing: border-box; width: min(340px, calc(100vw - 20px)); display: grid; gap: 10px; padding: 12px 16px 16px; border: 2px solid #ffb224; border-radius: 16px; background: var(--bg-panel); box-shadow: 0 18px 50px rgb(2 6 23 / 60%); pointer-events: auto; }
+.tour-card header { display: flex; align-items: center; margin: 0 -8px -6px 0; }
+.tour-card small { flex: 1; font-size: 13px; color: var(--text-secondary); }
+.tour-card h2 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 18px; line-height: 1.35; font-weight: 700; outline: none; }
+.tour-card h2 svg { flex: none; color: #10b981; }
+.tour-card p { margin: 6px 0 0; font-size: 16px; line-height: 1.6; }
+.tour-card .tour-note { padding: 8px 10px; border: 1px solid #ffb224; border-radius: 10px; font-size: 14px; }
+.tour-card button { min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+.tour-card button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tour-card header button { display: grid; place-items: center; padding: 0; border: 0; }
+.tour-move { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.tour-move[data-column] { flex-direction: column; margin-top: 4px; }
+.tour-card .tour-next { border-color: transparent; background: #ffb224; color: #1a1200; font-weight: 700; }
+/* 화면 키보드가 올라온 동안에는 글 쓸 자리를 남긴다. */
+.tour[data-tight] .tour-card { gap: 6px; padding: 6px 12px 10px; }
+.tour[data-tight] .tour-card h2 { font-size: 15px; }
+.tour[data-tight] .tour-card p { margin-top: 2px; font-size: 14px; line-height: 1.45; }

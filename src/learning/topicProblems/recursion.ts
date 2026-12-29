@@ -65,6 +65,15 @@ if (s[1]) {
 }
 int last = shrink(total);
 printf("%d %d\n", count, last);` },
+    js: raw`function shrink(number) { // 더한 횟수와 마지막 수
+  if (number.length === 1) return [0, number];
+  let sum = 0;
+  for (const digit of number) sum += Number(digit);
+  const [count, last] = shrink(String(sum));
+  return [count + 1, last];
+}
+
+console.log(shrink(s).join(' '));`,
   },
   {
     id: 'AL-0902', title: '자에 그은 K번째 눈금', level: '입문', tags: ['가운데로 나누기', '같은 모양'],
@@ -104,6 +113,13 @@ print(mark(n, k))`,
     }
     return mark(size - 1, place < middle ? place : place - middle);
 }`, body: raw`printf("%d\n", mark(n, k));` },
+    js: raw`function mark(size, place) {
+  const middle = 2 ** (size - 1);
+  if (place === middle) return size;
+  return mark(size - 1, place < middle ? place : place - middle);
+}
+
+console.log(mark(n, k));`,
   },
   {
     id: 'AL-0903', title: '남기지 않고 정사각형으로 자르기', level: '입문', tags: ['유클리드 호제법', '나머지'],
@@ -146,6 +162,14 @@ int cut(int longer, int shorter) {
     return count + cut(shorter, rest);
 }`, body: raw`int count = cut(a, b);
 printf("%d %d\n", count, last);` },
+    js: raw`function cut(long, short) { // 장수와 마지막 한 변
+  const count = Math.floor(long / short), rest = long % short;
+  if (rest === 0) return [count, short];
+  const [more, last] = cut(short, rest);
+  return [count + more, last];
+}
+
+console.log(cut(a, b).join(' '));`,
   },
   {
     id: 'AL-0904', title: '하노이 탑의 K번째 이동', level: '기초', tags: ['하노이 탑', '필요한 쪽만'],
@@ -190,6 +214,14 @@ print(*move(n, k, 1, 3))`,
         move(size - 1, order - middle, spare, goal);
     }
 }`, body: 'move(n, k, 1, 3);' },
+    js: raw`function move(size, order, start, goal) {
+  const middle = 2 ** (size - 1), spare = 6 - start - goal;
+  if (order === middle) return [size, start, goal];
+  if (order < middle) return move(size - 1, order, start, spare);
+  return move(size - 1, order - middle, spare, goal);
+}
+
+console.log(move(n, k, 1, 3).join(' '));`,
   },
   {
     id: 'AL-0905', title: '구멍이 뚫린 무늬', level: '기초', tags: ['프랙털', '좌표 줄이기'],
@@ -234,6 +266,13 @@ print(*[painted(row - 1, col - 1) for row, col in asks])`,
     printf("%s%d", i ? " " : "", painted(asks[i][0] - 1, asks[i][1] - 1));
 }
 printf("\n");` },
+    js: raw`function painted(row, col) { // 0부터 센 자리
+  if (row % 3 === 1 && col % 3 === 1) return 0;
+  if (row === 0 && col === 0) return 1;
+  return painted(Math.floor(row / 3), Math.floor(col / 3));
+}
+
+console.log(asks.map(([row, col]) => painted(row - 1, col - 1)).join(' '));`,
   },
   {
     id: 'AL-0906', title: '접힌 글의 펼친 길이', level: '기초', tags: ['중첩 괄호', '작은 글로 나누기'],
@@ -292,6 +331,24 @@ int length(void) {  // 닫는 괄호나 글의 끝까지 센다
     }
     return count;
 }`, body: raw`printf("%d\n", length());` },
+    js: raw`let at = 0; // 지금 읽는 자리
+
+function length() { // 닫는 괄호나 글의 끝까지 센다
+  let count = 0;
+  while (at < s.length) {
+    const letter = s[at++];
+    if (letter === ')') break;
+    if (letter >= '0' && letter <= '9') {
+      at++; // 여는 괄호
+      count += Number(letter) * length();
+    } else {
+      count++;
+    }
+  }
+  return count;
+}
+
+console.log(length());`,
   },
   {
     id: 'AL-0907', title: '더하거나 빼서 만들기', level: '기초', tags: ['두 갈래', '모든 경우'],
@@ -331,6 +388,12 @@ int ways(int at, int total) {
 }`, body: raw`count = n;
 goal = k;
 printf("%d\n", ways(0, 0));` },
+    js: raw`function ways(at, total) {
+  if (at === n) return total === k ? 1 : 0;
+  return ways(at + 1, total + a[at]) + ways(at + 1, total - a[at]);
+}
+
+console.log(ways(0, 0));`,
   },
   {
     id: 'AL-0908', title: '날마다 늘어나는 별 모으기', level: '중급', tags: ['절반으로 줄이기', '거듭제곱의 합'],
@@ -382,6 +445,19 @@ void gather(int days, long long a, long long m) {
     }
 }`, body: raw`gather(n, a, m);
 printf("%lld\n", total);` },
+    js: raw`const A = BigInt(a), M = BigInt(m); // 곱이 안전한 정수를 넘으므로 BigInt를 쓴다
+
+function gather(days) { // 합과, A를 날의 수만큼 곱한 수
+  if (days === 0) return [0n, 1n % M];
+  if (days % 2 === 1) {
+    const [total, power] = gather(days - 1);
+    return [(total * A + 1n) % M, power * A % M];
+  }
+  const [total, power] = gather(days / 2);
+  return [total * (power + 1n) % M, power * power % M];
+}
+
+console.log(String(gather(n)[0]));`,
   },
   {
     id: 'AL-0909', title: '네 조각으로 나누는 지도', level: '중급', tags: ['쿼드 분할', '작은 정사각형'],
@@ -438,6 +514,28 @@ void cut(int top, int left, int size) {
     count[land[top][left]]++;
 }`, body: raw`cut(0, 0, n);
 printf("%d %d\n", count[0], count[1]);` },
+    js: raw`const count = [0, 0];
+
+function cut(top, left, size) {
+  const first = land[top][left];
+  let same = true;
+  for (let row = top; row < top + size && same; row++) {
+    for (let col = left; col < left + size; col++) {
+      if (land[row][col] !== first) same = false;
+    }
+  }
+  if (same) {
+    count[first]++;
+    return;
+  }
+  const half = size / 2;
+  for (const row of [top, top + half]) {
+    for (const col of [left, left + half]) cut(row, col, half);
+  }
+}
+
+cut(0, 0, n);
+console.log(count.join(' '));`,
   },
   {
     id: 'AL-0910', title: '돌을 더미로 나누는 방법', level: '중급', tags: ['두 경우로 나누기', '답 기억하기'],
@@ -485,6 +583,17 @@ int ways(int stones, int largest) {
     }
     return known[stones][largest] - 1;
 }`, body: raw`printf("%d\n", ways(n, k));` },
+    js: raw`const memo = new Map();
+
+function ways(stones, largest) {
+  if (stones === 0) return 1;
+  if (stones < 0 || largest === 0) return 0;
+  const key = stones * (k + 1) + largest;
+  if (!memo.has(key)) memo.set(key, ways(stones, largest - 1) + ways(stones - largest, largest));
+  return memo.get(key);
+}
+
+console.log(ways(n, k));`,
   },
 ]);
 

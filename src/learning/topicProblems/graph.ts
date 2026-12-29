@@ -1,3 +1,4 @@
+import { heap, union } from '../jsParts';
 import { raw, repeat, topicSet } from './spec';
 import { chain, graphSpec } from './graphInput';
 
@@ -44,6 +45,16 @@ for (int i = 2; i <= n; i++) {
     }
 }
 printf("%d %d\n", best, degree[best]);`,
+    js: raw`const degree = Array(n + 1).fill(0);
+for (const [u, v] of edges) {
+  degree[u]++;
+  degree[v]++;
+}
+let best = 1;
+for (let v = 2; v <= n; v++) {
+  if (degree[v] > degree[best]) best = v;
+}
+console.log(best, degree[best]);`,
   },
   {
     id: 'DS-1302', title: '마을마다 이웃 적기', level: '입문', tags: ['인접 리스트', '정렬'],
@@ -86,6 +97,13 @@ for (int i = 1; i <= n; i++) {
     }
     printf("%s\n", count ? "" : "0");
 }`,
+    js: raw`const near = Array.from({ length: n + 1 }, () => []);
+for (const [u, v] of edges) {
+  near[u].push(v);
+  near[v].push(u);
+}
+const rows = near.slice(1).map(towns => towns.length > 0 ? towns.sort((a, b) => a - b).join(' ') : '0');
+console.log(rows.join('\n'));`,
   },
   {
     id: 'DS-1303', title: '모두가 믿는 마을 촌장', level: '기초', tags: ['방향 그래프', '들어오는 간선'],
@@ -129,6 +147,16 @@ for (int i = 1; i <= n; i++) {
     }
 }
 printf("%d\n", chief);`,
+    js: raw`const trusted = Array(n + 1).fill(0), trusts = Array(n + 1).fill(0);
+for (const [u, v] of edges) {
+  trusts[u]++;
+  trusted[v]++;
+}
+let chief = 0;
+for (let person = 1; person <= n; person++) {
+  if (trusted[person] === n - 1 && trusts[person] === 0) chief = person;
+}
+console.log(chief);`,
   },
   {
     id: 'DS-1304', title: '셋이 모두 아는 사이', level: '기초', tags: ['인접 행렬', '세 정점'],
@@ -169,6 +197,21 @@ for (int i = 1; i <= n; i++) {
     }
 }
 printf("%d\n", count);`,
+    js: raw`const know = Array.from({ length: n + 1 }, () => Array(n + 1).fill(false));
+for (const [u, v] of edges) {
+  know[u][v] = true;
+  know[v][u] = true;
+}
+let count = 0;
+for (let i = 1; i <= n; i++) {
+  for (let j = i + 1; j <= n; j++) {
+    if (!know[i][j]) continue;
+    for (let k = j + 1; k <= n; k++) {
+      if (know[j][k] && know[i][k]) count++;
+    }
+  }
+}
+console.log(count);`,
   },
   {
     id: 'DS-1305', title: '모든 길을 한 번씩 걷기', level: '기초', tags: ['홀수 차수', '한붓그리기'],
@@ -220,6 +263,18 @@ if (count == 0) {
 } else {
     printf("0 0\n");
 }`,
+    js: raw`const degree = Array(n + 1).fill(0);
+for (const [u, v] of edges) {
+  degree[u]++;
+  degree[v]++;
+}
+const odd = [];
+for (let i = 1; i <= n; i++) {
+  if (degree[i] % 2 === 1) odd.push(i);
+}
+if (odd.length === 0) console.log(1, 1);
+else if (odd.length === 2) console.log(odd[0], odd[1]);
+else console.log(0, 0);`,
   },
   {
     id: 'DS-1306', title: '새 친구 추천하기', level: '기초', tags: ['공통 이웃', '두 칸 거리'],
@@ -270,6 +325,22 @@ for (int i = 1; i <= n; i++) {
     }
 }
 printf("%d\n", best);`,
+    js: raw`const near = Array.from({ length: n + 1 }, () => new Set());
+for (const [u, v] of edges) {
+  near[u].add(v);
+  near[v].add(u);
+}
+const votes = Array(n + 1).fill(0);
+for (const friend of near[x]) {
+  for (const person of near[friend]) {
+    if (person !== x && !near[x].has(person)) votes[person]++;
+  }
+}
+let best = 0;
+for (let person = 1; person <= n; person++) {
+  if (votes[person] > votes[best]) best = person;
+}
+console.log(best);`,
   },
   {
     id: 'DS-1307', title: '먼저 할 일이 있는 목록', level: '중급', tags: ['위상 정렬', '우선순위 큐'],
@@ -364,6 +435,26 @@ for (int i = 0; count == n && i < n; i++) {
     printf("%s%d", i ? " " : "", order[i]);
 }
 printf("\n");` },
+    js: { top: heap, body: raw`const after = Array.from({ length: n + 1 }, () => []);
+const waiting = Array(n + 1).fill(0); // 끝나지 않은 먼저 할 일의 수
+for (const [u, v] of edges) {
+  after[u].push(v);
+  waiting[v]++;
+}
+const ready = new Heap((a, b) => a < b);
+for (let i = 1; i <= n; i++) {
+  if (waiting[i] === 0) ready.push(i);
+}
+const order = [];
+while (ready.size > 0) {
+  const job = ready.pop();
+  order.push(job);
+  for (const later of after[job]) {
+    waiting[later]--;
+    if (waiting[later] === 0) ready.push(later);
+  }
+}
+console.log(order.length === n ? order.join(' ') : 0);` },
   },
   {
     id: 'DS-1308', title: '다리를 놓을 때마다 섬의 무리', level: '중급', tags: ['유니온 파인드', '무리의 수'],
@@ -425,6 +516,18 @@ for (int i = 0; i < m; i++) {
     printf("%s%d", i ? " " : "", groups);
 }
 printf("\n");` },
+    js: { top: union, body: raw`const parent = Array.from({ length: n + 1 }, (_, i) => i);
+let groups = n;
+const answer = [];
+for (const [u, v] of edges) {
+  const one = find(parent, u), other = find(parent, v);
+  if (one !== other) {
+    parent[one] = other;
+    groups--;
+  }
+  answer.push(groups);
+}
+console.log(answer.join(' '));` },
   },
   {
     id: 'DS-1309', title: '가장 싸게 잇는 전깃줄', level: '중급', tags: ['최소 신장 트리', '크루스칼'],
@@ -493,5 +596,17 @@ for (int i = 0; i < m; i++) {
     }
 }
 printf("%d\n", left == 0 ? total : -1);` },
+    js: { top: union, body: raw`const parent = Array.from({ length: n + 1 }, (_, i) => i);
+edges.sort((a, b) => a[2] - b[2]); // 싼 것부터
+let total = 0, left = n - 1;
+for (const [u, v, cost] of edges) {
+  const one = find(parent, u), other = find(parent, v);
+  if (one !== other) {
+    parent[one] = other;
+    total += cost;
+    left--;
+  }
+}
+console.log(left === 0 ? total : -1);` },
   },
 ]);

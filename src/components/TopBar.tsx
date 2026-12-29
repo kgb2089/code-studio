@@ -15,6 +15,8 @@ import {
 import type { EngineStatus, Language, RightPanelMode } from '../types/ide';
 import { canUseFullscreen } from '../utils/pwa';
 
+const shortName = { python: 'Py', c: 'C17', javascript: 'JS' };
+
 interface TopBarProps {
   language: Language;
   isRunning: boolean;
@@ -90,14 +92,14 @@ export function TopBar({
           <div className="w-6 h-6 rounded-md bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center shadow-sm">
             <Code2 className="w-3.5 h-3.5 text-slate-950 stroke-[2.5]" />
           </div>
-          <span className="font-bold text-sm tracking-tight text-[var(--text-primary)]">
+          <span className="app-name font-bold text-sm tracking-tight text-[var(--text-primary)]">
             Code Studio
           </span>
         </div>
 
         {/* 언어 선택 세그먼트 */}
         <div data-help="language"
-          className="flex items-center p-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
+          className="flex shrink-0 items-center whitespace-nowrap p-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
           role="group"
           aria-label="프로그래밍 언어 선택"
         >
@@ -110,7 +112,7 @@ export function TopBar({
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            Python 3
+            Python<span className="lang-version"> 3</span>
           </button>
           <button
             type="button"
@@ -122,6 +124,18 @@ export function TopBar({
             }`}
           >
             C17
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectLanguage('javascript')}
+            aria-label="JavaScript"
+            className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
+              language === 'javascript'
+                ? 'bg-amber-400 text-slate-950 shadow-sm'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            JS
           </button>
         </div>
       </div>
@@ -215,8 +229,8 @@ export function TopBar({
             {activeEngineStatus.state === 'downloading'
               ? `엔진 다운로드 ${activeEngineStatus.progress}%`
               : activeEngineStatus.cached
-                ? `${language === 'python' ? 'Py' : 'C17'} 오프라인 준비`
-                : `${language === 'python' ? 'Py' : 'C17'} 미캐시`}
+                ? `${shortName[language]} 오프라인 준비`
+                : `${shortName[language]} 미캐시`}
           </span>
         </button>
 

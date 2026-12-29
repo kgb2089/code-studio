@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { bagCode, observeBag, type Bag } from '../learning/knapsack';
 import { compactCode, compactPlan, observeCompact } from '../learning/knapsackSpace';
 import type { PracticeRunner } from '../learning/prediction';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 
 interface Props {
   bag: Bag;

@@ -1,4 +1,5 @@
-import { dictId, listId } from '../engines/pythonValues';
+import { containerWords, dictId, isDictType, isListType, listId } from '../engines/pythonValues';
+import type { Language } from '../types/ide';
 import type { TraceStep, TraceValue, TraceVariable } from '../types/trace';
 
 interface ReferenceGroup {
@@ -11,10 +12,10 @@ interface ReferenceGroup {
 }
 
 // 번호는 한 실행에서만 유효하다. 기록에서 사라졌다가 다시 나타난 ID는 새로 매긴다.
-export function createReferenceTracker(kind: 'list' | 'dict') {
+export function createReferenceTracker(kind: 'list' | 'dict', language: Language = 'python') {
   const isList = kind === 'list';
   const getId = isList ? listId : dictId;
-  const title = isList ? '리스트' : '딕셔너리';
+  const title = containerWords(language)[kind], isType = isList ? isListType : isDictType;
   const binding = isList ? 'listBinding' : 'dictBinding';
   let serial = 0;
   let previousNumbers = new Map<string, number>();
@@ -24,7 +25,7 @@ export function createReferenceTracker(kind: 'list' | 'dict') {
   return (step: TraceStep, visible: TraceVariable[]) => {
     const numbers = new Map<string, number>();
     for (const block of step.heap) {
-      if (block.typeName === kind && block.kind === (isList ? 'array' : 'object')) {
+      if (isType(block.typeName) && block.kind === (isList ? 'array' : 'object')) {
         numbers.set(block.address, previousNumbers.get(block.address) ?? ++serial);
       }
     }

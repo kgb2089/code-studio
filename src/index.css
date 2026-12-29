@@ -145,6 +145,9 @@ html.pwa-standalone .safe-top {
   background-color: rgba(248, 113, 113, 0.14) !important;
 }
 
+/* 언어 단추 세 개가 한 줄에 놓이게 판 번호와 앱 이름을 뺀다. */
+.app-toolbar button { white-space: nowrap; }
+@media (max-width: 860px) { .app-toolbar .lang-version, .app-toolbar .app-name { display: none; } }
 /* 좁은 화면에서도 실행과 학습 버튼, 테마 선택이 겹치지 않도록 그룹 단위로 나눈다. */
 @media (max-width: 520px) {
   .app-toolbar { flex-wrap: wrap; gap: 4px; padding-inline: 6px; }
@@ -159,7 +162,7 @@ html.pwa-standalone .safe-top {
 /* 가장 좁은 휴대폰에서도 위쪽 단추가 두 줄을 넘지 않게 한다. */
 @media (max-width: 360px) {
   .app-toolbar > .toolbar-language { gap: 4px; }
-  .app-toolbar > .toolbar-language [role="group"] button { padding-inline: 5px; }
+  .app-toolbar > .toolbar-language [role="group"] button { padding-inline: 4px; }
   .app-toolbar > .toolbar-settings button { min-width: 38px; }
 }
 html.light .app-toolbar button[aria-label="학습 모드"][aria-pressed="true"] { color: #3730a3; }

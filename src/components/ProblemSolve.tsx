@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Code2 } from 'lucide-react';
+import { allLanguages, languageInfo } from '../engines/languages';
 import type { FileNode, Language } from '../types/ide';
 import type { CodingProblem } from '../learning/problemBank';
 import type { HintState } from './ProblemHints';
@@ -18,14 +19,14 @@ export interface ProblemSolver {
   own?: { show(): void };
   /** 내 교재를 연다. */
   book?: { show(): void; /** 조각을 교재에 담고 바로 필기한다. */ write?(blocks: import('../textbook/records').NewBlock[], what: string): void };
+  /** 오늘의 복습을 연다. */
+  today?: { show(): void };
   /** SQL 실습을 연다. */
   sql?: { show(): void };
 }
 
-const languages: Language[] = ['python', 'c'];
-
 export function SolvedLanguages({ id, solver }: { id: string; solver?: ProblemSolver }) {
-  const written = languages.filter(lang => solver?.find(id, lang));
+  const written = allLanguages.filter(lang => solver?.find(id, lang));
   if (!written.length) return null;
   return <span className="bank-written">풀이 파일 · {written.map(languageLabel).join(', ')}</span>;
 }
@@ -59,7 +60,7 @@ export function ProblemSolve({ problem, solver, language, setLanguage, done }: {
   return <section className="bank-solve" aria-label="풀이 시작">
     <h3><Code2 size={16} aria-hidden />직접 풀기</h3>
     <div data-guide="work-language" className="bank-languages" role="group" aria-label="풀이 언어">
-      {languages.map(lang => <button key={lang} type="button" aria-pressed={lang === language}
+      {allLanguages.map(lang => <button key={lang} type="button" aria-pressed={lang === language}
         onClick={() => setLanguage(lang)}>{languageLabel(lang)}</button>)}
     </div>
     <div data-guide="work-rules" className="bank-rules">
@@ -75,7 +76,7 @@ export function ProblemSolve({ problem, solver, language, setLanguage, done }: {
       {' '}표준 입력과 내 테스트 케이스는 그대로 둡니다.</p>
     <p>예시 {problem.samples.length}개{hiddenTests(problem).length > 0 && `와 숨겨진 테스트 ${hiddenTests(problem).length}개`}로 채점할 수 있습니다.</p>
     <button data-guide="work-start" type="button" className="study-action w-full px-3 font-semibold" disabled={busy} onClick={start}>
-      {existing ? `${label} 풀이 이어서 하기` : `${label}${language === 'python' ? '으로' : '로'} 풀기`}
+      {existing ? `${label} 풀이 이어서 하기` : `${languageInfo[language].by} 풀기`}
     </button>
   </section>;
 }

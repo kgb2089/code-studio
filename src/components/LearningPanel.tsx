@@ -43,7 +43,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ALL_LEARNING_TOPICS, generateLearningSteps, getLearningTopicById } from '../learning';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import type { AlgoStep, LearningTopic } from '../types/learning';
 
 interface LearningPanelProps {
@@ -71,7 +71,11 @@ interface LearningPanelProps {
     expectedOutput?: string
   ) => void;
   onToggleFullscreen: () => void;
+  /** 사용법에서 찾아온 창을 연다. */
+  enter?: LearningWindow;
+  onEntered?(): void;
 }
+export type LearningWindow = 'bank' | 'dashboard' | 'notes';
 
 function LearningEnds({step}: {step: AlgoStep}) {
   const {items, buf, count, front, rear, top, back, removed} = step.state;
@@ -765,6 +769,7 @@ export function LearningPanel({
   onSelectTopic,
   onCopyToEditor,
   onToggleFullscreen,
+  enter, onEntered,
 }: LearningPanelProps) {
   const topic = getLearningTopicById(topicId) || ALL_LEARNING_TOPICS[0];
 
@@ -1016,6 +1021,12 @@ export function LearningPanel({
     setDestination(undefined);
   }, [destination, loadedId, topic.id]);
 
+  useEffect(() => {
+    if (!enter) return;
+    if (enter === 'bank') openBank(); else if (enter === 'dashboard') openDashboard(); else openNotes();
+    onEntered?.();
+  }, [enter]);
+
   const draft = inputText !== appliedInput;
   const labs = labsOf(topic.id);
   return (
@@ -1063,6 +1074,7 @@ export function LearningPanel({
             else if (section === 'own') { setPlaying(false); solver!.own!.show(); }
             else if (section === 'book') { setPlaying(false); solver!.book!.show(); }
             else if (section === 'sql') { setPlaying(false); solver!.sql!.show(); }
+            else if (section === 'today') { setPlaying(false); solver!.today!.show(); }
             else if (section === 'exam') { setPlaying(false); solver!.exam!.show(); }
             else if (section === 'dashboard') openDashboard();
             else if (section === 'notes') openNotes();
@@ -1071,6 +1083,7 @@ export function LearningPanel({
             else jumpTo(section);
           }}>
           <option value="" disabled>이동</option>
+          {solver?.today && <option value="today">오늘의 복습</option>}
           <option value="bank">문제은행</option>
           {solver?.exam && <option value="exam">모의시험</option>}
           {solver?.own && <option value="own">내 문제</option>}

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, ChevronRight, Circle, CircleX, Maximize2, Minimize2, SpellCheck } from 'lucide-react';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import { grammarLoaders, grammarTopics, languageOf, topicOf } from '../learning/grammar/topics';
 import { emptyGrammar, markRead, recordAnswer, solvedIn, toReview, visitTopic, type GrammarBook } from '../learning/grammar/records';
 import { formNames, type GrammarContent, type GrammarTopic } from '../learning/grammar/types';
 import { codeStyle, CodeView, GrammarQuestion, grammarButtons, InputText, Proof, Prose, type Draft, type GrammarTools } from './GrammarQuestion';
+import { useAnswered } from './useToday';
 
 /** 보고 있던 자리. 다른 화면에 다녀와도 이어지게 앱이 기억하고 저장하지 않는다. */
 export interface GrammarView { language?: Language; topicId?: string; questionId?: string; tab: 'lesson' | 'questions'; only: 'all' | 'left' | 'wrong' }
@@ -19,6 +20,8 @@ interface Props {
   book?: GrammarBook;
   setBook?(change: (old: GrammarBook | undefined) => GrammarBook | undefined): void;
   tools: GrammarTools;
+  /** 치르는 중인 시험에 나온 문제 */
+  locked?(id: string): boolean;
   isFullscreen: boolean;
   onToggleFullscreen(): void;
 }
@@ -27,12 +30,13 @@ const { primary, secondary } = grammarButtons;
 const card = 'rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3';
 const chip = (on: boolean) => `min-h-11 flex-1 rounded-lg border px-2 text-xs font-semibold ${on ? 'border-transparent bg-[var(--learning-action)] text-white' : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'}`;
 
-export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, book, setBook, tools, isFullscreen, onToggleFullscreen }: Props) {
+export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, book, setBook, tools, locked, isFullscreen, onToggleFullscreen }: Props) {
   const language = view.language ?? editorLanguage;
   const topic = grammarTopics.find(item => item.id === view.topicId);
   const [loaded, setLoaded] = useState<{ id: string; content?: GrammarContent }>();
   const [attempt, setAttempt] = useState(0);
   const [erasing, setErasing] = useState(false);
+  const answered = useAnswered();
   const body = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const content = loaded?.id === topic?.id ? loaded?.content : undefined;
@@ -148,8 +152,9 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
       </>}
 
       {topic && content && question && <>
-        <GrammarQuestion key={question.id} question={question} draft={drafts[question.id]} setDraft={draft => setDraft(question.id, draft)} tools={tools}
-          record={right => setBook?.(old => visitTopic(recordAnswer(old, question.id, right), topic.id))} />
+        {locked?.(question.id) ? <section className={card}><p className="text-sm">지금 치르는 코드 읽기 시험에 나온 문제입니다. 채점이 끝나면 풀이와 해설을 볼 수 있습니다.</p></section>
+          : <GrammarQuestion key={question.id} question={question} draft={drafts[question.id]} setDraft={draft => setDraft(question.id, draft)} tools={tools}
+          record={right => { setBook?.(old => visitTopic(recordAnswer(old, question.id, right), topic.id)); answered('grammar:' + question.id, right); }} />}
         <div data-help="grammar-move" className="flex justify-between gap-2">
           <button type="button" className={secondary} disabled={at === 0} onClick={() => go({ questionId: content.questions[at - 1].id })}>이전 문제</button>
           <button type="button" className={secondary} disabled={at === content.questions.length - 1} onClick={() => go({ questionId: content.questions[at + 1].id })}>다음 문제</button>

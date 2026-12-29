@@ -1,4 +1,4 @@
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import type { TraceResult, TraceStep } from '../types/trace';
 import { sharingCode, type memoryExamples } from './memory';
 

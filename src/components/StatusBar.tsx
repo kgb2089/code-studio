@@ -1,3 +1,4 @@
+import { languageInfo } from '../engines/languages';
 import { CheckCircle2, CloudOff, Cpu, Smartphone, Wifi } from 'lucide-react';
 import type { EngineStatus, Language } from '../types/ide';
 
@@ -31,13 +32,13 @@ export function StatusBar({
   onOpenSettings,
 }: StatusBarProps) {
   const bothCached = pythonEngine.cached && cEngine.cached;
-  const activeCached = language === 'python' ? pythonEngine.cached : cEngine.cached;
+  const activeCached = language === 'javascript' || (language === 'python' ? pythonEngine : cEngine).cached;
 
   return (
     <footer data-help-zone="state" className="ide-chrome safe-bottom flex items-center justify-between gap-2 px-2.5 pt-1 text-[11px] border-t border-[var(--border-subtle)] bg-[var(--bg-root)] text-[var(--text-secondary)] shrink-0">
       <div className="flex items-center gap-3 min-w-0">
         <span className="font-semibold hidden sm:inline text-[var(--accent)]">
-          {language === 'python' ? 'Python 3 (Pyodide)' : 'C17 (Clang/LLVM)'}
+          {languageInfo[language].engine}
         </span>
 
         <span data-help="state-run" className="flex items-center gap-1">

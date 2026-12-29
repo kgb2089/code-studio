@@ -1,3 +1,4 @@
+import { emptyWord } from '../engines/languages';
 import type { Language } from '../types/ide';
 import type { HeapBlock, TraceStep, TraceVariable } from '../types/trace';
 
@@ -37,7 +38,7 @@ function binding(step: TraceStep, v: TraceVariable) {
 }
 
 export function createLinkedListTracker(steps: TraceStep[], language: Language) {
-  const empty = language === 'python' ? 'None' : 'NULL';
+  const empty = emptyWord(language);
   // head = None만으로 큐나 트리를 연결 리스트로 판정하지 않는다.
   const knownHeads = new Set<string>();
   for (const step of steps) {

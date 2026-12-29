@@ -7,6 +7,7 @@ import {
   type CompletionContext,
 } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap, indentWithTab, redo, undo } from '@codemirror/commands';
+import { languageOf, runnableLanguage } from '../engines/languages';
 import { cpp } from '@codemirror/lang-cpp';
 import { python } from '@codemirror/lang-python';
 import {
@@ -20,7 +21,7 @@ import {
 } from '@codemirror/language';
 import { lintGutter, setDiagnostics, type Diagnostic as CmDiagnostic } from '@codemirror/lint';
 import { openSearchPanel, searchKeymap } from '@codemirror/search';
-import { Annotation, Compartment, EditorState, StateEffect, StateField } from '@codemirror/state';
+import { Annotation, Compartment, EditorState, StateEffect, StateField, type Extension } from '@codemirror/state';
 import { oneDark } from '@codemirror/theme-one-dark';
 import {
   Decoration,
@@ -90,7 +91,15 @@ interface EditorPaneProps {
 
 const noStops: readonly BreakStop[] = [];
 /** 실행할 수 있는 파일에만 중단점을 둔다. */
-const canStop = (name?: string) => /\.(py|c)$/i.test(name ?? '');
+const canStop = (name?: string) => !!runnableLanguage(name ?? '');
+
+/** 편집기의 JavaScript 문법은 처음 쓸 때 받는다. 앱을 미리 받아 두었으면 오프라인에서도 열린다. */
+let javascriptSupport: Extension | undefined;
+const loadJavascript = async () => { if (!javascriptSupport) { const { javascript } = await import('@codemirror/lang-javascript'); javascriptSupport = javascript(); } };
+function languageSupport(lang: Language | 'text'): Extension {
+  if (lang === 'text') return [];
+  return [lang === 'python' ? python() : lang === 'c' ? cpp() : javascriptSupport ?? [], autocompletion({ override: [createKeywordCompletion(lang)] })];
+}
 
 const setTraceLineEffect = StateEffect.define<number | null>();
 
@@ -142,6 +151,18 @@ const PYTHON_COMPLETIONS: Completion[] = [
   ]
 );
 
+const JS_COMPLETIONS: Completion[] = [
+  'let', 'const', 'function', 'return', 'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'default', 'break', 'continue', 'of', 'in', 'new', 'class', 'extends', 'constructor', 'super', 'this',
+  'try', 'catch', 'finally', 'throw', 'async', 'await', 'yield', 'import', 'export', 'from', 'typeof', 'instanceof', 'delete', 'true', 'false', 'null', 'undefined',
+].map((kw): Completion => ({ label: kw, type: 'keyword' })).concat(
+  [
+    { label: 'console.log', type: 'function', detail: '(...)' }, { label: 'prompt', type: 'function', detail: '(message)' }, { label: "require('fs')", type: 'function', detail: '파일과 표준 입력' }, { label: "require('readline')", type: 'function', detail: '한 줄씩 읽기' },
+    { label: 'Number', type: 'function', detail: '(value)' }, { label: 'String', type: 'function', detail: '(value)' }, { label: 'parseInt', type: 'function', detail: '(text, 10)' }, { label: 'Array.from', type: 'function', detail: '(iterable, fn)' }, { label: 'Object.keys', type: 'function', detail: '(object)' }, { label: 'Object.entries', type: 'function', detail: '(object)' },
+    { label: 'Math.max', type: 'function', detail: '(...values)' }, { label: 'Math.min', type: 'function', detail: '(...values)' }, { label: 'Math.floor', type: 'function', detail: '(x)' }, { label: 'Math.abs', type: 'function', detail: '(x)' }, { label: 'JSON.stringify', type: 'function', detail: '(value)' }, { label: 'Map', type: 'class' }, { label: 'Set', type: 'class' }, { label: 'Promise', type: 'class' }, { label: 'setTimeout', type: 'function', detail: '(fn, ms)' },
+    ...['push', 'pop', 'shift', 'unshift', 'slice', 'splice', 'map', 'filter', 'reduce', 'forEach', 'sort', 'reverse', 'includes', 'indexOf', 'join', 'split', 'trim', 'has', 'get', 'set', 'length'].map((label): Completion => ({ label, type: 'method' })),
+  ]
+);
+
 const C_COMPLETIONS: Completion[] = [
   'int', 'long', 'short', 'char', 'float', 'double', 'void', 'bool', 'size_t', 'unsigned',
   'const', 'static', 'struct', 'typedef', 'enum', 'union', 'sizeof', 'return', 'if', 'else',
@@ -171,7 +192,7 @@ const C_COMPLETIONS: Completion[] = [
 );
 
 function createKeywordCompletion(lang: Language) {
-  const baseList = lang === 'python' ? PYTHON_COMPLETIONS : C_COMPLETIONS;
+  const baseList = lang === 'python' ? PYTHON_COMPLETIONS : lang === 'c' ? C_COMPLETIONS : JS_COMPLETIONS;
   return (context: CompletionContext) => {
     const word = context.matchBefore(/#?[A-Za-z_][\w]*/);
     if (!word || (word.from === word.to && !context.explicit)) return null;
@@ -264,13 +285,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
   const wrapComp = useRef(new Compartment()).current;
   const tabComp = useRef(new Compartment()).current;
 
-  const fileExtLang = (name?: string): 'python' | 'c' | 'text' => {
-    if (!name) return language;
-    const lower = name.toLowerCase();
-    if (lower.endsWith('.py')) return 'python';
-    if (lower.endsWith('.c') || lower.endsWith('.h')) return 'c';
-    return 'text';
-  };
+  const fileExtLang = (name?: string): Language | 'text' => name ? languageOf(name) ?? 'text' : language;
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -290,11 +305,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
         lintGutter(),
         traceLineField,
         langComp.of(
-          extLang === 'python'
-            ? [python(), autocompletion({ override: [createKeywordCompletion('python')] })]
-            : extLang === 'c'
-              ? [cpp(), autocompletion({ override: [createKeywordCompletion('c')] })]
-              : []
+          languageSupport(extLang)
         ),
         themeComp.of(
           theme === 'dark'
@@ -394,15 +405,12 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
       });
     }
     const extLang = fileExtLang(activeFile?.name);
-    view.dispatch({
-      effects: langComp.reconfigure(
-        extLang === 'python'
-          ? [python(), autocompletion({ override: [createKeywordCompletion('python')] })]
-          : extLang === 'c'
-            ? [cpp(), autocompletion({ override: [createKeywordCompletion('c')] })]
-            : []
-      ),
-    });
+    view.dispatch({ effects: langComp.reconfigure(languageSupport(extLang)) });
+    if (extLang !== 'javascript' || javascriptSupport) return;
+    let stale = false;
+    // 받지 못해도 색만 없을 뿐 편집과 실행은 그대로 된다.
+    void loadJavascript().then(() => { if (!stale && viewRef.current === view) view.dispatch({ effects: langComp.reconfigure(languageSupport('javascript')) }); }, () => {});
+    return () => { stale = true; };
   }, [activeFile?.id, activeFile?.content, activeFile?.name, language]);
 
   // 탭 줄이 좁아 지금 연 파일이 가려지면 보이는 곳으로 옮긴다.
@@ -539,8 +547,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
         <div data-help="edit-tabs" className="flex items-center overflow-x-auto no-scrollbar gap-0.5 flex-1 min-w-0">
           {openFiles.map((file) => {
             const isActive = file.id === activeFile?.id;
-            const isPy = file.name.endsWith('.py');
-            const isC = file.name.endsWith('.c') || file.name.endsWith('.h');
+            const kind = languageOf(file.name);
             return (
               <div
                 key={file.id}
@@ -552,10 +559,10 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
                     : 'text-[var(--text-secondary)] border-transparent hover:bg-[var(--bg-elevated)]'
                 }`}
               >
-                {isPy || isC ? (
+                {kind ? (
                   <FileCode2
                     className={`w-3.5 h-3.5 shrink-0 ${
-                      isPy ? 'text-sky-400' : 'text-emerald-400'
+                      kind === 'python' ? 'text-sky-400' : kind === 'c' ? 'text-emerald-400' : 'text-amber-500'
                     }`}
                   />
                 ) : (

@@ -1,0 +1,43 @@
+.find { position: fixed; inset: 0; margin: auto; box-sizing: border-box; width: min(640px, calc(100vw - 16px)); height: min(720px, calc(100dvh - 16px)); max-width: none; max-height: none; padding: 0; overflow: hidden; border: 1px solid var(--border-strong); border-radius: 18px; background: var(--bg-panel); color: var(--text-primary); word-break: keep-all; }
+.find[open] { display: flex; flex-direction: column; }
+.find::backdrop { background: rgb(2 6 23 / 70%); }
+.find button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.find button:focus-visible, .find input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+.find header { display: flex; align-items: center; gap: 4px; padding: 8px 8px 0; }
+.find header h2 { flex: 1; margin: 0; font-size: 18px; font-weight: 700; }
+.find header button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; }
+.find-box { display: flex; align-items: center; gap: 8px; margin: 6px 14px 10px; padding: 0 0 0 12px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg-surface); }
+.find-box svg { flex: none; color: var(--text-secondary); }
+.find-box input { flex: 1; min-width: 0; height: 48px; padding: 0 10px 0 0; border: 0; border-radius: 12px; background: transparent; color: inherit; font-size: 16px; }
+.find .find-box input:focus-visible { outline: none; }
+.find-box:focus-within { outline: 3px solid var(--accent); outline-offset: 1px; }
+.find-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 14px max(14px, env(safe-area-inset-bottom)); }
+.find-list > p { margin: 0 0 8px; font-size: 14px; color: var(--text-secondary); }
+.find-list h3 { margin: 4px 0 8px; font-size: 15px; font-weight: 700; }
+
+.find-list ul.find-tours { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 18px; }
+.find-tours button { width: 100%; height: 100%; min-height: 64px; display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid #ffb224; border-radius: 12px; background: var(--bg-surface); text-align: left; }
+.find-tours button:hover { background: var(--bg-hover); }
+.find-tours svg { flex: none; margin-top: 2px; color: #ffb224; }
+html.light .find-tours svg { color: #92400e; }
+.find-tours span { display: grid; gap: 3px; }
+.find-tours strong { font-size: 16px; }
+.find-tours small { font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.find-list ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.find-row { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--bg-surface); text-align: left; }
+.find-row:hover { background: var(--bg-hover); }
+.find-row > svg { flex: none; color: var(--text-secondary); }
+.find-row > span { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.find-row b { font-size: 16px; }
+.find-row small { font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.find-place { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.find-row .find-need { color: var(--text-primary); }
+.find-row > svg:last-child { transition: transform .15s; }
+.find-task[data-open] { border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg-surface); }
+.find-task[data-open] > .find-row { border-color: transparent; background: transparent; }
+.find-task[data-open] > .find-row > svg:last-child { transform: rotate(90deg); }
+.find-task > div { display: grid; gap: 12px; padding: 0 14px 14px; }
+.find-task ol { display: grid; gap: 8px; margin: 0; padding-left: 26px; list-style: decimal; font-size: 15px; line-height: 1.55; }
+.find-go { min-height: 46px; padding: 0 16px; border: 0; border-radius: 11px; background: #ffb224; font-weight: 700; }
+.find .find-go { color: #1a1200; }
+@media (prefers-reduced-motion: reduce) { .find-row > svg:last-child { transition: none; } }

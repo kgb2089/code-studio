@@ -5,15 +5,15 @@ import { AnswerCompare } from './AnswerCompare';
 import type { AnswerComparison } from '../grading/useAnswerCompare';
 import { explanationLevel } from '../learning/problemHints';
 import type { SampleGrading } from '../grading/useSampleGrading';
-import type { TestCaseRunResult } from '../types/ide';
-import { languageLabel, otherLanguage } from '../learning/problemSolve';
+import type { Language, TestCaseRunResult } from '../types/ide';
+import { languageLabel, otherLanguages } from '../learning/problemSolve';
 
 export interface SolutionActions {
   grading: SampleGrading;
   onGrade(): void;
   onGradeAll(): void;
   onShowProblem(): void;
-  onOtherLanguage(): void;
+  onOtherLanguage(language: Language): void;
   onUseInput(input: string): void;
   hints: HintState;
   comparison: AnswerComparison;
@@ -58,9 +58,9 @@ export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, o
         <button type="button" className={plain + ' flex items-center gap-1'} onClick={onShowProblem}>
           <BookOpen className="h-3.5 w-3.5" aria-hidden />문제 보기
         </button>
-        {!exam && <button type="button" className={plain} disabled={busy} onClick={onOtherLanguage}>
-          {languageLabel(otherLanguage(language))} 풀이 열기
-        </button>}
+        {!exam && otherLanguages(language).map(other => <button key={other} type="button" className={plain} disabled={busy} onClick={() => onOtherLanguage(other)}>
+          {languageLabel(other)} 풀이 열기
+        </button>)}
         <button type="button" disabled={busy} onClick={onGrade}
           className="flex items-center gap-1 rounded-md bg-emerald-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50">
           <FlaskConical className="h-3.5 w-3.5" aria-hidden />{running && !comparison.progress ? '채점 중...' : '예시 채점'}

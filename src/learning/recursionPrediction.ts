@@ -1,4 +1,4 @@
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import type { TraceResult, TraceValue } from '../types/trace';
 
 export interface FactorialCall {

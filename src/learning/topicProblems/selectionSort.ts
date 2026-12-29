@@ -49,6 +49,14 @@ print(*a)`,
     a[small] = value;
 }
 ` + cPrint,
+    js: raw`for (let i = 0; i < k; i++) {
+  let small = i;
+  for (let j = i + 1; j < n; j++) {
+    if (a[j] < a[small]) small = j;
+  }
+  [a[i], a[small]] = [a[small], a[i]];
+}
+console.log(a.join(' '));`,
   },
   {
     id: 'AL-0402', title: '정말로 바꾼 것은 몇 번일까', level: '입문', tags: ['교환 횟수', '제자리'],
@@ -94,6 +102,18 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d\n", count);`,
+    js: raw`let count = 0;
+for (let i = 0; i < n; i++) {
+  let small = i;
+  for (let j = i + 1; j < n; j++) {
+    if (a[j] < a[small]) small = j;
+  }
+  if (small !== i) {
+    [a[i], a[small]] = [a[small], a[i]];
+    count++;
+  }
+}
+console.log(count);`,
   },
   {
     id: 'AL-0403', title: '자리마다 고른 곳 적어 두기', level: '입문', tags: ['고른 자리', '같은 값'],
@@ -138,6 +158,16 @@ print(*places)`,
     a[small] = value;
 }
 printf("\n");`,
+    js: raw`const places = [];
+for (let i = 0; i < n; i++) {
+  let small = i;
+  for (let j = i + 1; j < n; j++) {
+    if (a[j] < a[small]) small = j;
+  }
+  places.push(small + 1);
+  [a[i], a[small]] = [a[small], a[i]];
+}
+console.log(places.join(' '));`,
   },
   {
     id: 'AL-0404', title: '더 손대지 않아도 되는 앞쪽', level: '기초', tags: ['정해진 자리', '뒤쪽 최솟값'],
@@ -177,6 +207,10 @@ while (count < n && a[count] == least[count]) {
     count++;
 }
 printf("%d\n", count);`,
+    js: raw`const done = [...a].sort((x, y) => x - y);
+let count = 0;
+while (count < n && a[count] === done[count]) count++;
+console.log(count);`,
   },
   {
     id: 'AL-0405', title: '양 끝을 함께 정하기', level: '기초', tags: ['최소와 최대', '교환 순서'],
@@ -237,6 +271,22 @@ for (int turn = 0; turn < k && left <= right; turn++) {
     swap(right--, large);
 }
 ` + cPrint },
+    js: raw`let left = 0, right = n - 1;
+for (let turn = 0; turn < k && left < right; turn++) {
+  let small = left;
+  for (let i = left; i <= right; i++) {
+    if (a[i] < a[small]) small = i;
+  }
+  [a[left], a[small]] = [a[small], a[left]];
+  left++;
+  let large = left;
+  for (let i = left; i <= right; i++) {
+    if (a[i] > a[large]) large = i;
+  }
+  [a[right], a[large]] = [a[large], a[right]];
+  right--;
+}
+console.log(a.join(' '));`,
   },
   {
     id: 'AL-0406', title: '동점자의 순서가 지켜질까', level: '기초', tags: ['안정 정렬', '함께 옮기기'],
@@ -282,6 +332,16 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", cards[i]);
 }
 printf("\n");`,
+    js: raw`const cards = a.map((_, i) => i + 1);
+for (let i = 0; i < n; i++) {
+  let small = i;
+  for (let j = i + 1; j < n; j++) {
+    if (a[j] < a[small]) small = j;
+  }
+  [a[i], a[small]] = [a[small], a[i]];
+  [cards[i], cards[small]] = [cards[small], cards[i]];
+}
+console.log(cards.join(' '));`,
   },
   {
     id: 'AL-0407', title: '화분을 옮긴 거리', level: '기초', tags: ['옮긴 거리', '시뮬레이션'],
@@ -327,6 +387,16 @@ for (int i = 0; i < n; i++) {
     a[small] = value;
 }
 printf("%d\n", total);`,
+    js: raw`let total = 0;
+for (let i = 0; i < n; i++) {
+  let small = i;
+  for (let j = i + 1; j < n; j++) {
+    if (a[j] < a[small]) small = j;
+  }
+  total += small - i;
+  [a[i], a[small]] = [a[small], a[i]];
+}
+console.log(total);`,
   },
   {
     id: 'AL-0408', title: '가장 적은 맞바꾸기', level: '중급', tags: ['순환', '교환 최소'],
@@ -386,6 +456,18 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d\n", count);` },
+    js: raw`const goal = a.map((_, i) => i).sort((x, y) => a[x] - a[y]); // 자리마다 올 상자의 처음 자리
+const seen = Array(n).fill(false);
+let count = 0;
+for (let i = 0; i < n; i++) {
+  let at = i;
+  while (!seen[at]) {
+    seen[at] = true;
+    at = goal[at];
+    if (at !== i) count++;
+  }
+}
+console.log(count);`,
   },
   {
     id: 'AL-0409', title: '팬케이크 뒤집기', level: '중급', tags: ['앞부분 뒤집기', '최댓값 고르기'],
@@ -444,6 +526,26 @@ for (int size = n; size > 1; size--) {
     count++;
 }
 printf("%d\n", count);` },
+    js: raw`// 앞의 size장을 뒤집는다
+function flip(size) {
+  for (let i = 0, j = size - 1; i < j; i++, j--) [a[i], a[j]] = [a[j], a[i]];
+}
+
+let count = 0;
+for (let size = n; size > 1; size--) {
+  let at = 0;
+  for (let i = 1; i < size; i++) {
+    if (a[i] > a[at]) at = i;
+  }
+  if (at === size - 1) continue;
+  if (at > 0) {
+    flip(at + 1);
+    count++;
+  }
+  flip(size);
+  count++;
+}
+console.log(count);`,
   },
   {
     id: 'AL-0410', title: 'K번 맞바꾸어 앞을 작게', level: '중급', tags: ['탐욕', '자리표'],
@@ -496,5 +598,19 @@ for (int i = 0; i < n && k > 0; i++) {
     }
 }
 ` + cPrint,
+    js: raw`const place = []; // 번호마다 지금 자리
+a.forEach((number, i) => { place[number] = i; });
+let left = k;
+for (let i = 0; i < n && left > 0; i++) {
+  const want = i + 1;
+  if (a[i] === want) continue;
+  const at = place[want], pushed = a[i];
+  a[i] = want;
+  a[at] = pushed;
+  place[want] = i;
+  place[pushed] = at;
+  left--;
+}
+console.log(a.join(' '));`,
   },
 ]);

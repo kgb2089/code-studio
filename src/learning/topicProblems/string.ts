@@ -40,6 +40,11 @@ for (int i = 0; s[i] != '\0'; i++) {
     }
 }
 printf("%d\n", count);`,
+    js: raw`let count = 0;
+for (const letter of s) {
+  if ('aeiou'.includes(letter)) count++;
+}
+console.log(count);`,
   },
   {
     id: 'DS-0202', title: '데칼코마니 이름표', level: '입문', tags: ['회문', '투 포인터'],
@@ -80,6 +85,11 @@ while (left < right) {
     right--;
 }
 printf("%d\n", count);` },
+    js: raw`let count = 0;
+for (let left = 0, right = s.length - 1; left < right; left++, right--) {
+  if (s[left] !== s[right]) count++;
+}
+console.log(count);`,
   },
   {
     id: 'DS-0203', title: '혼자 온 첫 글자', level: '기초', tags: ['글자 세기', '두 번 훑기'],
@@ -123,6 +133,16 @@ for (int i = 0; s[i] != '\0'; i++) {
     }
 }
 printf("%d\n", answer);`,
+    js: raw`const count = new Map();
+for (const letter of s) count.set(letter, (count.get(letter) ?? 0) + 1);
+let answer = 0;
+for (let i = 0; i < s.length; i++) {
+  if (count.get(s[i]) === 1) {
+    answer = i + 1;
+    break;
+  }
+}
+console.log(answer);`,
   },
   {
     id: 'DS-0204', title: '글자 블록 바꿔 끼우기', level: '기초', tags: ['아나그램', '글자 세기'],
@@ -168,6 +188,15 @@ for (int i = 0; t[i] != '\0'; i++) {
     }
 }
 printf("%d\n", buy);`,
+    js: raw`const have = new Map();
+for (const letter of s) have.set(letter, (have.get(letter) ?? 0) + 1);
+let buy = 0;
+for (const letter of t) {
+  const left = have.get(letter) ?? 0;
+  if (left > 0) have.set(letter, left - 1); // 가진 블록을 쓴다
+  else buy++;
+}
+console.log(buy);`,
   },
   {
     id: 'DS-0205', title: '벽지에 숨은 무늬', level: '기초', tags: ['부분 문자열', '겹침'],
@@ -204,6 +233,11 @@ for (int i = 0; i + size <= length; i++) {
     }
 }
 printf("%d\n", count);` },
+    js: raw`let count = 0;
+for (let i = 0; i + t.length <= s.length; i++) {
+  if (s.startsWith(t, i)) count++;
+}
+console.log(count);`,
   },
   {
     id: 'DS-0206', title: '겹치지 않는 색실', level: '중급', tags: ['투 포인터', '슬라이딩 윈도우'],
@@ -252,6 +286,15 @@ for (int i = 0; s[i] != '\0'; i++) {
     }
 }
 printf("%d\n", best);`,
+    js: raw`const last = new Map(); // 색마다 마지막으로 나온 자리
+let start = 0, best = 0;
+for (let i = 0; i < s.length; i++) {
+  const seen = last.get(s[i]) ?? -1;
+  if (seen >= start) start = seen + 1; // 지금 토막 안에서 겹쳤다
+  last.set(s[i], i);
+  best = Math.max(best, i - start + 1);
+}
+console.log(best);`,
   },
   {
     id: 'DS-0207', title: '한 글자 떼어 낸 대칭 간판', level: '중급', tags: ['회문', '투 포인터', '경우 나누기'],
@@ -313,5 +356,14 @@ if (left >= right) {
 } else {
     printf("2\n");
 }` },
+    js: raw`const isMirror = text => text === [...text].reverse().join('');
+let left = 0, right = s.length - 1;
+while (left < right && s[left] === s[right]) {
+  left++;
+  right--;
+}
+if (left >= right) console.log(0);
+else if (isMirror(s.slice(left + 1, right + 1)) || isMirror(s.slice(left, right))) console.log(1);
+else console.log(2);`,
   },
 ]);

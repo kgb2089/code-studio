@@ -1,6 +1,6 @@
 import { useNotebook } from './useNotebook';
 import { useState } from 'react';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import type { PracticeRunner } from '../learning/prediction';
 import { fibSpaceCode } from '../learning/fibSpace';
 import { checkUpdate, updateQuestions, validAnswer, variables, type UpdateAnswers } from '../learning/fibUpdatePrediction';

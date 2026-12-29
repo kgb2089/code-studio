@@ -1,6 +1,6 @@
 import type { Language } from '../types/ide';
 import type { BreakCheck, TraceFrame, TraceStep, TraceVariable } from '../types/trace';
-import { conditionProblem, parseCondition } from './breakCondition';
+import { conditionProblem, parseCondition, type ConditionNode } from './breakCondition';
 
 export const breakLimitNote = (limit: number) =>
   `중단점을 ${limit}번 지나 기록을 마치고 프로그램을 끝냈습니다. 출력도 그때까지만 나옵니다. 설정에서 추적 단계를 늘리거나 중단점을 옮기세요.`;
@@ -11,7 +11,7 @@ export const breakTrapNote = '조건에서 배열의 범위를 벗어난 칸이�
 
 /** 요청한 조건을 해석한다. 해석하지 못한 줄에서는 멈추지 않고 까닭을 돌려준다. */
 export function readConditions(conditions: Record<number, string> | undefined, language: Language) {
-  const tests = new Map<number, { code: string; names: string[] }>();
+  const tests = new Map<number, { code: string; names: string[]; node: ConditionNode }>();
   const problems = new Map<number, string>();
   for (const [line, text] of Object.entries(conditions ?? {})) {
     const parsed = parseCondition(text, language);

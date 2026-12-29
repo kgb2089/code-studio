@@ -23,6 +23,8 @@ export interface CodingProblem {
   pack?: ProblemPack;
   /** 사용자가 만든 문제. 숨겨진 테스트, 힌트와 풀이를 여기서 읽는다. */
   own?: OwnProblem;
+  /** 시험을 치르는 사이에 없어진 내 문제 */
+  gone?: true;
 }
 
 // 번호는 목록 위치와 무관하게 유지한다. 예시의 줄바꿈은 표준 입력에 그대로 쓴다.

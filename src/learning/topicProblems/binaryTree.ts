@@ -47,6 +47,13 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d %d\n", leaves, single);`,
+    js: raw`let leaves = 0, single = 0;
+for (const pair of kids) {
+  const count = pair.filter(child => child > 0).length;
+  if (count === 0) leaves++;
+  else if (count === 1) single++;
+}
+console.log(leaves, single);`,
   },
   {
     id: 'DS-1102', title: '가장 깊은 동굴 방', level: '입문', tags: ['높이', '재귀'],
@@ -85,6 +92,13 @@ print(depth(1))`,
     int left = depth(kids[node - 1][0]), right = depth(kids[node - 1][1]);
     return 1 + (left > right ? left : right);
 }`, body: raw`printf("%d\n", depth(1));` },
+    js: raw`function depth(node) {
+  if (node === 0) return 0;
+  const [left, right] = kids[node - 1];
+  return 1 + Math.max(depth(left), depth(right));
+}
+
+console.log(depth(1));`,
   },
   {
     id: 'DS-1103', title: '세 가지 산책 순서', level: '입문', tags: ['전위', '중위', '후위'],
@@ -142,6 +156,22 @@ for (int i = 0; i < 3; i++) {
     }
     printf("\n");
 }` },
+    js: raw`const pre = [], mid = [], post = [];
+
+function visit(node) {
+  if (node === 0) return;
+  const [left, right] = kids[node - 1];
+  pre.push(node);
+  visit(left);
+  mid.push(node);
+  visit(right);
+  post.push(node);
+}
+
+visit(1);
+console.log(pre.join(' '));
+console.log(mid.join(' '));
+console.log(post.join(' '));`,
   },
   {
     id: 'DS-1104', title: '층마다 모은 도토리', level: '기초', tags: ['층 순회', '큐'],
@@ -188,6 +218,13 @@ while (front < back) {
     printf("%s%d", gap, sum);
 }
 printf("\n");`,
+    js: raw`let level = [1];
+const sums = [];
+while (level.length > 0) {
+  sums.push(level.reduce((sum, node) => sum + a[node - 1], 0));
+  level = level.flatMap(node => kids[node - 1].filter(child => child > 0));
+}
+console.log(sums.join(' '));`,
   },
   {
     id: 'DS-1105', title: '거울에 비친 나무', level: '기초', tags: ['좌우 바꾸기', '층 순회'],
@@ -232,6 +269,13 @@ for (int i = 0; i < count; i++) {
     printf("%s%d", i ? " " : "", order[i]);
 }
 printf("\n");`,
+    js: raw`const order = [1];
+for (const node of order) { // 읽는 동안 뒤에 덧붙인다
+  const [left, right] = kids[node - 1];
+  if (right > 0) order.push(right);
+  if (left > 0) order.push(left);
+}
+console.log(order.join(' '));`,
   },
   {
     id: 'DS-1106', title: '가지마다 매달린 무게', level: '기초', tags: ['서브트리', '후위 계산'],
@@ -280,6 +324,17 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", total[i]);
 }
 printf("\n");` },
+    js: raw`const total = Array(n).fill(0);
+
+function lift(node) {
+  if (node === 0) return 0;
+  const [left, right] = kids[node - 1];
+  total[node - 1] = a[node - 1] + lift(left) + lift(right);
+  return total[node - 1];
+}
+
+lift(1);
+console.log(total.join(' '));`,
   },
   {
     id: 'DS-1107', title: '두 갈래가 만나는 곳', level: '기초', tags: ['공통 조상', '부모 따라가기'],
@@ -333,6 +388,18 @@ for (int i = 0; i < q; i++) {
     }
     printf("%d\n", other);
 }`,
+    js: raw`const parent = Array(n + 1).fill(0);
+kids.forEach((pair, i) => {
+  for (const child of pair) parent[child] = i + 1;
+});
+const answers = asks.map(([one, other]) => {
+  const road = new Set();
+  for (let node = one; node !== 0; node = parent[node]) road.add(node);
+  let node = other;
+  while (!road.has(node)) node = parent[node];
+  return node;
+});
+console.log(answers.join('\n'));`,
   },
   {
     id: 'DS-1108', title: '가장 먼 두 전망대', level: '중급', tags: ['지름', '깊이 돌려주기'],
@@ -381,6 +448,17 @@ int depth(int node) {
     return 1 + (left > right ? left : right);
 }`, body: raw`depth(1);
 printf("%d\n", longest);` },
+    js: raw`let longest = 0;
+
+function depth(node) {
+  if (node === 0) return 0;
+  const [left, right] = kids[node - 1].map(depth);
+  longest = Math.max(longest, left + right);
+  return 1 + Math.max(left, right);
+}
+
+depth(1);
+console.log(longest);`,
   },
   {
     id: 'DS-1109', title: '두 장의 쪽지로 되살린 나무', level: '중급', tags: ['전위와 중위', '되살리기'],
@@ -436,6 +514,20 @@ void build(int pre, int mid, int size) {
     place[b[i]] = i;
 }
 build(0, 0, n);` },
+    js: raw`const place = new Map(b.map((node, i) => [node, i])); // 중위에서의 자리
+const post = [];
+
+function build(pre, mid, size) {
+  if (size === 0) return;
+  const root = a[pre];
+  const left = place.get(root) - mid; // 왼쪽 트리의 크기
+  build(pre + 1, mid, left);
+  build(pre + 1 + left, mid + left + 1, size - left - 1);
+  post.push(root);
+}
+
+build(0, 0, n);
+console.log(post.join(' '));`,
   },
   {
     id: 'DS-1110', title: '나란히 켤 수 없는 등불', level: '중급', tags: ['트리 DP', '고르기'],
@@ -483,6 +575,13 @@ void solve(int node) {
     off[node] = larger(on[left], off[left]) + larger(on[right], off[right]);
 }`, body: raw`solve(1);
 printf("%d\n", larger(on[1], off[1]));` },
+    js: raw`function best(node) { // 켰을 때와 껐을 때
+  if (node === 0) return [0, 0];
+  const [left, right] = kids[node - 1].map(best);
+  return [a[node - 1] + left[1] + right[1], Math.max(...left) + Math.max(...right)];
+}
+
+console.log(Math.max(...best(1)));`,
   },
 ]);
 

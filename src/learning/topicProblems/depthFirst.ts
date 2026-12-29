@@ -1,3 +1,4 @@
+import { graph } from '../jsParts';
 import { raw, repeat, topicSet, type InputSpec, type Random, type Values } from './spec';
 import { chain, graphSpec, reached } from './graphInput';
 
@@ -70,6 +71,20 @@ void visit(int room) {
 }`, body: cNear + raw`rooms = n;
 visit(1);
 printf("\n");` },
+    js: raw`${graph}
+const seen = Array(n + 1).fill(false);
+const order = [];
+
+function visit(room) {
+  seen[room] = true;
+  order.push(room);
+  for (const other of near[room].sort((a, b) => a - b)) {
+    if (!seen[other]) visit(other);
+  }
+}
+
+visit(1);
+console.log(order.join(' '));`,
   },
   {
     id: 'AL-1002', title: '서로 오가는 마을 무리', level: '입문', tags: ['연결 요소', '무리의 크기'],
@@ -126,6 +141,25 @@ for (int i = 1; i <= n; i++) {
     }
 }
 printf("%d %d\n", groups, largest);` },
+    js: raw`${graph}
+const seen = Array(n + 1).fill(false);
+
+function visit(town) { // 새로 표시한 마을의 수
+  seen[town] = true;
+  let size = 1;
+  for (const other of near[town]) {
+    if (!seen[other]) size += visit(other);
+  }
+  return size;
+}
+
+let groups = 0, largest = 0;
+for (let town = 1; town <= n; town++) {
+  if (seen[town]) continue;
+  groups++;
+  largest = Math.max(largest, visit(town));
+}
+console.log(groups, largest);`,
   },
   {
     id: 'AL-1003', title: '한 칸에 부은 물감', level: '입문', tags: ['격자 탐색', '같은 색'],
@@ -175,6 +209,22 @@ while (top > 0) {
     }
 }
 printf("%d\n", count);`,
+    js: raw`const around = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const color = land[x - 1][y - 1];
+const stack = [[x - 1, y - 1]];
+land[x - 1][y - 1] = 0; // 물감이 닿은 칸은 없는 색으로 바꾼다
+let count = 0;
+while (stack.length > 0) {
+  const [row, col] = stack.pop();
+  count++;
+  for (const [down, right] of around) {
+    const i = row + down, j = col + right;
+    if (land[i]?.[j] !== color) continue; // 판 밖이면 undefined다
+    land[i][j] = 0;
+    stack.push([i, j]);
+  }
+}
+console.log(count);`,
   },
   {
     id: 'AL-1004', title: '비 온 뒤의 웅덩이', level: '기초', tags: ['무리 세기', '격자'],
@@ -248,6 +298,34 @@ for (int i = 0; i < r; i++) {
     }
 }
 printf("%d %d\n", count, largest);` },
+    js: raw`const around = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+function drain(top, left) { // 웅덩이 하나의 넓이
+  land[top][left] = 0;
+  const stack = [[top, left]];
+  let size = 0;
+  while (stack.length > 0) {
+    const [row, col] = stack.pop();
+    size++;
+    for (const [down, right] of around) {
+      const i = row + down, j = col + right;
+      if (land[i]?.[j] !== 1) continue; // 판 밖이면 undefined다
+      land[i][j] = 0; // 센 물은 지운다
+      stack.push([i, j]);
+    }
+  }
+  return size;
+}
+
+let count = 0, largest = 0;
+for (let i = 0; i < r; i++) {
+  for (let j = 0; j < c; j++) {
+    if (land[i][j] === 0) continue;
+    count++;
+    largest = Math.max(largest, drain(i, j));
+  }
+}
+console.log(count, largest);`,
   },
   {
     id: 'AL-1005', title: '한 바퀴 돌아오는 산책길', level: '기초', tags: ['순환 찾기', '무리마다'],
@@ -310,6 +388,24 @@ for (int i = 1; i <= n; i++) {
     }
 }
 printf("%d\n", count);` },
+    js: raw`${graph}
+const seen = Array(n + 1).fill(false);
+
+function visit(spot, before) { // 돌아오는 길을 찾았는지
+  seen[spot] = true;
+  let found = false;
+  for (const other of near[spot]) {
+    if (!seen[other]) found = visit(other, spot) || found;
+    else if (other !== before) found = true;
+  }
+  return found;
+}
+
+let count = 0;
+for (let spot = 1; spot <= n; spot++) {
+  if (!seen[spot] && visit(spot, 0)) count++;
+}
+console.log(count);`,
   },
   {
     id: 'AL-1006', title: '하나뿐인 길 따라가기', level: '기초', tags: ['경로 기억', '되돌아가기'],
@@ -370,6 +466,21 @@ for (int i = 0; i < length; i++) {
     printf("%s%d", i ? " " : "", path[i]);
 }
 printf("\n");` },
+    js: raw`${graph}
+const path = [];
+
+function go(room, before) { // 도착했는지 알린다
+  path.push(room);
+  if (room === y) return true;
+  for (const other of near[room]) {
+    if (other !== before && go(other, room)) return true;
+  }
+  path.pop(); // 막다른 길에서 돌아 나온다
+  return false;
+}
+
+go(x, 0);
+console.log(path.join(' '));`,
   },
   {
     id: 'AL-1007', title: '울타리 안에 갇힌 풀밭', level: '기초', tags: ['바깥에서 시작', '격자 탐색'],
@@ -436,6 +547,30 @@ for (int i = 0; i < r; i++) {
     }
 }
 printf("%d\n", count);`,
+    js: raw`const around = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const stack = [];
+
+function open(i, j) { // 밖으로 나갈 수 있는 풀밭
+  if (land[i]?.[j] !== 0) return;
+  land[i][j] = 2;
+  stack.push([i, j]);
+}
+
+for (let i = 0; i < r; i++) {
+  open(i, 0);
+  open(i, c - 1);
+}
+for (let j = 0; j < c; j++) {
+  open(0, j);
+  open(r - 1, j);
+}
+while (stack.length > 0) {
+  const [row, col] = stack.pop();
+  for (const [down, right] of around) open(row + down, col + right);
+}
+let closed = 0;
+for (const row of land) closed += row.filter(cell => cell === 0).length;
+console.log(closed);`,
   },
   {
     id: 'AL-1008', title: '맞선 사람끼리 다른 팀', level: '중급', tags: ['이분 그래프', '두 색'],
@@ -502,6 +637,23 @@ for (int i = 1; i <= n && possible; i++) {
     printf("%s%d", i > 1 ? " " : "", team[i]);
 }
 printf("\n");` },
+    js: raw`${graph}
+const team = Array(n + 1).fill(0);
+
+function choose(person, side) { // 모순이 없는지 알린다
+  team[person] = side;
+  for (const other of near[person]) {
+    if (team[other] === side) return false;
+    if (team[other] === 0 && !choose(other, 3 - side)) return false;
+  }
+  return true;
+}
+
+let possible = true;
+for (let person = 1; person <= n && possible; person++) {
+  if (team[person] === 0) possible = choose(person, 1);
+}
+console.log(possible ? team.slice(1).join(' ') : 0);`,
   },
   {
     id: 'AL-1009', title: '끊기면 안 되는 길', level: '중급', tags: ['단절선', '되돌아가는 길'],
@@ -590,6 +742,35 @@ for (int i = 1; i <= m; i++) {
     }
 }
 printf("%s\n", count ? "" : "0");` },
+    js: raw`const near = Array.from({ length: n + 1 }, () => []);
+edges.forEach(([u, v], i) => {
+  near[u].push([v, i + 1]);
+  near[v].push([u, i + 1]);
+});
+const order = Array(n + 1).fill(0); // 처음 들른 순서
+const answer = [];
+let visited = 0;
+
+function visit(town, came) { // 다른 길로 닿는 가장 이른 순서
+  order[town] = ++visited;
+  let early = order[town];
+  for (const [other, road] of near[town]) {
+    if (road === came) continue;
+    if (order[other] > 0) {
+      early = Math.min(early, order[other]);
+      continue;
+    }
+    const below = visit(other, road);
+    if (below > order[town]) answer.push(road); // 아래에서 위로 돌아올 다른 길이 없다
+    early = Math.min(early, below);
+  }
+  return early;
+}
+
+for (let town = 1; town <= n; town++) {
+  if (order[town] === 0) visit(town, 0);
+}
+console.log(answer.length > 0 ? answer.sort((a, b) => a - b).join(' ') : 0);`,
   },
   {
     id: 'AL-1010', title: '일방통행으로 서로 오가기', level: '중급', tags: ['강한 연결 요소', '방향 그래프'],
@@ -680,5 +861,35 @@ for (int i = n - 1; i >= 0; i--) {
     }
 }
 printf("%d %d\n", areas, largest);` },
+    js: raw`const ahead = Array.from({ length: n + 1 }, () => []);
+const back = Array.from({ length: n + 1 }, () => []);
+for (const [u, v] of edges) {
+  ahead[u].push(v);
+  back[v].push(u);
+}
+
+function visit(spot, near, seen, done) { // 끝난 순서대로 done에 적는다
+  seen[spot] = true;
+  for (const other of near[spot]) {
+    if (!seen[other]) visit(other, near, seen, done);
+  }
+  done.push(spot);
+}
+
+let seen = Array(n + 1).fill(false);
+const finished = [];
+for (let spot = 1; spot <= n; spot++) {
+  if (!seen[spot]) visit(spot, ahead, seen, finished);
+}
+seen = Array(n + 1).fill(false);
+let groups = 0, largest = 0;
+for (const spot of finished.reverse()) {
+  if (seen[spot]) continue;
+  const area = [];
+  visit(spot, back, seen, area); // 길을 거꾸로 따라간다
+  groups++;
+  largest = Math.max(largest, area.length);
+}
+console.log(groups, largest);`,
   },
 ]);

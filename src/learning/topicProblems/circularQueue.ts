@@ -26,6 +26,7 @@ export default topicSet('ds-circular-queue', '원형 큐', [
     },
     python: 'print((f + c - 1) % k, (f + c) % k)',
     c: raw`printf("%d %d\n", (f + c - 1) % k, (f + c) % k);`,
+    js: raw`console.log((f + c - 1) % k, (f + c) % k);`,
   },
   {
     id: 'DS-0702', title: '의자가 모자란 미용실', level: '입문', tags: ['가득 참', '비어 있음'],
@@ -79,6 +80,22 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d %d\n", turned, count > 0 ? chairs[front] : 0);`,
+    js: raw`const chairs = Array(k).fill(0);
+let front = 0, count = 0, turned = 0;
+for (const value of a) {
+  if (value === 0) {
+    if (count > 0) {
+      front = (front + 1) % k;
+      count--;
+    }
+  } else if (count === k) {
+    turned++;
+  } else {
+    chairs[(front + count) % k] = value;
+    count++;
+  }
+}
+console.log(turned, count > 0 ? chairs[front] : 0);`,
   },
   {
     id: 'DS-0703', title: '둥근 탁자의 K칸 옆', level: '입문', tags: ['나머지', '반대 방향'],
@@ -108,6 +125,10 @@ if (back < 0) {
     back += n;  // C의 나머지는 음수일 수 있다
 }
 printf("%d %d\n", (x - 1 + k) % n + 1, back + 1);`,
+    js: raw`// 빼면 음수가 될 수 있다. n을 더한 뒤 다시 나머지를 구한다
+const after = (x - 1 + k) % n;
+const before = (((x - 1 - k) % n) + n) % n;
+console.log(after + 1, before + 1);`,
   },
   {
     id: 'DS-0704', title: '블랙박스에 남은 기록', level: '기초', tags: ['덮어쓰기', '오래된 순서'],
@@ -159,6 +180,16 @@ for (int i = 0; i < count; i++) {
     printf("%s%d", i ? " " : "", kept[(front + i) % k]);
 }
 printf("\n");`,
+    js: raw`let kept = [];
+for (const value of a) {
+  if (value === 0) {
+    kept = [];
+  } else {
+    kept.push(value);
+    if (kept.length > k) kept.shift(); // 넘치면 가장 오래된 기록이 빠진다
+  }
+}
+console.log(kept.length > 0 ? kept.join(' ') : 0);`,
   },
   {
     id: 'DS-0705', title: '사물함 칸 그대로 보기', level: '기초', tags: ['원형 배열', 'front와 rear'],
@@ -212,6 +243,21 @@ for (int i = 0; i < k; i++) {
     printf("%s%d", i ? " " : "", cells[i]);
 }
 printf("\n");`,
+    js: raw`const cells = Array(k).fill(0);
+let front = 0, count = 0;
+for (const value of a) {
+  if (value === 0) {
+    if (count > 0) {
+      cells[front] = 0;
+      front = (front + 1) % k;
+      count--;
+    }
+  } else if (count < k) {
+    cells[(front + count) % k] = value;
+    count++;
+  }
+}
+console.log(cells.join(' '));`,
   },
   {
     id: 'DS-0706', title: '최근 K번의 심박수 합', level: '기초', tags: ['최근 K개', '합 고치기'],
@@ -258,6 +304,19 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", total);
 }
 printf("\n");`,
+    js: raw`const recent = Array(k).fill(0);
+let total = 0, measured = 0;
+const answer = [];
+for (const value of a) {
+  if (value !== -1) {
+    const slot = measured % k;
+    total += value - recent[slot]; // K개 전의 값이 빠진다
+    recent[slot] = value;
+    measured++;
+  }
+  answer.push(total);
+}
+console.log(answer.join(' '));`,
   },
   {
     id: 'DS-0707', title: '순환 버스의 빠른 방향', level: '기초', tags: ['둥근 거리', '누적 합'],
@@ -297,6 +356,13 @@ for (int i = 0; i < q; i++) {
     int other = reach[n] - one;
     printf("%d\n", one < other ? one : other);
 }`,
+    js: raw`const reach = [0]; // 1번 정류장에서 걸리는 시간
+for (const time of a) reach.push(reach.at(-1) + time);
+const answers = asks.map(([start, goal]) => {
+  const one = Math.abs(reach[start - 1] - reach[goal - 1]);
+  return Math.min(one, reach[n] - one);
+});
+console.log(answers.join('\n'));`,
   },
   {
     id: 'DS-0708', title: '둥근 케이크에서 K조각', level: '중급', tags: ['고정 길이 구간', '원형 배열'],
@@ -340,6 +406,17 @@ for (int i = 1; i < n; i++) {
     }
 }
 printf("%d %d\n", best, start);`,
+    js: raw`let total = 0;
+for (let i = 0; i < k; i++) total += a[i];
+let best = total, start = 1;
+for (let i = 1; i < n; i++) {
+  total += a[(i + k - 1) % n] - a[i - 1];
+  if (total > best) {
+    best = total;
+    start = i + 1;
+  }
+}
+console.log(best, start);`,
   },
   {
     id: 'DS-0709', title: '한 바퀴 도는 배달 오토바이', level: '중급', tags: ['시작점 찾기', '한 번에 훑기'],
@@ -384,6 +461,17 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d\n", total >= 0 ? start : 0);`,
+    js: raw`let total = 0, left = 0, start = 1;
+for (let i = 0; i < n; i++) {
+  const gain = a[i] - b[i];
+  total += gain;
+  left += gain;
+  if (left < 0) { // 여기까지의 시작은 모두 안 된다
+    start = i + 2;
+    left = 0;
+  }
+}
+console.log(total >= 0 ? start : 0);`,
   },
   {
     id: 'DS-0710', title: '둥글게 선 사람들의 시야', level: '중급', tags: ['두 바퀴', '다음 큰 값'],
@@ -431,5 +519,15 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", answer[i]);
 }
 printf("\n");`,
+    js: raw`const answer = Array(n).fill(0);
+const waiting = []; // 아직 더 큰 사람을 만나지 못한 번호
+for (let i = 0; i < 2 * n; i++) {
+  while (waiting.length > 0 && a[waiting.at(-1)] < a[i % n]) {
+    const mine = waiting.pop();
+    answer[mine] = i - mine;
+  }
+  if (i < n) waiting.push(i);
+}
+console.log(answer.join(' '));`,
   },
 ]);

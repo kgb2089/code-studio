@@ -31,3 +31,4 @@
 .exam-board progress::-webkit-progress-bar { background: transparent; }
 .exam-board progress::-webkit-progress-value { background: var(--learning-focus); border-radius: 9px; }
 .exam-board progress::-moz-progress-bar { background: var(--learning-focus); }
+.exam-kinds { padding-top: 2px; }

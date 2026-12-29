@@ -52,6 +52,13 @@ while (i < n && j < m) {
     }
 }
 printf("%d\n", count);`,
+    js: raw`let i = 0, j = 0, count = 0;
+while (i < n && j < m) {
+  count++;
+  if (a[i] <= b[j]) i++;
+  else j++;
+}
+console.log(count);`,
   },
   {
     id: 'AL-0602', title: '마지막 합치기 바로 앞', level: '입문', tags: ['반으로 나누기', '중간 과정'],
@@ -80,6 +87,9 @@ print(*sorted(a[:half]), *sorted(a[half:]))`,
 qsort(a, half, sizeof a[0], by_size);
 qsort(a + half, n - half, sizeof a[0], by_size);
 ` + cPrint },
+    js: raw`const half = Math.floor(n / 2);
+const small = (x, y) => x - y;
+console.log([...a.slice(0, half).sort(small), ...a.slice(half).sort(small)].join(' '));`,
   },
   {
     id: 'AL-0603', title: '몇 번 나누고 몇 번 합칠까', level: '입문', tags: ['나눈 층', '합친 횟수'],
@@ -112,6 +122,12 @@ for (int largest = n; largest > 1; largest = (largest + 1) / 2) {
     floors++;  // 많은 쪽을 따라간다
 }
 printf("%d %d\n", n - 1, floors);`,
+    js: raw`let floors = 0, largest = n;
+while (largest > 1) {
+  largest = Math.ceil(largest / 2); // 많은 쪽을 따라간다
+  floors++;
+}
+console.log(n - 1, floors);`,
   },
   {
     id: 'AL-0604', title: '두 장씩, 네 장씩 합치기', level: '기초', tags: ['상향식', '묶음 크기'],
@@ -158,6 +174,12 @@ for (int size = 1; k > 0 && size < n; k--, size *= 2) {
     }
 }
 ` + cPrint,
+    js: raw`const size = 2 ** k; // 한 번 할 때마다 두 배가 된다
+const line = [];
+for (let start = 0; start < n; start += size) {
+  for (const card of a.slice(start, start + size).sort((x, y) => x - y)) line.push(card);
+}
+console.log(line.join(' '));`,
   },
   {
     id: 'AL-0605', title: '겹치는 번호는 한 번만', level: '기초', tags: ['합집합', '합치며 거르기'],
@@ -199,6 +221,14 @@ while (i < n || j < m) {
     }
 }
 printf("\n");`,
+    js: raw`const line = [];
+let i = 0, j = 0;
+while (i < n || j < m) {
+  // 한쪽이 끝났으면 다른 쪽을 고른다
+  const number = j === m || (i < n && a[i] <= b[j]) ? a[i++] : b[j++];
+  if (line.at(-1) !== number) line.push(number);
+}
+console.log(line.join(' '));`,
   },
   {
     id: 'AL-0606', title: '순서가 어긋난 쌍 세기', level: '기초', tags: ['역전 쌍', '합치며 세기'],
@@ -257,6 +287,25 @@ long long sort(int start, int end) {  // 정렬하며 어긋난 쌍을 센다
     }
     return count;
 }`, body: raw`printf("%lld\n", sort(0, n));` },
+    js: raw`let count = 0;
+
+function sorted(values) {
+  if (values.length < 2) return values;
+  const half = Math.floor(values.length / 2);
+  const left = sorted(values.slice(0, half)), right = sorted(values.slice(half));
+  const line = [];
+  let i = 0;
+  for (const value of right) {
+    while (i < left.length && left[i] <= value) line.push(left[i++]);
+    count += left.length - i; // 앞쪽에 남은 값은 모두 더 크다
+    line.push(value);
+  }
+  while (i < left.length) line.push(left[i++]);
+  return line;
+}
+
+sorted(a);
+console.log(count);`,
   },
   {
     id: 'AL-0607', title: '내 뒤에 선 작은 사람 수', level: '중급', tags: ['처음 자리 기억', '합치며 세기'],
@@ -323,6 +372,25 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", answer[i]);
 }
 printf("\n");` },
+    js: raw`const answer = Array(n).fill(0);
+
+function sorted(people) { // 처음 자리의 번호를 정렬한다
+  if (people.length < 2) return people;
+  const half = Math.floor(people.length / 2);
+  const left = sorted(people.slice(0, half)), right = sorted(people.slice(half));
+  const line = [];
+  let j = 0;
+  for (const person of left) {
+    while (j < right.length && a[right[j]] < a[person]) line.push(right[j++]);
+    answer[person] += j; // 먼저 나온 뒤쪽 사람은 모두 더 작다
+    line.push(person);
+  }
+  while (j < right.length) line.push(right[j++]);
+  return line;
+}
+
+sorted(a.map((_, i) => i));
+console.log(answer.join(' '));`,
   },
   {
     id: 'AL-0608', title: '두 배가 넘게 어긋난 쌍', level: '중급', tags: ['나누어 풀기', '투 포인터'],
@@ -384,5 +452,21 @@ long long sort(int start, int end) {  // 정렬하며 크게 어긋난 쌍을 �
     }
     return count;
 }`, body: raw`printf("%lld\n", sort(0, n));` },
+    js: raw`let count = 0;
+
+function sorted(values) {
+  if (values.length < 2) return values;
+  const half = Math.floor(values.length / 2);
+  const left = sorted(values.slice(0, half)), right = sorted(values.slice(half));
+  let j = 0;
+  for (const value of left) { // 합치기 전에 먼저 센다
+    while (j < right.length && right[j] * 2 < value) j++;
+    count += j;
+  }
+  return [...left, ...right].sort((x, y) => x - y);
+}
+
+sorted(a);
+console.log(count);`,
   },
 ]);

@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { itemElements, measure, zoneElement, type AnyZone, type Layout } from '../help/measure';
 import { placeCard, placeMarks, type Rect } from '../help/place';
-import { helpZones } from '../help/topics';
+import { helpZones, type HelpItem } from '../help/topics';
 import './help.css';
 
+/** 찾아서 온 설명. 화면에 없으면 어떻게 하면 나오는지 알려 준다. */
+export interface Start { zone: string; item: HelpItem; need?: string }
 interface Props<Id extends string> {
   close(): void;
+  start?: Start;
+  /** 사용법 찾기를 연다. */
+  find?(): void;
   /** 아래 막대에 놓을 구역. 따로 열리는 창은 하나뿐이다. */
   zones?: readonly (AnyZone & { id: Id })[];
   /** 구역이 보이도록 접어 둔 목록이나 패널을 편다. 닫을 때 처음 모습으로 돌아간다. */
@@ -17,11 +22,15 @@ interface Props<Id extends string> {
 const inside = ({ x, y, w, h }: Rect, at: { x: number; y: number }) => at.x >= x && at.x <= x + w && at.y >= y && at.y <= y + h;
 
 /** 실제 화면 위에 번호를 붙이고, 고른 번호의 단추를 설명한다. */
-export function HelpGuide<Id extends string>({ close, zones = helpZones as unknown as readonly (AnyZone & { id: Id })[], show, names }: Props<Id>) {
+export function HelpGuide<Id extends string>({ close, zones = helpZones as unknown as readonly (AnyZone & { id: Id })[], show, names, start, find }: Props<Id>) {
   const dialog = useRef<HTMLDialogElement>(null), card = useRef<HTMLElement>(null), nav = useRef<HTMLElement>(null);
-  const [zoneId, setZoneId] = useState(zones[0].id), [itemId, setItemId] = useState<string>(), [layout, setLayout] = useState<Layout>({ spots: [] });
+  const [zoneId, setZoneId] = useState<Id>((start?.zone as Id | undefined) ?? zones[0].id), [itemId, setItemId] = useState<string | undefined>(start?.item.id), [layout, setLayout] = useState<Layout>({ spots: [] });
   const [size, setSize] = useState({ w: 340, h: 260 }), [view, setView] = useState<Rect>({ x: 0, y: 0, w: innerWidth, h: innerHeight }), [navHeight, setNavHeight] = useState(72);
-  const zone = zones.find(each => each.id === zoneId)!, index = Math.max(0, layout.spots.findIndex(spot => spot.item.id === itemId)), current = layout.spots[index];
+  const zone = zones.find(each => each.id === zoneId)!, place0 = layout.spots.findIndex(spot => spot.item.id === itemId);
+  const lost = !!start && zoneId === start.zone && itemId === start.item.id && place0 < 0, index = lost ? -1 : Math.max(0, place0), current = lost ? { item: start.item, rect: undefined } : layout.spots[index];
+  // 받는 중인 화면이 뜰 시간을 준 다음에 없다고 말한다.
+  const [waited, setWaited] = useState(false);
+  useEffect(() => { if (!start) return; const timer = window.setTimeout(() => setWaited(true), 900); return () => clearTimeout(timer); }, [start]);
   const above = zoneId === 'state';
   // 뒤로 넘어간 구역에서는 마지막 번호부터 보여 준다.
   const fromEnd = useRef(false), scrolled = useRef<string>(undefined);
@@ -92,13 +101,14 @@ export function HelpGuide<Id extends string>({ close, zones = helpZones as unkno
     <svg aria-hidden className="help-lines" width={view.w} height={view.h}>{marks.map((mark, i) => mark?.to && <line key={layout.spots[i].item.id} x1={mark.x} y1={mark.y} x2={mark.to.x} y2={mark.to.y} data-on={i === index || undefined} />)}</svg>
     {marks.map((mark, i) => mark && <button key={layout.spots[i].item.id} type="button" className="help-mark" aria-pressed={i === index} aria-label={`${i + 1}번 ${layout.spots[i].item.name}`} style={{ left: mark.x, top: mark.y }} onClick={() => pick(layout.spots[i].item.id)}><span>{i + 1}</span></button>)}
     <section ref={card} tabIndex={-1} className="help-card" aria-live="polite" style={{ left: at.x, top: at.y }}>
-      {current ? <><h2><span aria-hidden>{index + 1}</span>{current.item.name}</h2>
-        <p>{current.item.what}</p><p className="help-when"><b>이럴 때 쓰세요</b>{current.item.when}</p></>
+      {current ? <><h2>{!lost && <span aria-hidden>{index + 1}</span>}{current.item.name}</h2>
+        <p>{current.item.what}</p><p className="help-when"><b>이럴 때 쓰세요</b>{current.item.when}</p>{lost && waited && <p className="help-need"><b>지금 화면에는 없습니다</b>{start.need ?? '화면이 넓거나 보여 줄 내용이 있을 때 나옵니다.'}</p>}</>
         : <><h2>{name}</h2><p>지금은 화면에 보이지 않는 구역입니다. 다른 구역을 고르세요.</p></>}
-      <div className="help-move"><small>{current ? `${name} ${index + 1} / ${layout.spots.length}` : ''}</small>
+      <div className="help-move"><small>{current && !lost ? `${name} ${index + 1} / ${layout.spots.length}` : ''}</small>
         <button type="button" onClick={() => move(-1)}>이전</button><button type="button" className="help-next" onClick={() => move(1)}>다음</button></div></section>
     <nav ref={nav} aria-label="설명할 구역" className="help-zones" data-above={above || undefined}><div>
       {zones.length < 2 ? <p>{name}<small>번호를 누르면 설명이 바뀝니다.</small></p> : zones.map(each => <button key={each.id} type="button" aria-pressed={each.id === zoneId} onClick={event => { event.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'center' }); enter(each.id); }}>{names?.[each.id] ?? each.name}</button>)}</div>
+      {find && <button type="button" aria-label="사용법 찾기" onClick={find}><Search size={18} aria-hidden /><span>찾기 · 따라 하기</span></button>}
       <button type="button" aria-label="사용법 닫기" onClick={close}><X size={18} aria-hidden /><span>닫기</span></button></nav>
   </dialog>;
 }

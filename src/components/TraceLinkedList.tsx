@@ -8,7 +8,7 @@ export function TraceLinkedList({ state }: { state: LinkedStep }) {
       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border-subtle)]">
         <strong>연결 리스트</strong>
         <span className="text-[11px] text-[var(--text-secondary)]">
-          {state.empty === 'None' ? 'Python 객체 ID' : 'C17 주소'} · #은 노드 번호
+          {state.empty === 'None' ? 'Python 객체 ID' : state.empty === 'null' ? 'JavaScript 객체 ID' : 'C17 주소'} · #은 노드 번호
         </span>
       </div>
       {state.chains.map(({nodes, end, primary}, index) => (

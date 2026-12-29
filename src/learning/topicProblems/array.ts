@@ -48,6 +48,12 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", a[i]);
 }
 printf("\n");`,
+    js: raw`let place = 0; // 다음에 채울 자리
+for (const value of a) {
+  if (value !== 0) a[place++] = value;
+}
+a.fill(0, place);
+console.log(a.join(' '));`,
   },
   {
     id: 'DS-0102', title: '두 번째로 높은 탑', level: '입문', tags: ['최댓값', '한 번 훑기'],
@@ -88,6 +94,15 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d\n", second);`,
+    js: raw`let first = -1, second = -1;
+for (const height of a) {
+  if (height > first) {
+    [first, second] = [height, first]; // 옛 1등이 2등이 된다
+  } else if (second < height && height < first) {
+    second = height;
+  }
+}
+console.log(second);`,
   },
   {
     id: 'DS-0103', title: '한 칸씩 도는 전시대', level: '기초', tags: ['회전', '나머지'],
@@ -118,6 +133,8 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", a[(i - r + n) % n]);  // i번 자리로 온 작품
 }
 printf("\n");`,
+    js: raw`const r = k % n;
+console.log([...a.slice(n - r), ...a.slice(0, n - r)].join(' '));`,
   },
   {
     id: 'DS-0104', title: '여러 날의 걸음 수 합계', level: '기초', tags: ['누적 합', '구간 합'],
@@ -152,6 +169,9 @@ print("\n".join(str(total[r] - total[l - 1]) for l, r in asks))`,
 for (int i = 0; i < q; i++) {
     printf("%d\n", total[asks[i][1]] - total[asks[i][0] - 1]);
 }` },
+    js: raw`const total = [0]; // total[i]는 i일째까지의 합
+for (const steps of a) total.push(total.at(-1) + steps);
+console.log(asks.map(([l, r]) => total[r] - total[l - 1]).join('\n'));`,
   },
   {
     id: 'DS-0105', title: '한 번 사고 한 번 팔기', level: '기초', tags: ['최솟값', '한 번 훑기'],
@@ -192,6 +212,12 @@ for (int i = 1; i < n; i++) {
     }
 }
 printf("%d\n", best);`,
+    js: raw`let cheapest = a[0], best = 0;
+for (const price of a) {
+  best = Math.max(best, price - cheapest);
+  cheapest = Math.min(cheapest, price);
+}
+console.log(best);`,
   },
   {
     id: 'DS-0106', title: '구간마다 뿌린 씨앗', level: '중급', tags: ['차이 배열', '누적 합'],
@@ -237,6 +263,18 @@ for (int i = 1; i <= n; i++) {
     printf("%s%d", i > 1 ? " " : "", now);
 }
 printf("\n");` },
+    js: raw`const diff = Array(n + 2).fill(0);
+for (const [left, right, seeds] of runs) {
+  diff[left] += seeds;
+  diff[right + 1] -= seeds; // 끝 다음 칸부터는 뿌리지 않았다
+}
+let now = 0;
+const field = [];
+for (let i = 1; i <= n; i++) {
+  now += diff[i];
+  field.push(now);
+}
+console.log(field.join(' '));`,
   },
   {
     id: 'DS-0107', title: '무게가 가장 비슷한 한 쌍', level: '중급', tags: ['투 포인터', '정렬된 배열'],
@@ -288,5 +326,16 @@ while (left < right) {
     }
 }
 printf("%d\n", best);`,
+    js: raw`let left = 0, right = n - 1;
+let best = a[0] + a[1];
+while (left < right) {
+  const total = a[left] + a[right];
+  const gap = Math.abs(total - x) - Math.abs(best - x);
+  // 차이를 먼저, 같으면 합을 비교한다
+  if (gap < 0 || (gap === 0 && total < best)) best = total;
+  if (total > x) right--;
+  else left++;
+}
+console.log(best);`,
   },
 ]);

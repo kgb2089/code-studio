@@ -17,6 +17,8 @@ export interface GrammarTools {
   findFile(name: string): FileNode | undefined;
   /** 여러 파일로 푸는 문제의 폴더. 안의 C 파일을 글 하나로 이어 돌려준다. */
   findFolder?(name: string): string | undefined;
+  /** 풀이 파일과 폴더의 이름. 없으면 문제 번호를 쓴다. */
+  nameOf?(id: string): string;
 }
 /** 화면을 옮겨도 쓰던 답을 남긴다. 저장하지 않는다. */
 export interface Draft { answers: string[]; shown?: boolean; verdict?: Verdict; missed?: number }
@@ -95,11 +97,12 @@ function BlankCode({ code, values, change, disabled, marks }: { code: string; va
     : <pre className={codeStyle} aria-label="빈칸이 있는 코드">{parts(code)}</pre>;
 }
 
-export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
-  question: Question; draft?: Draft; setDraft(next: Draft | undefined): void; record(right: boolean): void; tools: GrammarTools;
+/** mode가 paper이면 답만 받는다. review이면 답과 해설을 보여 주고 더 풀지 않는다. */
+export function GrammarQuestion({ question, draft, setDraft, record, tools, mode }: {
+  question: Question; draft?: Draft; setDraft(next: Draft | undefined): void; record(right: boolean): void; tools: GrammarTools; mode?: 'paper' | 'review';
 }) {
   const language = languageOf(question.id);
-  const filename = fileOf(question.id);
+  const base = tools.nameOf?.(question.id) ?? question.id, filename = base + fileOf(question.id).slice(question.id.length);
   const count = question.form === 'blank' ? blankCount(question.code) : 1;
   const answers = draft?.answers ?? Array<string>(count).fill('');
   const verdict = draft?.verdict, shown = !!draft?.shown, done = shown || !!verdict?.right;
@@ -108,8 +111,8 @@ export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
   const [missing, setMissing] = useState('');
   // 여러 파일로 푸는 문제는 문제 번호와 같은 이름의 폴더에서 푼다.
   const many = question.form === 'write' && !!splitFiles(question.starter);
-  const written = question.form !== 'write' ? undefined : many ? tools.findFolder?.(question.id) : tools.findFile(filename)?.content;
-  const place = many ? question.id + ' 폴더' : filename;
+  const written = question.form !== 'write' ? undefined : many ? tools.findFolder?.(base) : tools.findFile(filename)?.content;
+  const place = many ? base + ' 폴더' : filename;
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const lines = useMemo(() => question.form === 'bug' ? listLines(question.code) : [], [question]);
@@ -169,7 +172,7 @@ export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
       <CodeView code={question.code} label="읽을 코드" />
       <InputText text={question.input} />
       <label className="block text-xs font-semibold">출력될 내용을 그대로 적으세요
-        <textarea rows={Math.max(2, question.output.split('\n').length)} value={answers[0]} disabled={done} onChange={event => edit([event.target.value])}
+        <textarea rows={mode === 'paper' ? 4 : Math.max(2, question.output.split('\n').length)} value={answers[0]} disabled={done} onChange={event => edit([event.target.value])}
           autoCapitalize="off" autoCorrect="off" spellCheck={false} className="selectable-text mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-root)] p-2 font-mono text-base font-normal" /></label>
     </section>}
     {question.form === 'blank' && <section className={box}>
@@ -200,12 +203,12 @@ export function GrammarQuestion({ question, draft, setDraft, record, tools }: {
         <b className={test.right ? 'text-emerald-500' : 'text-rose-400'}>테스트 {i + 1} {test.right ? '통과' : '실패'}</b>{i < 2 && test.note ? ' · ' + test.note : ''}</li>)}</ul>}
     </section>}
 
-    <div className="flex flex-wrap gap-2">
+    {!mode && <div className="flex flex-wrap gap-2">
       {!done && <button data-help="grammar-check" type="button" className={primary} disabled={!ready || checking || tools.busy} onClick={() => void submit()}>{checking ? '확인하는 중…' : question.form === 'write' ? '채점하기' : '확인하기'}</button>}
       {checking && tools.stop && <button type="button" className={secondary} onClick={tools.stop}>중단</button>}
       {!done && (draft?.missed ?? 0) > 0 && <button data-help="grammar-give" type="button" className={secondary} disabled={checking} onClick={() => setDraft({ ...draft!, answers, shown: true })}>정답과 해설 보기</button>}
       {done && <button type="button" className={secondary} onClick={() => { setTests(undefined); setDraft(undefined); }}><RotateCcw className="mr-1 inline h-3.5 w-3.5" aria-hidden />다시 풀기</button>}
-    </div>
+    </div>}
     {missing && <p role="alert" className="text-xs">{missing}</p>}
     {verdict && <div role="status" className={`rounded-xl border p-3 text-sm ${verdict.right ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-rose-400/50 bg-rose-500/10'}`}>
       <strong className="flex items-center gap-1">{verdict.right ? <Check className="h-4 w-4" aria-hidden /> : <X className="h-4 w-4" aria-hidden />}{verdict.note}</strong>

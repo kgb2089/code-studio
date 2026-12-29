@@ -7,6 +7,7 @@ import { sampleOf, type Sample } from '../sql/samples';
 import { sqlTopicOf, sqlTopics } from '../sql/topics';
 import { aroundBlanks, blanksOf, fillSql, solved, sqlForms, type SqlQuestion, type SqlTopic } from '../sql/topics/types';
 import { Prose } from './GrammarQuestion';
+import { useAnswered } from './useToday';
 import { engineBusy, engineFailed, main, plain, SqlTable, SqlTables, SqlText, SqlTry, typing, useSql, type SqlTools } from './SqlViews';
 
 /** 화면을 옮겨도 쓰던 답을 남긴다. 저장하지 않는다. */
@@ -24,7 +25,7 @@ interface Props {
   carry(db: Sample['id'], sql: string): void;
 }
 
-function Question({ question, book, setBook, drafts, tools, tablesOf, carry, next }: Pick<Props, 'book' | 'setBook' | 'drafts' | 'tools' | 'tablesOf' | 'carry'> & { question: SqlQuestion; next?: () => void }) {
+export function SqlQuestionView({ question, book, setBook, drafts, tools, tablesOf, carry, next }: Pick<Props, 'book' | 'setBook' | 'drafts' | 'tools' | 'tablesOf'> & Partial<Pick<Props, 'carry'>> & { question: SqlQuestion; next?: () => void }) {
   const sample = sampleOf(question.db)!, blanks = question.form === 'blank' ? blanksOf(question.sql).length : 1;
   const [draft, setDraft] = useState<SqlDraft>(() => drafts.get(question.id) ?? { answers: Array.from({ length: blanks }, () => question.form === 'fix' ? question.starter! : '') });
   const [checking, setChecking] = useState(false), [message, setMessage] = useState(''), alive = useRef(true);
@@ -33,7 +34,7 @@ function Question({ question, book, setBook, drafts, tools, tablesOf, carry, nex
   const save = (value: SqlDraft) => { drafts.set(question.id, value); if (alive.current) setDraft(value); };
   const edit = (value: string, at = 0) => save({ ...draft, answers: answers.map((old, i) => i === at ? value : old), verdict: undefined });
   const mine = question.form === 'blank' ? fillSql(question.sql, answers) : answers[0], ready = answers.every(answer => answer.trim());
-  const trial = useSql(tools);
+  const trial = useSql(tools), answered = useAnswered();
   async function submit() {
     if (checking || done || !ready) return;
     setChecking(true); setMessage(''); trial.clear();
@@ -42,6 +43,7 @@ function Question({ question, book, setBook, drafts, tools, tablesOf, carry, nex
       if (!result) { if (alive.current && tools.busy) setMessage(engineBusy); return; }
       // 답을 본 뒤에 맞힌 것은 세지 않는다.
       setBook?.(old => recordAnswer(old, question.id, result.right));
+      answered('sql:' + question.id, result.right);
       save({ ...draft, verdict: result, missed: (draft.missed ?? 0) + Number(!result.right) });
     } catch { if (alive.current) setMessage(engineFailed); } finally { if (alive.current) setChecking(false); }
   }
@@ -72,7 +74,7 @@ function Question({ question, book, setBook, drafts, tools, tablesOf, carry, nex
         {!verdict.right && verdict.wanted && <div className="sql-pair"><div><b>내 결과</b><SqlTable table={verdict.mine!} label="내 결과" /></div><div><b>바라는 결과</b><SqlTable table={verdict.wanted} label="바라는 결과" /></div></div>}
         {verdict.right && (verdict.mine ?? verdict.wanted) && <SqlTable table={(verdict.mine ?? verdict.wanted)!} label="결과" />}</div>}</section>
     {done && <section className="exam-stack" aria-label="해설"><h3>해설</h3>{question.form !== 'read' && <SqlText sql={solved(question)} label="예시 답" />}<p><Prose text={question.explain} /></p>
-      <SqlTry setup={sample.script} sql={solved(question)} tools={tools}><button type="button" className={plain} onClick={() => carry(question.db, solved(question))}>실습에서 열기</button></SqlTry></section>}
+      <SqlTry setup={sample.script} sql={solved(question)} tools={tools}>{carry && <button type="button" className={plain} onClick={() => carry(question.db, solved(question))}>실습에서 열기</button>}</SqlTry></section>}
   </article>;
 }
 
@@ -92,7 +94,7 @@ function Topic({ topic, view, go, book, setBook, tools, carry }: Props & { topic
 
 export function SqlStudy(props: Props) {
   const { view, go, book, setBook } = props, topic = sqlTopics.find(item => item.id === view.topicId), at = topic?.questions.findIndex(item => item.id === view.questionId) ?? -1;
-  if (topic && at >= 0) return <Question key={view.questionId} {...props} question={topic.questions[at]} next={at + 1 < topic.questions.length ? () => go({ questionId: topic.questions[at + 1].id }) : undefined} />;
+  if (topic && at >= 0) return <SqlQuestionView key={view.questionId} {...props} question={topic.questions[at]} next={at + 1 < topic.questions.length ? () => go({ questionId: topic.questions[at + 1].id }) : undefined} />;
   if (topic) return <Topic {...props} topic={topic} />;
   const total = sqlTopics.reduce((sum, item) => sum + item.questions.length, 0), done = sqlTopics.reduce((sum, item) => sum + solvedIn(book, item.id), 0);
   const review = toReview(book).filter(id => sqlTopicOf(id)?.questions.some(item => item.id === id));

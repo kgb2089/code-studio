@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, SkipBack, SkipForward } from 'l
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { sameOutput, type DeepLab } from '../learning/labs/types';
 import type { OutputRunner } from '../learning/sortComparison';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import { LabFigure } from './LabFigure';
 
 const button = 'min-h-11 rounded-lg border border-[var(--border-strong)] px-2.5 font-semibold disabled:opacity-45 aria-pressed:border-violet-500 aria-pressed:bg-violet-500/15';

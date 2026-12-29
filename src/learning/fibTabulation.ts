@@ -1,4 +1,4 @@
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import type { TraceResult } from '../types/trace';
 import { memoDefinition, observeMemo, readFibSlots } from './fibComparison';
 import { integer } from './recursionPrediction';

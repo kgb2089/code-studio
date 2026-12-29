@@ -1,4 +1,4 @@
-import type { ExecutionResult, Language } from '../types/ide';
+import type { ExecutionResult, StudyLanguage as Language } from '../types/ide';
 import type { Graph, Traversal } from './graphComparison';
 
 export function graphCode(graph: Graph, target: number, descending: boolean, lang: Language) {

@@ -4,7 +4,7 @@ import { amount, guessOptions, pointsOf, short, ticksTo, times, withJosa, type P
 import { expectedLines, growths, type Efficiency, type Growth } from '../learning/efficiency/types';
 import { sameOutput } from '../learning/labs/types';
 import type { OutputRunner } from '../learning/sortComparison';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import './efficiency.css';
 
 export interface EfficiencyProps {

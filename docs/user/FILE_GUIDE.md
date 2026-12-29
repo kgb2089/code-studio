@@ -210,3 +210,19 @@
 화면 설명의 글은 [topics](../../src/help/topics.ts)에 모여 있습니다. 번호의 자리는 [place](../../src/help/place.ts), 화면은 [HelpGuide](../../src/components/HelpGuide.tsx)가 맡습니다. 검사는 [help](../../tests/help.test.ts)와 [help-ui](../../tests/help-ui.test.ts)에 있습니다.
 
 따로 열리는 창의 설명은 [windows](../../src/help/windows.ts)에 있습니다. 머리말의 단추는 [HelpButton](../../src/components/HelpButton.tsx), 창 위에 설명을 띄우는 일은 [WindowHelp](../../src/components/WindowHelp.tsx)가 맡습니다. 검사는 [help-windows](../../tests/help-windows.test.ts)와 [help-windows-ui](../../tests/help-windows-ui.test.ts)에 있습니다.
+
+복습할 날의 규칙은 [today](../../src/learning/today.ts), 앱과 잇는 부분은 [useToday](../../src/components/useToday.ts), 창은 [TodayDialog](../../src/components/TodayDialog.tsx)에 있습니다. 검사는 [today](../../tests/today.test.ts), [today-storage](../../tests/today-storage.test.ts)와 [today-ui](../../tests/today-ui.test.ts)에 있습니다.
+
+코드 읽기 시험의 규칙은 [reading](../../src/learning/reading/records.ts), 앱과 잇는 부분은 [useReading](../../src/components/useReading.ts), 창은 [ReadingDialog](../../src/components/ReadingDialog.tsx)에 있습니다. 검사는 [reading](../../tests/reading.test.ts)과 [reading-ui](../../tests/reading-ui.test.ts)에 있습니다.
+
+내 문제를 시험에 내는 규칙은 [exam](../../src/learning/exam/records.ts) 폴더에 있습니다. 검사는 [own-exam](../../tests/own-exam.test.ts)과 [own-exam-ui](../../tests/own-exam-ui.test.ts)에 있습니다.
+
+사용법 찾기의 내용과 규칙은 [find](../../src/help/find.ts), 창은 [HelpFinder](../../src/components/HelpFinder.tsx)에 있습니다. 검사는 [find](../../tests/find.test.ts)와 [find-ui](../../tests/find-ui.test.ts)에 있습니다.
+
+따라 하기의 순서는 [tours](../../src/help/tours.ts), 화면은 [TourGuide](../../src/components/TourGuide.tsx)에 있습니다. 검사는 [tour](../../tests/tour.test.ts)와 [tour-ui](../../tests/tour-ui.test.ts)에 있습니다.
+
+JavaScript 실행은 [js](../../src/engines/js/runner.ts) 폴더와 [javascript.worker](../../src/workers/javascript.worker.ts)에 있습니다. 검사는 [js-inspect](../../tests/js-inspect.test.ts), [js-runner](../../tests/js-runner.test.ts)와 [js-app](../../tests/js-app.test.ts)에 있습니다.
+
+JavaScript 추적은 [instrument](../../src/engines/js/instrument.ts), [tracer](../../src/engines/js/tracer.ts), [values](../../src/engines/js/values.ts)와 [trace](../../src/engines/js/trace.ts)에 있습니다. 검사는 [js-trace](../../tests/js-trace.test.ts)와 [js-trace-view](../../tests/js-trace-view.test.ts)에 있습니다.
+
+JavaScript 예시 풀이는 [modelAnswers](../../src/learning/modelAnswers.ts)와 [topicProblems](../../src/learning/topicProblems/index.ts)의 `js`에, 함께 쓰는 조각은 [jsParts](../../src/learning/jsParts.ts)에 있습니다. 검사는 [js-problems](../../tests/js-problems.test.ts)와 [js-problems-ui](../../tests/js-problems-ui.test.ts)에 있습니다.

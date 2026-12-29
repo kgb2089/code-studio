@@ -128,7 +128,7 @@ export function RecordPanel({ search, steps, current, language, source, stops, b
           onChange={event => { setCondition(event.target.value); setMessage(''); }} /></label>
       </div>
       <p id={id} role={message ? 'alert' : undefined} className={`m-0 ${message ? 'text-rose-400' : 'text-[var(--text-secondary)]'}`}>{message
-        || (stops || language === 'python' ? '그 줄을 실행하기 직전의 값으로 찾습니다. 한쪽만 적어도 됩니다.' : '그 줄을 실행한 직후의 값으로 찾습니다. 한쪽만 적어도 됩니다.')}</p>
+        || (stops || language !== 'c' ? '그 줄을 실행하기 직전의 값으로 찾습니다. 한쪽만 적어도 됩니다.' : '그 줄을 실행한 직후의 값으로 찾습니다. 한쪽만 적어도 됩니다.')}</p>
       <div className="flex flex-wrap gap-1.5">
         <button type="submit" className="min-h-9 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-sky-500">찾기</button>
         {(query || line || condition) && <button type="button" className={button} onClick={() => { setQuery(undefined); setLine(''); setCondition(''); setMessage(''); }}>지우기</button>}

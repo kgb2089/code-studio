@@ -50,6 +50,13 @@ for (int i = front; i < back; i++) {
     printf("%s%d", i > front ? " " : "", bus[i]);
 }
 printf("\n");`,
+    js: raw`const bus = [];
+for (const value of a) {
+  if (value > 0) bus.push(value);
+  else if (value < 0) bus.unshift(-value);
+  else bus.shift(); // 비어 있으면 아무 일도 하지 않는다
+}
+console.log(bus.length > 0 ? bus.join(' ') : 0);`,
   },
   {
     id: 'DS-0802', title: '양 끝에서 큰 조각부터', level: '입문', tags: ['양 끝 비교', '꺼내기'],
@@ -86,6 +93,13 @@ while (left <= right) {
     int piece = a[left] >= a[right] ? a[left++] : a[right--];
     printf("%d%s", piece, left <= right ? " " : "\n");
 }`,
+    js: raw`let front = 0, back = n - 1; // 남은 초콜릿의 양 끝
+const order = [];
+while (front <= back) {
+  if (a[front] >= a[back]) order.push(a[front++]);
+  else order.push(a[back--]);
+}
+console.log(order.join(' '));`,
   },
   {
     id: 'DS-0803', title: '카드 더미의 양 끝', level: '입문', tags: ['앞뒤에서 꺼내기', '옮기기'],
@@ -141,6 +155,14 @@ for (int i = front; i < back; i++) {
     printf("%s%d", i > front ? " " : "", cards[i]);
 }
 printf("\n");`,
+    js: raw`const cards = [...a];
+for (const order of orders) {
+  if (cards.length === 0) break;
+  if (order === 1) cards.shift();
+  else if (order === 2) cards.pop();
+  else cards.push(cards.shift());
+}
+console.log(cards.length > 0 ? cards.join(' ') : 0);`,
   },
   {
     id: 'DS-0804', title: '뒤집히는 기차', level: '기초', tags: ['방향 기억하기', '뒤집기'],
@@ -196,6 +218,16 @@ for (int i = 0; i <= right - left; i++) {
     printf("%s%d", i ? " " : "", turned ? a[right - i] : a[left + i]);
 }
 printf("\n");`,
+    js: raw`let front = 0, back = n - 1; // 남은 칸의 양 끝
+let turned = false;
+for (const order of orders) {
+  if (order === 0) turned = !turned; // 방향만 기억한다
+  else if (turned) back--;
+  else front++;
+}
+const train = a.slice(front, Math.max(front, back + 1));
+if (turned) train.reverse();
+console.log(train.length > 0 ? train.join(' ') : 0);`,
   },
   {
     id: 'DS-0805', title: '빙글빙글 도는 초밥 접시', level: '기초', tags: ['회전', '짧은 방향'],
@@ -248,6 +280,14 @@ for (int i = 0; i < m; i++) {
     }
 }
 printf("%d\n", turns);`,
+    js: raw`let belt = Array.from({ length: n }, (_, i) => i + 1);
+let turns = 0;
+for (const want of a) {
+  const at = belt.indexOf(want);
+  turns += Math.min(at, belt.length - at);
+  belt = [...belt.slice(at + 1), ...belt.slice(0, at)]; // 꺼낸 접시의 다음부터 다시 센다
+}
+console.log(turns);`,
   },
   {
     id: 'DS-0806', title: '양 끝부터 사라지는 구슬', level: '기초', tags: ['양 끝 지우기', '같은 글자'],
@@ -291,6 +331,13 @@ while (left < right && s[left] == s[right]) {
     }
 }
 printf("%d\n", right - left + 1);` },
+    js: raw`let front = 0, back = s.length - 1;
+while (front < back && s[front] === s[back]) {
+  const color = s[front];
+  while (front <= back && s[front] === color) front++;
+  while (front <= back && s[back] === color) back--;
+}
+console.log(back - front + 1);`,
   },
   {
     id: 'DS-0807', title: '가까운 쪽에 붙는 자석', level: '기초', tags: ['양 끝에 붙이기', '차이 비교'],
@@ -335,6 +382,12 @@ for (int i = front; i <= back; i++) {
     printf("%s%d", i > front ? " " : "", line[i]);
 }
 printf("\n");`,
+    js: raw`const line = [a[0]];
+for (const value of a.slice(1)) {
+  if (Math.abs(value - line[0]) < Math.abs(value - line.at(-1))) line.unshift(value);
+  else line.push(value);
+}
+console.log(line.join(' '));`,
   },
   {
     id: 'DS-0808', title: 'K일 동안의 가장 추운 날', level: '중급', tags: ['단조 덱', '구간 최솟값'],
@@ -385,6 +438,16 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("\n");`,
+    js: raw`const days = []; // 답이 될 수 있는 날의 번호. 앞이 가장 춥다
+let front = 0;
+const answer = [];
+for (let i = 0; i < n; i++) {
+  while (days.length > front && a[days.at(-1)] >= a[i]) days.pop();
+  days.push(i);
+  if (days[front] <= i - k) front++;
+  if (i >= k - 1) answer.push(a[days[front]]);
+}
+console.log(answer.join(' '));`,
   },
   {
     id: 'DS-0809', title: '고르게 달린 가장 긴 시간', level: '중급', tags: ['단조 덱 두 개', '투 포인터'],
@@ -452,6 +515,22 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d\n", best);`,
+    js: raw`const high = [], low = []; // 앞이 가장 빠른 때, 가장 느린 때
+let highFront = 0, lowFront = 0;
+let left = 0, best = 0;
+for (let i = 0; i < n; i++) {
+  while (high.length > highFront && a[high.at(-1)] <= a[i]) high.pop();
+  while (low.length > lowFront && a[low.at(-1)] >= a[i]) low.pop();
+  high.push(i);
+  low.push(i);
+  while (a[high[highFront]] - a[low[lowFront]] > d) {
+    left++;
+    if (high[highFront] < left) highFront++;
+    if (low[lowFront] < left) lowFront++;
+  }
+  best = Math.max(best, i - left + 1);
+}
+console.log(best);`,
   },
   {
     id: 'DS-0810', title: '점수판 징검다리', level: '중급', tags: ['단조 덱', '점수 이어 가기'],
@@ -500,5 +579,15 @@ for (int i = 1; i < n; i++) {
     near[back++] = i;
 }
 printf("%d\n", best[n - 1]);`,
+    js: raw`const best = [...a]; // best[i]는 i번 돌까지의 가장 큰 점수
+const near = [0]; // 뛰어올 수 있는 돌. 앞이 가장 좋다
+let front = 0;
+for (let i = 1; i < n; i++) {
+  if (near[front] < i - k) front++;
+  best[i] += best[near[front]];
+  while (near.length > front && best[near.at(-1)] <= best[i]) near.pop();
+  near.push(i);
+}
+console.log(best.at(-1));`,
   },
 ]);

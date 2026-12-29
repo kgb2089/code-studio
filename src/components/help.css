@@ -21,8 +21,9 @@
 .help-card h2 > span { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #ffb224; color: #1a1200; font-size: 16px; font-weight: 800; }
 .help-card p { margin: 0; font-size: 16px; line-height: 1.6; }
 .help-card .help-when { padding: 10px 12px; border-radius: 10px; background: var(--bg-elevated); font-size: 14px; }
-.help-when b { display: block; color: #ffb224; }
-html.light .help-when b { color: #92400e; }
+.help-when b, .help-need b { display: block; color: #ffb224; }
+.help-card .help-need { padding: 10px 12px; border: 1px solid #ffb224; border-radius: 10px; font-size: 14px; }
+html.light .help-need b, html.light .help-when b { color: #92400e; }
 .help-move { display: flex; align-items: center; gap: 8px; }
 .help-move small { flex: 1; font-size: 13px; color: var(--text-secondary); }
 .help-move button { min-width: 62px; min-height: 44px; border: 1px solid var(--border-strong); border-radius: 10px; background: transparent; color: inherit; font-size: 15px; font-weight: 600; }

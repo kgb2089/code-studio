@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import type { PracticeRunner } from '../learning/prediction';
 import { observeFactorial, observeFib, fibEntries, type FibCall, type FactorialCall } from '../learning/recursionPrediction';
 import type { TraceResult } from '../types/trace';
-import type { Language } from '../types/ide';
+import type { StudyLanguage as Language } from '../types/ide';
 import { usePracticeCheck } from './usePracticeCheck';
 
 interface Props {

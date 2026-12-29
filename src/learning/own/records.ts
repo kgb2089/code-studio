@@ -1,3 +1,4 @@
+import { allLanguages, languageName } from '../../engines/languages';
 import type { Language } from '../../types/ide';
 import { getLearningTopicById } from '../index';
 import { levels, type CodingProblem, type Level } from '../problemBank';
@@ -35,7 +36,7 @@ export const blankFields = (): OwnFields => ({ title: '', level: '입문', state
 const tidy = (text: string) => text.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '');
 const block = (text: string) => tidy(text).replace(/[ \t]+$/gm, '').replace(/\n+$/, '');
 export function cleanFields(fields: OwnFields): OwnFields {
-  const { topicId, answers } = fields, kept = (['python', 'c'] as const).filter(lang => answers[lang]?.trim());
+  const { topicId, answers } = fields, kept = allLanguages.filter(lang => answers[lang]?.trim());
   return {
     title: tidy(fields.title).replace(/\s+/g, ' ').trim(), level: fields.level, ...(topicId && getLearningTopicById(topicId) ? { topicId } : {}),
     statement: block(fields.statement).trim(), input: block(fields.input).trim(), output: block(fields.output).trim(),
@@ -70,7 +71,7 @@ export function issuesOf(raw: OwnFields): OwnIssue[] {
     if (!before) answers.set(input, { output, name });
   });
   fields.hidden.forEach(({ label }, i) => long(`test-${fields.samples.length + i}`, `${testName(i, 0)}의 이름`, label, limits.label));
-  for (const lang of ['python', 'c'] as const) long(`answer-${lang}`, `${lang === 'python' ? 'Python' : 'C17'} 풀이 글`, fields.answers[lang] ?? '', limits.answer);
+  for (const lang of allLanguages) long(`answer-${lang}`, `${languageName(lang)} 풀이 글`, fields.answers[lang] ?? '', limits.answer);
   return issues;
 }
 
@@ -118,11 +119,11 @@ export function readFields(raw: unknown): OwnFields | undefined {
   const { title, level, topicId, statement, input = '', output = '', samples, hidden = [], hint = '', answers = {} } = raw;
   if (![title, statement, input, output, hint].every(text) || !levels.includes(level as Level) || !Array.isArray(samples) || !Array.isArray(hidden) || !object(answers)
     || (topicId !== undefined && !text(topicId)) || ![...samples, ...hidden].every(test => object(test) && text(test.input) && text(test.output) && (test.label === undefined || text(test.label)))
-    || ![answers.python, answers.c].every(code => code === undefined || text(code))) return;
+    || !allLanguages.map(lang => answers[lang]).every(code => code === undefined || text(code))) return;
   return {
     title, level, ...(topicId ? { topicId } : {}), statement, input, output, hint,
     samples: samples.map(test => ({ input: test.input, output: test.output })), hidden: hidden.map(test => ({ label: test.label ?? '', input: test.input, output: test.output })),
-    answers: { ...(answers.python ? { python: answers.python } : {}), ...(answers.c ? { c: answers.c } : {}) },
+    answers: Object.fromEntries(allLanguages.flatMap(lang => answers[lang] ? [[lang, answers[lang]]] : [])),
   } as OwnFields;
 }
 function readProblem(raw: unknown): OwnProblem | undefined {

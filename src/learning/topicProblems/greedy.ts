@@ -51,6 +51,13 @@ for (int i = n - 1; i >= 0; i--) {  // 큰 동전부터
     k -= take * coins[i][0];
 }
 printf("%d\n", k == 0 ? used : -1);`,
+    js: raw`let used = 0, left = k;
+for (const [value, count] of coins.reverse()) { // 큰 동전부터
+  const take = Math.min(Math.floor(left / value), count);
+  used += take;
+  left -= take * value;
+}
+console.log(left === 0 ? used : -1);`,
   },
   {
     id: 'AL-1402', title: '한 번에 가장 많이 옮기기', level: '입문', tags: ['가벼운 것부터', '정렬'],
@@ -89,6 +96,10 @@ while (count < n && a[count] <= k) {
     count++;
 }
 printf("%d\n", count);` },
+    js: raw`a.sort((x, y) => x - y);
+let count = 0, left = k;
+while (count < n && a[count] <= left) left -= a[count++];
+console.log(count);`,
   },
   {
     id: 'AL-1403', title: '발에 맞는 장화 나눠 주기', level: '입문', tags: ['작은 것끼리 짝짓기', '두 줄'],
@@ -128,6 +139,13 @@ for (int i = 0; i < m && served < n; i++) {  // 작은 장화부터
     }
 }
 printf("%d\n", served);` },
+    js: raw`a.sort((x, y) => x - y);
+b.sort((x, y) => x - y);
+let served = 0;
+for (const boot of b) { // 작은 장화부터
+  if (served < n && boot >= a[served]) served++;
+}
+console.log(served);`,
   },
   {
     id: 'AL-1404', title: '강당에 공연 많이 올리기', level: '기초', tags: ['끝나는 순서', '구간 고르기'],
@@ -168,6 +186,15 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d\n", count);` },
+    js: raw`spans.sort((x, y) => x[1] - y[1]); // 일찍 끝나는 순서
+let count = 0, free = 0;
+for (const [start, end] of spans) {
+  if (start >= free) {
+    count++;
+    free = end;
+  }
+}
+console.log(count);`,
   },
   {
     id: 'AL-1405', title: '둘씩 곱해 점수 키우기', level: '기초', tags: ['부호 나누기', '정렬'],
@@ -214,6 +241,15 @@ for (int i = low; i <= high; i++) {
     total += a[i];
 }
 printf("%d\n", total);` },
+    js: raw`const big = a.filter(value => value > 1).sort((x, y) => y - x);
+const small = a.filter(value => value < 1).sort((x, y) => x - y);
+let total = a.filter(value => value === 1).length;
+for (const group of [big, small]) {
+  for (let i = 0; i < group.length; i += 2) {
+    total += group[i] * (group[i + 1] ?? 1); // 짝이 없으면 그대로 더한다
+  }
+}
+console.log(total);`,
   },
   {
     id: 'AL-1406', title: '싼 주유소에서 미리 채우기', level: '기초', tags: ['지금까지의 최솟값', '미리 사 두기'],
@@ -249,6 +285,12 @@ for (int i = 0; i < n; i++) {
     total += cheapest * stations[i][1];
 }
 printf("%d\n", total);`,
+    js: raw`let cheapest = Infinity, total = 0;
+for (const [price, distance] of stations) {
+  cheapest = Math.min(cheapest, price);
+  total += cheapest * distance;
+}
+console.log(total);`,
   },
   {
     id: 'AL-1407', title: '두 명까지 타는 나룻배', level: '기초', tags: ['양 끝에서 짝짓기', '정렬'],
@@ -291,6 +333,13 @@ while (light <= heavy) {
     boats++;
 }
 printf("%d\n", boats);` },
+    js: raw`a.sort((x, y) => x - y);
+let light = 0, boats = 0;
+for (let heavy = n - 1; light <= heavy; heavy--) {
+  if (a[light] + a[heavy] <= k) light++; // 함께 탄다
+  boats++;
+}
+console.log(boats);`,
   },
   {
     id: 'AL-1408', title: '가장 적게 뛰어 끝까지', level: '중급', tags: ['닿는 범위', '한 겹씩 넓히기'],
@@ -336,6 +385,16 @@ for (int i = 0; i < n - 1; i++) {
     }
 }
 printf("%d\n", now >= n - 1 ? jumps : -1);`,
+    js: raw`let jumps = 0, now = 0, after = 0; // now까지는 지금 횟수로 닿는다
+for (let i = 0; i < n - 1; i++) {
+  after = Math.max(after, i + a[i]);
+  if (i === now) {
+    if (after === now) break; // 더 나아갈 수 없다
+    jumps++;
+    now = after;
+  }
+}
+console.log(now >= n - 1 ? jumps : -1);`,
   },
   {
     id: 'AL-1409', title: '핀 하나로 여러 리본 꽂기', level: '중급', tags: ['끝에 맞추기', '구간 꿰기'],
@@ -376,6 +435,15 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d\n", pins);` },
+    js: raw`spans.sort((x, y) => x[1] - y[1]); // 오른쪽 끝이 작은 순서
+let pins = 0, last = -1;
+for (const [start, end] of spans) {
+  if (start > last) { // 아직 고정되지 않았다
+    pins++;
+    last = end;
+  }
+}
+console.log(pins);`,
   },
   {
     id: 'AL-1410', title: '옆 사람보다 잘하면 스티커 더', level: '중급', tags: ['양쪽에서 훑기', '두 조건'],
@@ -419,5 +487,13 @@ for (int i = n - 1; i >= 0; i--) {  // 오른쪽 이웃과의 약속
     total += gift[i];
 }
 printf("%d\n", total);`,
+    js: raw`const gift = Array(n).fill(1);
+for (let i = 1; i < n; i++) { // 왼쪽 이웃과의 약속
+  if (a[i] > a[i - 1]) gift[i] = gift[i - 1] + 1;
+}
+for (let i = n - 2; i >= 0; i--) { // 오른쪽 이웃과의 약속
+  if (a[i] > a[i + 1]) gift[i] = Math.max(gift[i], gift[i + 1] + 1);
+}
+console.log(gift.reduce((sum, count) => sum + count, 0));`,
   },
 ]);

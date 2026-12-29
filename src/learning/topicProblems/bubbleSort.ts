@@ -41,6 +41,10 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", a[i]);
 }
 printf("\n");`,
+    js: raw`for (let i = 0; i < n - 1; i++) {
+  if (a[i] > a[i + 1]) [a[i], a[i + 1]] = [a[i + 1], a[i]];
+}
+console.log(a.join(' '));`,
   },
   {
     id: 'AL-0302', title: '자리를 모두 몇 번 바꿀까', level: '입문', tags: ['교환 횟수', '반복 정렬'],
@@ -82,6 +86,16 @@ for (int end = n - 1; end > 0; end--) {
     }
 }
 printf("%d\n", count);`,
+    js: raw`let count = 0;
+for (let end = n - 1; end > 0; end--) {
+  for (let i = 0; i < end; i++) {
+    if (a[i] > a[i + 1]) {
+      [a[i], a[i + 1]] = [a[i + 1], a[i]];
+      count++;
+    }
+  }
+}
+console.log(count);`,
   },
   {
     id: 'AL-0303', title: '몇 바퀴 만에 멈출까', level: '입문', tags: ['멈추는 조건', '바퀴 수'],
@@ -129,6 +143,18 @@ do {
     }
 } while (changed);
 printf("%d\n", rounds);`,
+    js: raw`let rounds = 0, changed = true;
+while (changed) {
+  rounds++;
+  changed = false;
+  for (let i = 0; i < n - 1; i++) {
+    if (a[i] > a[i + 1]) {
+      [a[i], a[i + 1]] = [a[i + 1], a[i]];
+      changed = true;
+    }
+  }
+}
+console.log(rounds);`,
   },
   {
     id: 'AL-0304', title: '앞뒤로 오가며 정렬하기', level: '기초', tags: ['칵테일 정렬', '방향 바꾸기'],
@@ -177,6 +203,18 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", a[i]);
 }
 printf("\n");`,
+    js: raw`for (let turn = 0; turn < k; turn++) {
+  let changed = false;
+  for (let step = 0; step < n - 1; step++) {
+    const i = turn % 2 === 0 ? step : n - 2 - step; // 홀수 번째는 뒤에서 앞으로
+    if (a[i] > a[i + 1]) {
+      [a[i], a[i + 1]] = [a[i + 1], a[i]];
+      changed = true;
+    }
+  }
+  if (!changed) break;
+}
+console.log(a.join(' '));`,
   },
   {
     id: 'AL-0305', title: '견줄 필요가 없는 뒤쪽', level: '기초', tags: ['마지막 교환', '비교 횟수'],
@@ -225,6 +263,19 @@ while (pairs > 0) {
     pairs = last;
 }
 printf("%d\n", count);`,
+    js: raw`let count = 0, pairs = n - 1;
+while (pairs > 0) {
+  let last = 0;
+  for (let i = 0; i < pairs; i++) {
+    count++;
+    if (a[i] > a[i + 1]) {
+      [a[i], a[i + 1]] = [a[i + 1], a[i]];
+      last = i; // 마지막으로 바꾼 쌍
+    }
+  }
+  pairs = last;
+}
+console.log(count);`,
   },
   {
     id: 'AL-0306', title: '키 순서로 서며 비켜 준 횟수', level: '기초', tags: ['어긋난 쌍', '사람마다 세기'],
@@ -256,6 +307,14 @@ printf("%d\n", count);`,
     printf("%s%d", i ? " " : "", count);
 }
 printf("\n");`,
+    js: raw`const answer = a.map((mine, i) => {
+  let count = 0;
+  for (let j = 0; j < i; j++) {
+    if (a[j] > mine) count++;
+  }
+  return count;
+});
+console.log(answer.join(' '));`,
   },
   {
     id: 'AL-0307', title: '짝수 번호를 앞으로 모으기', level: '기초', tags: ['이웃 교환', '한 번에 세기'],
@@ -295,6 +354,12 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%lld\n", total);`,
+    js: raw`let odd = 0, total = 0;
+for (const number of a) {
+  if (number % 2 === 1) odd++;
+  else total += odd; // 앞의 홀수를 모두 지난다
+}
+console.log(total);`,
   },
   {
     id: 'AL-0308', title: '이웃만 K번 바꾸어 앞을 작게', level: '중급', tags: ['탐욕', '이웃 교환'],
@@ -343,6 +408,17 @@ for (int i = 0; i < n; i++) {
     printf("%s%d", i ? " " : "", a[i]);
 }
 printf("\n");`,
+    js: raw`let left = k;
+for (let i = 0; i < n; i++) {
+  let at = i; // 닿는 범위에서 가장 작은 값의 자리
+  for (let j = i + 1; j < n && j <= i + left; j++) {
+    if (a[j] < a[at]) at = j;
+  }
+  const [small] = a.splice(at, 1);
+  a.splice(i, 0, small);
+  left -= at - i;
+}
+console.log(a.join(' '));`,
   },
   {
     id: 'AL-0309', title: '정해진 순서로 세우기', level: '중급', tags: ['순서 바꾸어 보기', '어긋난 쌍'],
@@ -380,6 +456,15 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d\n", count);`,
+    js: raw`const place = new Map(b.map((person, i) => [person, i]));
+const line = a.map(person => place.get(person));
+let count = 0;
+for (let i = 0; i < n; i++) {
+  for (let j = 0; j < i; j++) {
+    if (line[j] > line[i]) count++;
+  }
+}
+console.log(count);`,
   },
   {
     id: 'AL-0310', title: '돌지 않고 바퀴 수 알아내기', level: '중급', tags: ['안정 정렬', '앞으로 온 거리'],
@@ -427,5 +512,10 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d\n", farthest + 1);` },
+    js: raw`const order = a.map((value, start) => ({ value, start }));
+order.sort((x, y) => x.value - y.value); // 같은 값은 처음 순서를 지킨다
+let most = 0;
+order.forEach(({ start }, end) => { most = Math.max(most, start - end); });
+console.log(most + 1);`,
   },
 ]);

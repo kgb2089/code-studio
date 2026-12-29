@@ -1,3 +1,6 @@
+import { mergeReading } from '../../learning/reading/records';
+import type { ExamBook } from '../../learning/exam/records';
+import { mergeToday, type TodayBook } from '../../learning/today';
 import { bookSize, cleanTitle, createBook, limits as bookLimits, type Block, type Textbook } from '../../textbook/records';
 import { baseSize, createBase, isSample, setupOf } from '../../sql/bases';
 import { cleanName, sqlLimits, type SqlBase } from '../../sql/records';
@@ -84,6 +87,16 @@ function mergeBases(mine: readonly SqlBase[], theirs: readonly SqlBase[], pick: 
   return { bases, changed, differences, added, notes };
 }
 
+/** 합치면서 번호가 바뀐 내 문제는 시험 결과와 복습 기록에서도 새 번호로 고친다. */
+const renameExams = (book: ExamBook | undefined, renamed: ReadonlyMap<string, string>): ExamBook | undefined => !book || !renamed.size ? book
+  : { ...book, results: book.results.map(result => { const items = result.items.map(item => ({ ...item, id: renamed.get(item.id) ?? item.id })); return new Set(items.map(item => item.id)).size === items.length ? { ...result, items } : result; }) };
+const renameToday = (book: TodayBook | undefined, renamed: ReadonlyMap<string, string>): TodayBook | undefined => {
+  if (!book || !renamed.size) return book;
+  const next = (key: string) => key.startsWith('bank:') ? 'bank:' + (renamed.get(key.slice(5)) ?? key.slice(5)) : key, { today } = book;
+  if (new Set(Object.keys(book.cards).map(next)).size !== Object.keys(book.cards).length || (today && new Set(today.keys.map(next)).size !== today.keys.length)) return book;
+  return { ...book, cards: Object.fromEntries(Object.entries(book.cards).map(([key, card]) => [next(key), card])), ...(today ? { today: { ...today, keys: today.keys.map(next), done: today.done.map(next) } } : {}) };
+};
+
 /** 백업을 이 기기의 작업에 합친 결과를 만든다. 고르지 않은 것은 제안을 따른다. 저장은 하지 않는다. */
 export function mergeWorkspace(mine: MergeSide & { session: WorkspaceSession }, theirs: MergeSide, choices: Readonly<Record<string, Choice>> = {}, now = Date.now()): Merged {
   const pick: Pick = (key, otherwise) => choices[key] ?? otherwise, newId = () => `file_${now}_${tag()}`;
@@ -92,8 +105,8 @@ export function mergeWorkspace(mine: MergeSide & { session: WorkspaceSession }, 
   const rename = (name: string) => { const found = /^(MY-\d{4})(?=[_.])/.exec(name), next = found && own.renamed.get(found[1]); return next ? next + name.slice(found![1].length) : name; };
   const files = mergeFiles(mine, theirs, pick, now, newId, own.renamed.size ? rename : undefined), books = mergeBooks(mine.textbooks, theirs.textbooks, pick, now), bases = mergeBases(mine.databases, theirs.databases, pick, now);
   const learningProgress = mergeProgress(old.learningProgress, from.learningProgress), dailyLog = mergeDaily(old.dailyLog, from.dailyLog), notebook = mergeNotebook(old.notebook, from.notebook);
-  const grammar = mergeAnswers(old.grammar, from.grammar), sql = mergeAnswers(old.sql, from.sql), exams = mergeExams(old.exams, from.exams), testCases = mergeCases(old.testCases ?? [], from.testCases ?? [], newId);
-  const session: WorkspaceSession = { ...old, testCases, ...(learningProgress ? { learningProgress } : {}), ...(dailyLog ? { dailyLog } : {}), ...(notebook ? { notebook } : {}), ...(grammar ? { grammar } : {}), ...(sql ? { sql } : {}), ...(exams ? { exams } : {}), ...(own.book ? { ownProblems: own.book } : {}) };
+  const grammar = mergeAnswers(old.grammar, from.grammar), sql = mergeAnswers(old.sql, from.sql), exams = mergeExams(old.exams, renameExams(from.exams, own.renamed)), review = mergeToday(old.review, renameToday(from.review, own.renamed)), readings = mergeReading(old.readings, from.readings), testCases = mergeCases(old.testCases ?? [], from.testCases ?? [], newId);
+  const session: WorkspaceSession = { ...old, testCases, ...(learningProgress ? { learningProgress } : {}), ...(dailyLog ? { dailyLog } : {}), ...(notebook ? { notebook } : {}), ...(grammar ? { grammar } : {}), ...(sql ? { sql } : {}), ...(exams ? { exams } : {}), ...(own.book ? { ownProblems: own.book } : {}), ...(review ? { review } : {}), ...(readings ? { readings } : {}) };
 
   const records: Merged['records'] = [], tell = (name: string, before: unknown, after: unknown, text: string) => { if (!same(before, after)) records.push({ name, text }); };
   const done = (progress = learningProgress) => Object.values(progress?.topics ?? {}).reduce((sum, topic) => sum + Object.keys(topic.completed).length, 0), solved = (book = grammar) => Object.values(book?.answers ?? {}).filter(answer => answer.solvedAt).length;
@@ -105,6 +118,8 @@ export function mergeWorkspace(mine: MergeSide & { session: WorkspaceSession }, 
   tell('문법 문제', old.grammar, grammar, grew(right(old.grammar), right(grammar), '맞힌 문제가', '개로', '문제마다 나중 결과를 씁니다.'));
   tell('SQL 문제', old.sql, sql, grew(right(old.sql), right(sql), '맞힌 문제가', '개로', '문제마다 나중 결과를 씁니다.'));
   tell('모의시험', old.exams?.results ?? [], exams?.results ?? [], grew(old.exams?.results.length ?? 0, exams?.results.length ?? 0, '결과가', '개로', '최근 시험부터 남깁니다.'));
+  tell('코드 읽기 시험', old.readings?.results ?? [], readings?.results ?? [], grew(old.readings?.results.length ?? 0, readings?.results.length ?? 0, '결과가', '개로', '최근 시험부터 남깁니다.'));
+  tell('오늘의 복습', old.review, review, grew(Object.keys(old.review?.cards ?? {}).length, Object.keys(review?.cards ?? {}).length, '기록한 문제가', '개로', '문제마다 나중에 푼 결과를 씁니다.'));
   tell('테스트 케이스', old.testCases ?? [], testCases, grew(old.testCases?.length ?? 0, testCases.length, '테스트가', '개로', '두 기기의 것을 모읍니다.'));
   const differences = [...files.differences, ...own.differences, ...books.differences, ...bases.differences], added = [...files.added, ...own.added, ...books.added, ...bases.added];
   return { projects: files.projects, files: files.files, session, ...(books.changed ? { textbooks: books.books } : {}), ...(bases.changed ? { databases: bases.bases } : {}),

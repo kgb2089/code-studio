@@ -1,4 +1,6 @@
+import { extensionOf } from '../engines/languages';
 import type { Language } from '../types/ide';
+import { heap, raw } from './jsParts';
 import type { CodingProblem } from './problemBank';
 import { solveHere, starterCode } from './problemSolve';
 
@@ -21,6 +23,14 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d\\n", answer);` },
+    javascript: { body: raw`let answer = 0;
+for (let i = 0; i < n; i++) {
+  if (temps[i] < 0) {
+    answer = i + 1;
+    break; // 처음 찾은 날에서 멈춘다
+  }
+}
+console.log(answer);` },
   },
   'CS-102': {
     python: { body: `count = 0
@@ -35,6 +45,11 @@ for (int i = 1; s[i] != '\\0'; i++) {
     }
 }
 printf("%d\\n", count);` },
+    javascript: { body: raw`let count = 0;
+for (let i = 1; i < s.length; i++) {
+  if (s[i] !== s[i - 1]) count++; // 바로 앞 칸과 비교한다
+}
+console.log(count);` },
   },
   'CS-103': {
     python: { body: `stack = []
@@ -49,6 +64,11 @@ for (int i = n - 1; i >= 0; i--) {
     printf("%d", cards[i]);
     printf(i > 0 ? " " : "\\n");
 }` },
+    javascript: { body: raw`const stack = [];
+for (const card of cards) stack.push(card);
+const order = [];
+while (stack.length > 0) order.push(stack.pop()); // 맨 위의 엽서부터 꺼낸다
+console.log(order.join(' '));` },
   },
   'CS-104': {
     python: { body: `if k < n:
@@ -60,6 +80,7 @@ else:
 } else {
     printf("0\\n");
 }` },
+    javascript: { body: raw`console.log(k < n ? people[k] : 0); // 0부터 세므로 K+1번째 승객이다` },
   },
   'CS-105': {
     python: { body: `values.sort()
@@ -75,6 +96,8 @@ for (int i = 1; i < n; i++) {
     values[j + 1] = value;
 }
 printf("%d\\n", values[n / 2]);` },
+    javascript: { body: raw`values.sort((a, b) => a - b); // 비교 함수가 없으면 글자 순서로 정렬한다
+console.log(values[Math.floor(n / 2)]);` },
   },
   'CS-106': {
     python: { body: `best = ships[0]
@@ -92,6 +115,13 @@ for (int i = 1; i < n; i++) {
     }
 }
 printf("%d\\n", best);` },
+    javascript: { body: raw`let best = ships[0];
+for (const ship of ships) {
+  const gap = Math.abs(ship - x) - Math.abs(best - x);
+  // 거리를 먼저, 같으면 좌표를 비교한다
+  if (gap < 0 || (gap === 0 && ship < best)) best = ship;
+}
+console.log(best);` },
   },
   'CS-107': {
     python: { body: `linked = [False] * (n + 1)
@@ -115,6 +145,16 @@ for (int v = 1; v <= n; v++) {
     }
 }
 printf("%d\\n", count);` },
+    javascript: { body: raw`const linked = Array(n + 1).fill(false);
+for (const [u, v] of edges) {
+  linked[u] = true;
+  linked[v] = true;
+}
+let count = 0;
+for (let v = 1; v <= n; v++) {
+  if (!linked[v]) count++;
+}
+console.log(count);` },
   },
   'CS-108': {
     python: { body: `for day in range(2, n + 1):
@@ -126,6 +166,11 @@ print(a)` },
     b = next;
 }
 printf("%d\\n", a);` },
+    javascript: { body: raw`let today = a, next = b;
+for (let day = 2; day <= n; day++) {
+  [today, next] = [next, today + next]; // today는 day일째에 새로 난 개수가 된다
+}
+console.log(today);` },
   },
   'CS-201': {
     python: { body: `total = sum(light[:k])
@@ -151,6 +196,17 @@ for (int i = k; i < n; i++) {
     }
 }
 printf("%d %d\\n", start, best);` },
+    javascript: { body: raw`let total = 0;
+for (let i = 0; i < k; i++) total += light[i];
+let best = total, start = 1;
+for (let i = k; i < n; i++) {
+  total += light[i] - light[i - k]; // 들어온 값을 더하고 빠진 값을 뺀다
+  if (total > best) {
+    best = total;
+    start = i - k + 2;
+  }
+}
+console.log(start, best);` },
   },
   'CS-202': {
     python: { body: `parts = []
@@ -172,6 +228,15 @@ while (s[start] != '\\0') {
     start = end;  // 다음 구간의 첫 위치로 옮긴다
 }
 printf("\\n");` },
+    javascript: { body: raw`const parts = [];
+let start = 0;
+while (start < s.length) {
+  let end = start;
+  while (end < s.length && s[end] === s[start]) end++;
+  parts.push(s[start] + (end - start));
+  start = end; // 다음 구간의 첫 위치로 옮긴다
+}
+console.log(parts.join(''));` },
   },
   'CS-203': {
     python: { body: `orders = []
@@ -194,6 +259,12 @@ for (int i = 0; i < n; i++) {
     }
 }
 printf("%d %d\\n", count, total);` },
+    javascript: { body: raw`const orders = [];
+for (const record of records) {
+  if (record > 0) orders.push(record);
+  else orders.pop(); // 비어 있으면 아무 일도 하지 않는다
+}
+console.log(orders.length, orders.reduce((sum, value) => sum + value, 0));` },
   },
   'CS-204': {
     python: { top: 'from collections import deque\n', body: `line = deque(range(n))
@@ -221,6 +292,16 @@ while (left > 0) {
         }
     }
 }` },
+    javascript: { body: raw`const line = times.map((_, i) => i);
+const order = [];
+// shift 대신 앞에서부터 읽는 위치를 옮긴다
+for (let front = 0; front < line.length; front++) {
+  const person = line[front];
+  times[person]--;
+  if (times[person] > 0) line.push(person); // 시간이 남으면 맨 뒤로 간다
+  else order.push(person + 1);
+}
+console.log(order.join(' '));` },
   },
   'CS-205': {
     python: { body: `# 점수는 큰 것부터, 시각과 번호는 작은 것부터
@@ -247,6 +328,10 @@ for (int i = 0; i < n; i++) {
     printf("%d", order[i] + 1);
     printf(i < n - 1 ? " " : "\\n");
 }` },
+    javascript: { body: raw`// 점수는 큰 것부터, 시각과 번호는 작은 것부터
+const order = photos.map(([score, time], i) => ({ score, time, id: i + 1 }));
+order.sort((a, b) => b.score - a.score || a.time - b.time || a.id - b.id);
+console.log(order.map(photo => photo.id).join(' '));` },
   },
   'CS-206': {
     python: { top: 'from bisect import bisect_left, bisect_right\n', body: `for l, r in queries:
@@ -271,6 +356,21 @@ int lower(int n, int value) {
     int after = lower(n, queries[i][1] + 1);  // R 초과는 R+1 이상과 같다
     printf("%d\\n", after - first);
 }` },
+    javascript: { top: raw`// 조건에 맞는 첫 위치. 없으면 길이를 돌려준다.
+function firstWhere(values, fits) {
+  let low = 0, high = values.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (fits(values[middle])) high = middle;
+    else low = middle + 1;
+  }
+  return low;
+}`, body: raw`const answers = queries.map(([l, r]) => {
+  const first = firstWhere(times, time => time >= l); // L 이상이 시작하는 위치
+  const after = firstWhere(times, time => time > r); // R 초과가 시작하는 위치
+  return after - first;
+});
+console.log(answers.join('\n'));` },
   },
   'CS-207': {
     python: { body: `near = [[] for _ in range(n + 1)]
@@ -307,6 +407,17 @@ for (int v = 2; v <= n; v++) {
     }
 }
 printf("%d\\n", count);` },
+    javascript: { body: raw`const near = Array.from({ length: n + 1 }, () => []);
+for (const [u, v] of edges) {
+  near[u].push(v);
+  near[v].push(u);
+}
+const reached = new Set(near[1]);
+for (const v of near[1]) {
+  for (const next of near[v]) reached.add(next); // 이웃의 이웃까지만 넣는다
+}
+reached.delete(1);
+console.log(reached.size);` },
   },
   'CS-208': {
     python: { body: `off = 0  # 마지막 조명을 끈 경우의 최대 합
@@ -324,6 +435,12 @@ for (int i = 0; i < n; i++) {
     on = before + light[i];
 }
 printf("%d\\n", on > off ? on : off);` },
+    javascript: { body: raw`let off = 0; // 마지막 조명을 끈 경우의 최대 합
+let on = 0; // 마지막 조명을 켠 경우의 최대 합
+for (const value of light) {
+  [off, on] = [Math.max(off, on), off + value];
+}
+console.log(Math.max(off, on));` },
   },
   'CS-301': {
     python: { body: `first = {0: 0}  # 누적 합이 처음 나온 위치. 시작 전의 합은 0이다
@@ -351,6 +468,14 @@ for (int i = 1; i <= n; i++) {
     }
 }
 printf("%d\\n", best);` },
+    javascript: { body: raw`const first = new Map([[0, 0]]); // 누적 합이 처음 나온 위치. 시작 전의 합은 0이다
+let total = 0, best = 0;
+records.forEach((record, i) => {
+  total += record;
+  if (first.has(total)) best = Math.max(best, i + 1 - first.get(total));
+  else first.set(total, i + 1);
+});
+console.log(best);` },
   },
   'CS-302': {
     python: { body: `length = len(s)
@@ -379,6 +504,14 @@ for (int size = 1; size <= length; size++) {
         break;
     }
 }` },
+    javascript: { body: raw`const { length } = s;
+for (let size = 1; size <= length; size++) {
+  // 나눠떨어지는 짧은 길이부터 확인한다
+  if (length % size === 0 && s.slice(0, size).repeat(length / size) === s) {
+    console.log(s.slice(0, size), length / size);
+    break;
+  }
+}` },
   },
   'CS-303': {
     python: { body: `wait = [0] * n
@@ -402,6 +535,16 @@ for (int i = 0; i < n; i++) {
     printf("%d", wait[i]);
     printf(i < n - 1 ? " " : "\\n");
 }` },
+    javascript: { body: raw`const wait = Array(n).fill(0);
+const stack = []; // 아직 답을 모르는 시각
+for (let i = 0; i < n; i++) {
+  while (stack.length > 0 && waves[stack.at(-1)] < waves[i]) {
+    const j = stack.pop();
+    wait[j] = i - j;
+  }
+  stack.push(i);
+}
+console.log(wait.join(' '));` },
   },
   'CS-304': {
     python: { top: 'from collections import deque\n', body: `ends = deque()  # 반납함에 있는 책의 처리 종료 시각
@@ -438,6 +581,19 @@ for (int i = 0; i < n; i++) {
     rear++;
 }
 printf("%d %d\\n", rejected, last);` },
+    javascript: { body: raw`const ends = []; // 반납함에 넣은 책의 처리 종료 시각
+let front = 0; // 아직 끝나지 않은 첫 책
+let rejected = 0, last = 0;
+for (const [arrive, work] of books) {
+  while (front < ends.length && ends[front] <= arrive) front++;
+  if (ends.length - front === k) {
+    rejected++;
+  } else {
+    last = Math.max(last, arrive) + work;
+    ends.push(last);
+  }
+}
+console.log(rejected, last);` },
   },
   'CS-305': {
     python: { body: `spans.sort()
@@ -469,6 +625,16 @@ for (int i = 0; i < n; i++) {
     end = finish;
 }
 printf("%d\\n", total);` },
+    javascript: { body: raw`spans.sort((a, b) => a[0] - b[0]);
+let total = 0;
+let end = 0; // 지금까지 센 구간의 가장 늦은 끝
+for (const [start, finish] of spans) {
+  if (finish > end) {
+    total += finish - Math.max(start, end);
+    end = finish;
+  }
+}
+console.log(total);` },
   },
   'CS-306': {
     python: { top: `
@@ -521,6 +687,30 @@ while (low < high) {
     }
 }
 printf("%d\\n", low);` },
+    javascript: { body: raw`// 허용 무게가 limit일 때 필요한 상자 수
+function boxesFor(limit) {
+  let boxes = 1, load = 0;
+  for (const weight of weights) {
+    if (load + weight > limit) {
+      boxes++;
+      load = 0;
+    }
+    load += weight;
+  }
+  return boxes;
+}
+
+let low = 0, high = 0;
+for (const weight of weights) {
+  low = Math.max(low, weight);
+  high += weight;
+}
+while (low < high) {
+  const middle = Math.floor((low + high) / 2);
+  if (boxesFor(middle) <= k) high = middle;
+  else low = middle + 1;
+}
+console.log(low);` },
   },
   'CS-307': {
     python: { top: 'import heapq\n', body: `near = [[] for _ in range(n + 1)]
@@ -565,6 +755,22 @@ for (int round = 0; round < n; round++) {
     }
 }
 printf("%d\\n", last == FAR ? -1 : last);` },
+    javascript: { top: heap, body: raw`const near = Array.from({ length: n + 1 }, () => []);
+for (const [u, v, w] of links) near[u].push([v, w]);
+const arrival = new Map(); // 확정한 도착 시각
+const heap = new Heap((a, b) => a[0] < b[0]);
+heap.push([0, 1]);
+let last = 0;
+while (heap.size > 0) {
+  const [time, u] = heap.pop();
+  if (arrival.has(u)) continue;
+  arrival.set(u, time); // 남은 것 중 가장 이르므로 확정한다
+  last = time;
+  for (const [v, w] of near[u]) {
+    if (!arrival.has(v)) heap.push([time + w, v]);
+  }
+}
+console.log(arrival.size === n ? last : -1);` },
   },
   'CS-308': {
     python: { body: `best = [[-1] * c for _ in range(r)]  # -1은 갈 수 없음
@@ -595,6 +801,17 @@ for (int i = 0; i < r; i++) {
     }
 }
 printf("%d\\n", grid[r - 1][c - 1]);` },
+    javascript: { body: raw`const best = grid.map(row => row.map(() => -1)); // -1은 갈 수 없음
+best[0][0] = grid[0][0];
+for (let i = 0; i < r; i++) {
+  for (let j = 0; j < c; j++) {
+    if (grid[i][j] < 0) continue;
+    const up = i > 0 ? best[i - 1][j] : -1;
+    const left = j > 0 ? best[i][j - 1] : -1;
+    if (Math.max(up, left) >= 0) best[i][j] = Math.max(up, left) + grid[i][j];
+  }
+}
+console.log(best[r - 1][c - 1]);` },
   },
 };
 
@@ -606,8 +823,32 @@ export function modelAnswer(problem: CodingProblem, lang: Language): string {
   const at = lines.findIndex(line => line.includes(solveHere));
   const indent = lang === 'c' ? '    ' : '';
   lines.splice(at, 1, ...body.split('\n').map(line => line && indent + line));
-  if (top) lines.splice(lang === 'python' ? 1 : lines.indexOf('int main(void) {'), 0, ...top.split('\n'), ...(lang === 'c' ? [''] : []));
+  if (top && lang === 'javascript') lines.splice(1, 0, ...top.split('\n'), '');
+  else if (top) lines.splice(lang === 'python' ? 1 : lines.indexOf('int main(void) {'), 0, ...top.split('\n'), ...(lang === 'c' ? [''] : []));
   return lines.join('\n');
 }
 
-export const modelAnswerName = (id: string, lang: Language) => id + '_예시풀이' + (lang === 'python' ? '.py' : '.c');
+export const modelAnswerName = (id: string, lang: Language) => id + '_예시풀이' + extensionOf(lang);
+
+/** JavaScript로 풀 때 걸리기 쉬운 곳. 예시 풀이에 쓴 것부터 고른다. */
+const cautions: readonly (readonly [uses: RegExp, text: string])[] = [
+  [/BigInt\(/, '정수는 9,007,199,254,740,991까지만 정확합니다. 그보다 큰 곱은 BigInt로 바꾸어 계산하세요.'],
+  [/new Heap\(/, 'JavaScript에는 힙이 없어 직접 만들어 씁니다. 넣을 때마다 배열을 정렬하면 느립니다.'],
+  [/\.sort\(\((\w+), (\w+)\) =>|\.sort\(small\)/, 'sort()는 비교 함수가 없으면 글자 순서로 정렬해 10이 9보다 앞에 옵니다. 숫자는 sort((a, b) => a - b)로 정렬하세요.'],
+  [/\?\.\[/, '없는 줄은 undefined라서 land[-1][0]처럼 읽으면 오류가 납니다. land[i]?.[j]로 읽으면 판 밖이 undefined가 됩니다.'],
+  [/읽는 동안 뒤에 덧붙인다|let front = 0/, 'shift()는 남은 값을 모두 앞으로 당겨 느립니다. 큐는 읽는 위치를 옮기거나 for...of로 읽으면서 뒤에 덧붙이세요.'],
+  [/class Node/, '객체를 담은 변수에는 연결만 들어 있습니다. next를 바꾸기 전에 다음 노드를 다른 변수에 적어 두세요.'],
+  [/Array\.from\(\{ length: [^}]+\}, \(\) => /, 'Array(n).fill([])은 같은 배열 하나를 여러 칸에 넣습니다. 칸마다 새로 만들려면 Array.from을 쓰세요.'],
+  [/new Map\(/, '객체의 키는 모두 글자로 바뀝니다. 숫자를 키로 셀 때는 Map을 쓰고, 처음 보는 키는 ?? 0으로 0을 대신 쓰세요.'],
+  [/\[(\w+)\[[^\]]+\], \1\[[^\]]+\]\] = /, '[a[i], a[j]] = [a[j], a[i]]로 두 칸을 맞바꿉니다. 앞줄 끝에 세미콜론이 없으면 앞줄과 이어진 식으로 읽힙니다.'],
+  [/Math\.floor\(/, '나눗셈은 소수까지 계산합니다. 몫은 Math.floor()로 내림하고, 음수의 나머지는 음수로 나옵니다.'],
+  [/\.pop\(\)|\.at\(-1\)/, '비어 있는 배열에서 pop()이나 at(-1)을 쓰면 오류 없이 undefined가 나옵니다. 비었는지 먼저 확인하세요.'],
+  [/\bs\[|of s\)/, '글자는 s[i]로 읽을 수 있지만 바꿀 수는 없습니다. 고친 글자는 배열에 모아 join(\'\')으로 잇습니다.'],
+  [/\.join\(/, "배열을 console.log로 바로 출력하면 괄호와 쉼표가 나옵니다. join(' ')으로 이어서 출력하세요."],
+  [/===/, '==는 글자와 숫자를 같다고 볼 때가 있습니다. 같은지는 ===로 비교하세요.'],
+];
+export function jsCautions(problem: CodingProblem): string {
+  const { top = '', body } = (problem.pack?.answers ?? answers[problem.id]).javascript, code = top + '\n' + body;
+  const found = cautions.filter(([uses]) => uses.test(code)).slice(0, 2).map(([, text]) => text);
+  return (found.length ? found : ['입력으로 읽은 값은 글자입니다. Number로 바꾸지 않고 더하면 글자가 이어 붙습니다.']).join(' ');
+}

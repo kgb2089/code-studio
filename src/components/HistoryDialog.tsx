@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight, History as HistoryIcon, X } from 'lucide-react';
 import { formatBytes } from '../engines/engineManager';
+import { runnableLanguage } from '../engines/languages';
 import { changeHistory, loadHistory } from '../storage/db';
 import { countRows, diffLines } from '../storage/history/lineDiff';
 import { compareStates, day, limits, nameVersion, reasonText, removeVersion, sizeOf, stateOf, versionState, type FileChange, type FileState, type History, type Version } from '../storage/history/records';
@@ -126,7 +127,7 @@ export function HistoryDialog({ close, project, files, running, capture, restore
         const live = file && files.find(each => each.id === file.id && each.type === 'file');
         return <details key={change.path + change.kind} className="history-file" open={changes.length === 1 || undefined}><summary data-guide="his-change"><ChangeTitle change={change} /></summary><LineDiff before={change.before} after={change.after} label={change.path + '에서 달라진 줄'} same={change.kind === 'moved' ? '내용은 같습니다.' : undefined} />
           {file && <div className="exam-row">{!target && change.kind !== 'moved' && <button data-guide="his-back" type="button" className={main} disabled={busy || running} onClick={() => void restore(file)}>{change.kind === 'deleted' ? '이 파일 다시 만들기' : `#${item.no}의 내용으로 되돌리기`}</button>}
-            {live && /\.(py|c)$/.test(live.name) && live.content !== file.content && <button data-guide="his-pin" type="button" className={plain} onClick={() => { pin(live.id, file.content); showToast(`#${item.no}의 ${live.name}을(를) 수정 전 코드로 정했습니다. 실행 추적의 '수정 전후 비교'에서 실행하세요.`); }}>실행 비교의 수정 전으로 쓰기</button>}</div>}</details>; })}
+            {live && runnableLanguage(live.name) && live.content !== file.content && <button data-guide="his-pin" type="button" className={plain} onClick={() => { pin(live.id, file.content); showToast(`#${item.no}의 ${live.name}을(를) 수정 전 코드로 정했습니다. 실행 추적의 '수정 전후 비교'에서 실행하세요.`); }}>실행 비교의 수정 전으로 쓰기</button>}</div>}</details>; })}
       {mine.length > touched.size && changes.length > 0 && <p className="exam-note">그대로인 파일 · {mine.filter(file => !touched.has(file.path)).map(file => file.path).slice(0, 12).join(', ') || '없음'}</p>}
       {running && <p className="exam-note">실행이 끝나면 되돌릴 수 있습니다.</p>}
     </>;

@@ -1,4 +1,4 @@
-import type { Language } from '../../types/ide';
+import type { StudyLanguage as Language } from '../../types/ide';
 import type { GrammarContent, GrammarTopic } from './types';
 
 const list = (language: Language, prefix: string, rows: [string, string, number?][]): GrammarTopic[] =>

@@ -1,4 +1,5 @@
 import type { HeapBlock, TraceStep, TraceVariable } from '../types/trace';
+import { emptyWord } from '../engines/languages';
 import type { Language } from '../types/ide';
 
 export interface TreeItem {
@@ -40,7 +41,7 @@ const LIMIT = 24;
 
 // 실행 시점의 호출과 주소를 사용한다. 순회 함수를 호출한 순서와 값을 방문한 순서는 다르다.
 export function createTreeTracker(language: Language, codeLines: string[] = []) {
-  const empty = language === 'python' ? 'None' : 'NULL';
+  const empty = emptyWord(language);
   const ids = new Map<string, number>();
   let previous = new Map<number, TreeRecord>();
   let oldRoot: string | undefined;
@@ -76,7 +77,7 @@ export function createTreeTracker(language: Language, codeLines: string[] = []) 
       blocks.set(b.address,b);
       keys.set(b.address,'local:' + b.address + ':' + v.firstSeenStep);
     }
-    const emptyRoot = root && !start && (language==='python' || /node|tree/i.test(root.value.type) || !!oldRoot);
+    const emptyRoot = root && !start && (language!=='c' || /node|tree/i.test(root.value.type) || !!oldRoot);
     const knownRoot = !!root && (emptyRoot || !!start && (blocks.has(start) || freed.has(start) && oldRoot !== undefined));
     if (!blocks.size && !knownRoot) {
       previous = new Map();
@@ -152,7 +153,7 @@ export function createTreeTracker(language: Language, codeLines: string[] = []) 
         mutated = true;
       }
     }
-    for (const key of ids.keys()) if (!used.has(key) && key.startsWith('py_')) ids.delete(key);
+    for (const key of ids.keys()) if (!used.has(key) && /^(?:py|js)_/.test(key)) ids.delete(key);
     previous = new Map([...nodes.values()].map(n=>[n.id,n]));
     const fn = step.functionName;
     const search = fn === 'search';
@@ -177,11 +178,13 @@ export function createTreeTracker(language: Language, codeLines: string[] = []) 
     const directPrint = () => {
       if (!active || !cursor || !traversal || traversal.functionName !== fn || !prev ||
         prev.frames.at(-1)?.id !== frame?.id || step.stdout.length <= prev.stdout.length) return false;
-      const line = codeLines[(language==='python' ? prev.line : step.line)-1]?.trim() ?? '';
+      const line = codeLines[(language!=='c' ? prev.line : step.line)-1]?.trim() ?? '';
       const match = language==='python'
         ? /^print\(\s*(\w+)\.(?:val|value|key|data)\s*(?:,\s*end\s*=\s*["']\s*["'])?\s*\)$/.exec(line)
+        : language==='javascript'
+        ? /^(?:console\.log\(\s*(\w+)\.(?:val|value|key|data)\s*\)|process\.stdout\.write\(\s*`\$\{\s*(\w+)\.(?:val|value|key|data)\s*\} ?`\s*\));?$/.exec(line)
         : /^printf\(\s*"[^"]*"\s*,\s*(\w+)->(?:val|value|key|data)\s*\);$/.exec(line);
-      return match?.[1]===cursor.name && step.stdout.slice(prev.stdout.length).trim()===active.value;
+      return (match?.[1] ?? match?.[2])===cursor.name && step.stdout.slice(prev.stdout.length).trim()===active.value;
     };
     if (active && frame && ((visiting && frame.id !== visitFrame) || directPrint())) {
       if (visiting) visitFrame = frame.id;

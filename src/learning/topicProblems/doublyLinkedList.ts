@@ -1,3 +1,4 @@
+import { dlist } from '../jsParts';
 import { raw, repeat, topicSet, type InputSpec } from './spec';
 
 const pyNode = raw`class Node:
@@ -103,6 +104,20 @@ while (left != right) {
 if (left == right) {
     printf("%d\n", left->value);  // 가운데에 한 사람이 남았다
 }` + cFree },
+    js: { top: dlist, body: raw`const { head, tail } = build(a);
+let left = head.next, right = tail.prev;
+const sums = [];
+while (true) {
+  if (left === right) {
+    sums.push(left.value); // 가운데에 한 사람이 남았다
+    break;
+  }
+  sums.push(left.value + right.value);
+  if (left.next === right) break;
+  left = left.next;
+  right = right.prev;
+}
+console.log(sums.join(' '));` },
   },
   {
     id: 'DS-0402', title: '책장 앞의 사다리', level: '입문', tags: ['앞뒤 이동', '경계'],
@@ -146,6 +161,16 @@ for (int i = 0; i < m; i++) {
     }
 }
 printf("%d\n", now->value);` + cFree },
+    js: { top: dlist, body: raw`const { head, tail } = build(a);
+let now = head.next;
+for (const move of moves) {
+  for (let i = 0; i < Math.abs(move); i++) {
+    const beside = move > 0 ? now.next : now.prev;
+    if (beside === head || beside === tail) break; // 끝에 닿았다
+    now = beside;
+  }
+}
+console.log(now.value);` },
   },
   {
     id: 'DS-0403', title: '상한 귤 골라내고 되돌아오기', level: '입문', tags: ['삭제', '거꾸로 순회'],
@@ -196,6 +221,13 @@ for (node = tail.prev; node != &head; node = node->prev) {
     printf("%s%d", node == tail.prev ? "" : " ", node->value);
 }
 printf("\n");` + cFree },
+    js: { top: dlist, body: raw`const { head, tail } = build(a);
+for (let node = head.next; node !== tail; node = node.next) {
+  if (node.value === x) link(node.prev, node.next); // 양옆을 서로 잇는다
+}
+const left = [];
+for (let node = tail.prev; node !== head; node = node.prev) left.push(node.value);
+console.log(left.length > 0 ? left.join(' ') : 0);` },
   },
   {
     id: 'DS-0404', title: '되짚어 가는 산책로', level: '기초', tags: ['방문 기록', '뒤로와 앞으로'],
@@ -245,6 +277,30 @@ for (int i = 0; i < m; i++) {
     }
     printf("%d\n", history[now]);
 }`,
+    js: { top: raw`class Node {
+  constructor(value) {
+    this.value = value;
+    this.prev = null;
+    this.next = null;
+  }
+}`, body: raw`let now = new Node(0);
+const pages = [];
+for (const [kind, value] of orders) {
+  if (kind === 1) {
+    const page = new Node(value);
+    now.next = page; // 앞쪽 기록은 떨어져 나간다
+    page.prev = now;
+    now = page;
+  } else {
+    for (let i = 0; i < value; i++) {
+      const beside = kind === 2 ? now.prev : now.next;
+      if (!beside) break;
+      now = beside;
+    }
+  }
+  pages.push(now.value);
+}
+console.log(pages.join('\n'));` },
   },
   {
     id: 'DS-0405', title: '원탁에서 일어나는 순서', level: '기초', tags: ['원형 연결', '순서대로 빼기'],
@@ -294,6 +350,21 @@ for (int count = 0; count < n; count++) {
     now = right[now];
 }
 printf("\n");` },
+    js: raw`const left = [0], right = [0]; // right[i]는 i번의 다음 사람
+for (let i = 1; i <= n; i++) {
+  left.push(i > 1 ? i - 1 : n);
+  right.push(i < n ? i + 1 : 1);
+}
+let now = 1;
+const order = [];
+for (let turn = 0; turn < n; turn++) {
+  for (let i = 0; i < k - 1; i++) now = right[now];
+  order.push(now);
+  right[left[now]] = right[now]; // 양옆을 서로 잇는다
+  left[right[now]] = left[now];
+  now = right[now];
+}
+console.log(order.join(' '));`,
   },
   {
     id: 'DS-0406', title: '옆자리가 비면 누가 이웃일까', level: '기초', tags: ['삭제', '배열로 만든 연결'],
@@ -335,6 +406,19 @@ for (int i = 0; i < m; i++) {
     right[l] = r;  // 양옆을 서로 잇는다
     left[r] = l;
 }` },
+    js: raw`const left = [], right = []; // left[i]는 i번의 왼쪽 이웃
+for (let i = 0; i <= n + 1; i++) {
+  left.push(i - 1);
+  right.push(i + 1);
+}
+const rows = [];
+for (const person of leave) {
+  const l = left[person], r = right[person];
+  rows.push(l + ' ' + (r <= n ? r : 0));
+  right[l] = r; // 양옆을 서로 잇는다
+  left[r] = l;
+}
+console.log(rows.join('\n'));`,
   },
   {
     id: 'DS-0407', title: '맨 앞으로 맨 뒤로', level: '기초', tags: ['옮기기', '떼고 붙이기'],
@@ -396,6 +480,25 @@ for (int now = right[0]; now != 0; now = right[now]) {
     printf("%s%d", now == right[0] ? "" : " ", now);
 }
 printf("\n");` },
+    js: raw`const left = [], right = []; // 0번은 양 끝을 잇는 빈 노드
+for (let i = 0; i <= n; i++) {
+  left.push(i > 0 ? i - 1 : n);
+  right.push(i < n ? i + 1 : 0);
+}
+for (const order of orders) {
+  const ticket = Math.abs(order);
+  right[left[ticket]] = right[ticket]; // 떼어 낸다
+  left[right[ticket]] = left[ticket];
+  const l = order > 0 ? 0 : left[0]; // 맨 앞이면 0번의 뒤, 맨 뒤면 마지막 사람의 뒤
+  const r = right[l];
+  right[l] = ticket;
+  left[r] = ticket;
+  left[ticket] = l;
+  right[ticket] = r;
+}
+const line = [];
+for (let now = right[0]; now !== 0; now = right[now]) line.push(now);
+console.log(line.join(' '));`,
   },
   {
     id: 'DS-0408', title: '떼었다 다시 붙이는 스티커', level: '중급', tags: ['되돌리기', '스택과 함께'],
@@ -463,6 +566,26 @@ for (int now = right[0]; now <= n; now = right[now]) {
     printf("%s%d", now == right[0] ? "" : " ", now);
 }
 printf("\n");` },
+    js: raw`const left = [], right = [];
+for (let i = 0; i <= n + 1; i++) {
+  left.push(i - 1);
+  right.push(i + 1);
+}
+const gone = [];
+for (const order of orders) {
+  if (order > 0) {
+    right[left[order]] = right[order];
+    left[right[order]] = left[order];
+    gone.push(order); // 자기 양옆의 기록은 남겨 둔다
+  } else if (gone.length > 0) {
+    const back = gone.pop();
+    right[left[back]] = back;
+    left[right[back]] = back;
+  }
+}
+const line = [];
+for (let now = right[0]; now <= n; now = right[now]) line.push(now);
+console.log(line.length > 0 ? line.join(' ') : 0);`,
   },
   {
     id: 'DS-0409', title: '책상 위의 책 K권', level: '중급', tags: ['LRU', '맨 앞으로 옮기기'],
@@ -540,6 +663,35 @@ for (int now = right[0]; now != 0; now = right[now]) {
     printf("%s%d", now == right[0] ? "" : " ", now);
 }
 printf("\n");` },
+    js: raw`const left = new Map([[0, 0]]), right = new Map([[0, 0]]); // 0번은 양 끝을 잇는 빈 노드
+let trips = 0;
+
+// 책상에서 책을 떼어 낸다
+function remove(book) {
+  const l = left.get(book), r = right.get(book);
+  left.delete(book);
+  right.delete(book);
+  right.set(l, r);
+  left.set(r, l);
+}
+
+for (const book of a) {
+  if (left.has(book)) {
+    remove(book);
+  } else {
+    trips++;
+    if (left.size > k) remove(left.get(0)); // 가득 찼으면 맨 뒤의 책
+  }
+  const first = right.get(0); // 맨 앞에 놓는다
+  left.set(book, 0);
+  right.set(book, first);
+  right.set(0, book);
+  left.set(first, book);
+}
+console.log(trips);
+const desk = [];
+for (let now = right.get(0); now !== 0; now = right.get(now)) desk.push(now);
+console.log(desk.join(' '));`,
   },
   {
     id: 'DS-0410', title: '한 줄 편집기', level: '중급', tags: ['커서', '삽입과 삭제'],
@@ -605,5 +757,15 @@ for (int i = right[0]; i != 0; i = right[i]) {
     printf("%s%d", i == right[0] ? "" : " ", value[i]);
 }
 printf("\n");` },
+    js: raw`const before = []; // 커서의 왼쪽, 맨 뒤가 커서 바로 옆이다
+const after = []; // 커서의 오른쪽, 맨 뒤가 커서 바로 옆이다
+for (const order of orders) {
+  if (order > 0) before.push(order);
+  else if (order === 0) before.pop();
+  else if (order === -1 && before.length > 0) after.push(before.pop());
+  else if (order === -2 && after.length > 0) before.push(after.pop());
+}
+const line = [...before, ...after.reverse()];
+console.log(line.length > 0 ? line.join(' ') : 0);`,
   },
 ]);
