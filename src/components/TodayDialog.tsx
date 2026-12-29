@@ -15,6 +15,7 @@ import { gaps, idOf, kindOf, kinds, sizes, upcoming, type Kind } from '../learni
 import { reviewName } from '../learning/todayFiles';
 import { loadedTopic, loadTopic, topicOfProblem } from '../learning/topicProblems';
 import type { FileNode } from '../types/ide';
+import { csTopicOf, loadCs, loadedCs, subjectOf } from '../learning/cs/subjects';
 import { runSql, type TableInfo } from '../sql/runner';
 import { sampleOf, type Sample } from '../sql/samples';
 import { sqlTopicOf } from '../sql/topics';
@@ -22,6 +23,7 @@ import { GrammarQuestion, type Draft, type GrammarTools } from './GrammarQuestio
 import { HelpButton } from './HelpButton';
 import { ProblemDetail } from './ProblemBank';
 import { Retry } from './ReviewNotebook';
+import { CsQuestionView, type CsDraft } from './CsQuestion';
 import { SqlQuestionView, type SqlDraft } from './SqlStudy';
 import type { SqlTools } from './SqlViews';
 import { ReviewContext, type SetDailyLog, type SetNotebook } from './useNotebook';
@@ -34,7 +36,7 @@ import './sql.css';
 import './today.css';
 
 /** 코드를 쓰러 다녀와도 이어지게 앱이 기억한다. 저장하지 않는다. */
-export interface TodayMemory { day: string; key?: string; grammar: Record<string, Draft | undefined>; sql: Map<string, SqlDraft> }
+export interface TodayMemory { day: string; key?: string; grammar: Record<string, Draft | undefined>; sql: Map<string, SqlDraft>; cs: Map<string, CsDraft> }
 type Change<T> = (change: (old: T | undefined) => T | undefined) => void;
 interface Props {
   close(): void;
@@ -43,6 +45,8 @@ interface Props {
   grammar?: GrammarBook;
   setGrammar?: Change<GrammarBook>;
   sql?: GrammarBook;
+  theory?: GrammarBook;
+  setTheory?: Change<GrammarBook>;
   setSql?: Change<GrammarBook>;
   notebook: Notebook;
   setNotebook?: SetNotebook;
@@ -57,7 +61,7 @@ interface Props {
   activeProjectId: string;
 }
 
-export const kindNames: Record<Kind, string> = { grammar: '문법', sql: 'SQL', note: '예측 실습', bank: '코드 문제' };
+export const kindNames: Record<Kind, string> = { grammar: '문법', sql: 'SQL', cs: 'CS 이론', note: '예측 실습', bank: '코드 문제' };
 const dayName = (day: string, today: string) => day === shiftDay(today, 1) ? '내일' : day === shiftDay(today, 2) ? '모레' : `${Number(day.slice(5, 7))}월 ${Number(day.slice(8))}일`;
 const plain = 'exam-button', main = 'study-action px-4 font-semibold';
 
@@ -100,6 +104,11 @@ function SqlView({ id, book, setBook, drafts, tools }: { id: string; book?: Gram
   return <div className="own-board"><SqlQuestionView key={id} question={question} book={book} setBook={setBook} drafts={drafts} tools={tools} tablesOf={name => tables[name]} /></div>;
 }
 
+function CsView({ id, book, setBook, drafts }: { id: string; book?: GrammarBook; setBook?: Change<GrammarBook>; drafts: Map<string, CsDraft> }) {
+  const topicId = csTopicOf(id)?.id ?? '', { value, ...state } = useLoaded(id, () => loadedCs(topicId)?.questions.find(item => item.id === id), () => loadCs(topicId));
+  return value ? <div className="own-board"><CsQuestionView question={value} book={book} setBook={setBook} drafts={drafts} /></div> : <Waiting {...state} />;
+}
+
 const findProblem = (id: string, own: readonly CodingProblem[]) => (id.startsWith('MY-') ? own : id.startsWith('CS-') ? problemBank : loadedTopic(topicOfProblem(id)!) ?? []).find(item => item.id === id);
 function BankView({ id, own, day, files, activeProjectId, openProblem, busy, done }: Pick<Props, 'own' | 'files' | 'activeProjectId' | 'openProblem'> & { id: string; day: string; busy: boolean; done: boolean }) {
   const { value: problem, ...state } = useLoaded(id, () => findProblem(id, own), () => id.startsWith('MY-') || id.startsWith('CS-') ? Promise.resolve() : loadTopic(topicOfProblem(id)!));
@@ -113,10 +122,10 @@ function BankView({ id, own, day, files, activeProjectId, openProblem, busy, don
       })}</div></section>}</>;
 }
 
-export function TodayDialog({ close, state, memory, grammar, setGrammar, sql, setSql, notebook, setNotebook, setDailyLog, own, grammarTools, sqlTools, runPractice, openProblem, files, activeProjectId }: Props) {
+export function TodayDialog({ close, state, memory, grammar, setGrammar, sql, setSql, theory, setTheory, notebook, setNotebook, setDailyLog, own, grammarTools, sqlTools, runPractice, openProblem, files, activeProjectId }: Props) {
   const { book, items, today, answered, more, drop, resize } = state, { day, keys, done, left } = today;
   const dialog = useRef<HTMLDialogElement>(null), body = useRef<HTMLDivElement>(null), title = useId();
-  if (memory.current?.day !== day) memory.current = { day, grammar: {}, sql: new Map() };
+  if (memory.current?.day !== day) memory.current = { day, grammar: {}, sql: new Map(), cs: new Map() };
   const mind = memory.current!, [at, setAt] = useState(mind.key), [drafts, setDrafts] = useState(mind.grammar), [asking, setAsking] = useState(false), [, arrive] = useState(0);
   const key = at && keys.includes(at) ? at : undefined, kind = key && kindOf(key), id = key && idOf(key);
   mind.key = key; mind.grammar = drafts;
@@ -139,6 +148,7 @@ export function TodayDialog({ close, state, memory, grammar, setGrammar, sql, se
     switch (kind) {
       case 'grammar': return { title: topicOf(id)?.title ?? id, place: `${languageLabel(languageOf(id))} 문법 · ${id}` };
       case 'sql': return { title: sqlTopicOf(id)?.questions.find(item => item.id === id)?.title ?? id, place: `SQL · ${id}` };
+      case 'cs': return { title: csTopicOf(id)?.title ?? id, place: `${subjectOf(id)?.title ?? 'CS 이론'} · ${id}` };
       case 'note': { const entry = notebook.entries.find(item => problemId(item.problem) === id); return { title: entry ? describe(entry.problem).title : '예측 실습', place: `예측 실습 · ${entry ? languageLabel(entry.problem.lang) : ''}` }; }
       case 'bank': return { title: findProblem(id, own)?.title ?? id, place: `코드 문제 · ${id}` };
     }
@@ -158,6 +168,7 @@ export function TodayDialog({ close, state, memory, grammar, setGrammar, sql, se
       {kind === 'grammar' && <GrammarView key={key} id={id} draft={drafts[id]} setDraft={draft => setDrafts(old => ({ ...old, [id]: draft }))} tools={tools}
         record={ok => { setGrammar?.(old => recordAnswer(old, id, ok)); answered(key, ok); }} />}
       {kind === 'sql' && <SqlView key={key} id={id} book={sql} setBook={setSql} drafts={mind.sql} tools={sqlTools} />}
+      {kind === 'cs' && <CsView key={key} id={id} book={theory} setBook={setTheory} drafts={mind.cs} />}
       {kind === 'note' && <Retry key={key} problem={notebook.entries.find(item => problemId(item.problem) === id)!.problem} runPractice={runPractice} busy={sqlTools.busy} />}
       {kind === 'bank' && <BankView key={key} {...{ id, own, day, files, activeProjectId, openProblem }} busy={sqlTools.busy} done={finished} />}
     </div>
@@ -171,7 +182,7 @@ export function TodayDialog({ close, state, memory, grammar, setGrammar, sql, se
   else page = <>
     {keys.length > 0 && <section data-guide="today-count" className="study-totals" aria-label="오늘 몫"><h3>{left.length ? `오늘 ${keys.length}문제 가운데 ${done.length}문제를 풀었습니다.` : `오늘 몫 ${keys.length}문제를 모두 풀었습니다.`}</h3><progress max={keys.length} value={done.length} aria-label="오늘 푼 문제" />
       {left.length > 0 && <button data-guide="today-start" type="button" className="today-start" onClick={() => go(left[0])}>{done.length ? '이어서 풀기' : '복습 시작'}</button>}</section>}
-    {!keys.length && <section className="exam-stack"><h3>오늘 복습할 문제가 없습니다.</h3><p>{items.length ? '쉬는 날을 두고 다시 나옵니다. 아래에서 날짜를 볼 수 있습니다.' : '문법, SQL, 예측 실습이나 코드 문제에서 틀리면 다음 날부터 여기에 모입니다.'}</p></section>}
+    {!keys.length && <section className="exam-stack"><h3>오늘 복습할 문제가 없습니다.</h3><p>{items.length ? '쉬는 날을 두고 다시 나옵니다. 아래에서 날짜를 볼 수 있습니다.' : '문법, SQL, CS 이론, 예측 실습이나 코드 문제에서 틀리면 다음 날부터 여기에 모입니다.'}</p></section>}
     {!left.length && today.more > 0 && <section data-guide="today-more" className="exam-stack"><p>때가 된 문제가 {today.more}개 더 있습니다. 내일 풀어도 됩니다.</p><button type="button" className={plain} onClick={more}>더 풀기</button></section>}
     {keys.length > 0 && <ul data-guide="today-list" className="exam-list" aria-label="오늘 복습할 문제">{keys.map(each => { const { title, place } = wanted(each), item = cardOf(each), over = done.includes(each); return <li key={each}>
       <button type="button" className="exam-line today-line" onClick={() => go(each)}>{over ? <CheckCircle2 size={18} className={right(each) ? 'today-right' : 'today-wrong'} aria-label={right(each) ? '맞힘' : '틀림'} /> : <Circle size={18} aria-label="아직" />}

@@ -16,3 +16,8 @@ html.light .own-issue { color: #be123c; }
 .own-check input { flex: none; width: 18px; height: 18px; accent-color: var(--learning-action); }
 .own-check span { min-width: 0; }
 .own-check small { display: block; }
+.ask-row { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.ask-board .study-action { display: inline-flex; align-items: center; gap: 7px; }
+.ask-board textarea[readonly] { font-size: 14px; white-space: pre-wrap; }
+.ask-clue summary { display: flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ask-clue .own-output { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 8px; }

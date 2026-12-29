@@ -1,0 +1,28 @@
+export interface Sheet { name: string; head: string[]; keys: string[] }
+export interface Stage { /** 지금 보이는 표 */ show: string[]; form: string; /** 나눌 표 */ table: string; by: string; want: string[]; kind: '부분' | '이행'; told: string }
+export interface Case { title: string; head: string[]; rows: string[][]; sheets: Record<string, Sheet>; stages: Stage[]; last: string[]; /** 되풀이해서 적힌 값 */ repeat: { column: string; value: string } }
+/** 표를 열 몇 개로 줄이고 똑같은 줄을 합친다. */
+export const cut = (item: Case, id: string) => { const { head } = item.sheets[id]; return [...new Map(item.rows.map(row => head.map(name => row[item.head.indexOf(name)])).map(row => [row.join('|'), row])).values()]; };
+/** by의 값이 같으면 column의 값도 늘 같은가 */
+export const decides = (item: Case, by: string, column: string) => { const seen = new Map<string, string>(); return item.rows.every(row => { const key = row[item.head.indexOf(by)], value = row[item.head.indexOf(column)]; if (seen.has(key)) return seen.get(key) === value; seen.set(key, value); return true; }); };
+export const fixes = (item: Case, ids: readonly string[]) => ids.reduce((sum, id) => { const at = item.sheets[id].head.indexOf(item.repeat.column); return at < 0 ? sum : sum + cut(item, id).filter(row => row[at] === item.repeat.value).length; }, 0);
+export function judge(item: Case, stage: Stage, picked: readonly string[]): { right: boolean; text: string } {
+  const wrong = picked.find(name => !stage.want.includes(name));
+  if (!picked.length) return { right: false, text: '열을 먼저 고르세요.' };
+  if (wrong) return { right: false, text: `${stage.by}의 값이 같은데 ${wrong}의 값이 다른 줄이 있습니다.` };
+  return picked.length < stage.want.length ? { right: false, text: '고른 것은 맞습니다. 아직 더 있습니다.' } : { right: true, text: '맞습니다. ' + stage.told };
+}
+export const cases: readonly Case[] = [
+  { title: '수강', head: ['학번', '과목번호', '이름', '학과', '사무실', '과목명', '점수'], repeat: { column: '사무실', value: '공학관 301' },
+    rows: [['S1', 'C1', '하늘', '컴퓨터', '공학관 301', '자료구조', '92'], ['S1', 'C2', '하늘', '컴퓨터', '공학관 301', '운영체제', '85'], ['S2', 'C1', '도윤', '컴퓨터', '공학관 301', '자료구조', '78'], ['S3', 'C2', '서연', '수학', '이학관 210', '운영체제', '88'], ['S3', 'C3', '서연', '수학', '이학관 210', '확률', '95']],
+    sheets: { all: { name: '수강', head: ['학번', '과목번호', '이름', '학과', '사무실', '과목명', '점수'], keys: ['학번', '과목번호'] }, person: { name: '학생', head: ['학번', '이름', '학과', '사무실'], keys: ['학번'] }, rest: { name: '수강', head: ['학번', '과목번호', '과목명', '점수'], keys: ['학번', '과목번호'] }, lesson: { name: '과목', head: ['과목번호', '과목명'], keys: ['과목번호'] }, link: { name: '수강', head: ['학번', '과목번호', '점수'], keys: ['학번', '과목번호'] }, person2: { name: '학생', head: ['학번', '이름', '학과'], keys: ['학번'] }, major: { name: '학과', head: ['학과', '사무실'], keys: ['학과'] } },
+    stages: [{ show: ['all'], form: '제1정규형', table: 'all', by: '학번', want: ['이름', '학과', '사무실'], kind: '부분', told: '학번이 정하는 열을 학생 표로 떼어 냈습니다.' }, { show: ['person', 'rest'], form: '제1정규형', table: 'rest', by: '과목번호', want: ['과목명'], kind: '부분', told: '부분 함수 종속이 모두 없어져 제2정규형이 되었습니다.' }, { show: ['person', 'lesson', 'link'], form: '제2정규형', table: 'person', by: '학과', want: ['사무실'], kind: '이행', told: '이행 함수 종속까지 없앤 제3정규형입니다.' }], last: ['person2', 'major', 'lesson', 'link'] },
+  { title: '주문상품', head: ['주문번호', '상품번호', '상품명', '회사', '회사전화', '수량'], repeat: { column: '회사전화', value: '02-111' },
+    rows: [['O1', 'P1', '연필', '한빛', '02-111', '3'], ['O1', 'P2', '공책', '푸른', '02-222', '1'], ['O2', 'P1', '연필', '한빛', '02-111', '5'], ['O2', 'P3', '지우개', '한빛', '02-111', '2'], ['O3', 'P2', '공책', '푸른', '02-222', '4']],
+    sheets: { all: { name: '주문상품', head: ['주문번호', '상품번호', '상품명', '회사', '회사전화', '수량'], keys: ['주문번호', '상품번호'] }, goods: { name: '상품', head: ['상품번호', '상품명', '회사', '회사전화'], keys: ['상품번호'] }, link: { name: '주문상품', head: ['주문번호', '상품번호', '수량'], keys: ['주문번호', '상품번호'] }, goods2: { name: '상품', head: ['상품번호', '상품명', '회사'], keys: ['상품번호'] }, maker: { name: '회사', head: ['회사', '회사전화'], keys: ['회사'] } },
+    stages: [{ show: ['all'], form: '제1정규형', table: 'all', by: '상품번호', want: ['상품명', '회사', '회사전화'], kind: '부분', told: '부분 함수 종속이 없어져 제2정규형이 되었습니다.' }, { show: ['goods', 'link'], form: '제2정규형', table: 'goods', by: '회사', want: ['회사전화'], kind: '이행', told: '이행 함수 종속까지 없앤 제3정규형입니다.' }], last: ['goods2', 'maker', 'link'] },
+  { title: '대출', head: ['회원번호', '책번호', '회원명', '제목', '분야', '서가', '반납일'], repeat: { column: '서가', value: '3층 가' },
+    rows: [['M1', 'B1', '지호', '별자리', '과학', '3층 가', '5/2'], ['M1', 'B2', '지호', '바다', '과학', '3층 가', '5/9'], ['M2', 'B1', '유나', '별자리', '과학', '3층 가', '5/3'], ['M2', 'B3', '유나', '왕의 길', '역사', '2층 나', '5/7'], ['M3', 'B2', '민수', '바다', '과학', '3층 가', '5/8']],
+    sheets: { all: { name: '대출', head: ['회원번호', '책번호', '회원명', '제목', '분야', '서가', '반납일'], keys: ['회원번호', '책번호'] }, member: { name: '회원', head: ['회원번호', '회원명'], keys: ['회원번호'] }, rest: { name: '대출', head: ['회원번호', '책번호', '제목', '분야', '서가', '반납일'], keys: ['회원번호', '책번호'] }, book: { name: '책', head: ['책번호', '제목', '분야', '서가'], keys: ['책번호'] }, link: { name: '대출', head: ['회원번호', '책번호', '반납일'], keys: ['회원번호', '책번호'] }, book2: { name: '책', head: ['책번호', '제목', '분야'], keys: ['책번호'] }, shelf: { name: '분야', head: ['분야', '서가'], keys: ['분야'] } },
+    stages: [{ show: ['all'], form: '제1정규형', table: 'all', by: '회원번호', want: ['회원명'], kind: '부분', told: '회원번호가 정하는 열을 회원 표로 떼어 냈습니다.' }, { show: ['member', 'rest'], form: '제1정규형', table: 'rest', by: '책번호', want: ['제목', '분야', '서가'], kind: '부분', told: '부분 함수 종속이 모두 없어져 제2정규형이 되었습니다.' }, { show: ['member', 'book', 'link'], form: '제2정규형', table: 'book', by: '분야', want: ['서가'], kind: '이행', told: '이행 함수 종속까지 없앤 제3정규형입니다.' }], last: ['member', 'book2', 'shelf', 'link'] },
+];

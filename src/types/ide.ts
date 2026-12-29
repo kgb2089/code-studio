@@ -101,6 +101,8 @@ export interface AppSettings {
   showAccessoryBar: 'auto' | 'always' | 'never';
   wordWrap: boolean;
   autoSave: boolean;
+  /** false면 CS 이론을 숨긴다. 이전 설정에는 없으며 없으면 보인다. */
+  showTheory?: boolean;
 }
 
 export interface TestCase {
@@ -151,6 +153,10 @@ export interface WorkspaceSession {
   readings?: import('../learning/reading/records').ReadingBook;
   /** 오늘의 복습. 처음 답할 때부터 생긴다. */
   review?: import('../learning/today').TodayBook;
+  /** CS 이론의 읽은 주제와 문제 기록. 처음 풀거나 다 읽었을 때부터 생긴다. */
+  theory?: import('../learning/grammar/records').GrammarBook;
+  /** 틀린 풀이 고치기. 까닭을 처음 고르거나 처음 고칠 때부터 생긴다. */
+  fixes?: import('../learning/fix/records').FixBook;
   learningProgress?: import('../learning/progress').LearningProgress;
   activeProjectId: string;
   activeFileId: string | null;

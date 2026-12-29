@@ -1075,6 +1075,9 @@ export function LearningPanel({
             else if (section === 'book') { setPlaying(false); solver!.book!.show(); }
             else if (section === 'sql') { setPlaying(false); solver!.sql!.show(); }
             else if (section === 'today') { setPlaying(false); solver!.today!.show(); }
+            else if (section === 'cs') { setPlaying(false); solver!.cs!.show(); }
+            else if (section === 'ask') { setPlaying(false); solver!.ask!.show(); }
+            else if (section === 'fix') { setPlaying(false); solver!.fix!.show(); }
             else if (section === 'exam') { setPlaying(false); solver!.exam!.show(); }
             else if (section === 'dashboard') openDashboard();
             else if (section === 'notes') openNotes();
@@ -1086,6 +1089,9 @@ export function LearningPanel({
           {solver?.today && <option value="today">오늘의 복습</option>}
           <option value="bank">문제은행</option>
           {solver?.exam && <option value="exam">모의시험</option>}
+          {solver?.cs && <option value="cs">CS 이론</option>}
+          {solver?.ask && <option value="ask">AI에게 문제 받기</option>}
+          {solver?.fix && <option value="fix">틀린 풀이 고치기</option>}
           {solver?.own && <option value="own">내 문제</option>}
           {solver?.book && <option value="book">내 교재</option>}
           {solver?.sql && <option value="sql">SQL 실습</option>}
@@ -1494,6 +1500,8 @@ export function LearningPanel({
           <h4 className="m-0 font-bold text-[var(--text-primary)]">{topic.title} 문제 10개</h4>
           <p className="m-0 text-[var(--text-secondary)]">쉬운 문제부터 풀어 보세요. 예시와 숨겨진 테스트로 채점하고, 막히면 힌트를 하나씩 열 수 있습니다.</p>
           <button type="button" className="rounded-lg bg-[var(--learning-action)] px-3 font-semibold text-white" onClick={() => openBank(topic.id)}>{topic.title} 문제 풀기</button>
+          {solver?.fix && <button type="button" className="min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 font-semibold text-[var(--text-primary)]" onClick={() => { setPlaying(false); solver.fix!.show(topic.id); }}>틀린 풀이 고치기</button>}
+          {solver?.ask && <button type="button" className="min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 font-semibold text-[var(--text-primary)]" onClick={() => { setPlaying(false); solver.ask!.show(topic.id); }}>AI에게 새 문제 받기</button>}
         </section>}
       </div>
     </div>

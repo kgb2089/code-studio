@@ -27,6 +27,7 @@ import { TraceVisualizer } from './components/TraceVisualizer';
 import type { RecordQuery } from './components/recordSearch';
 import type { PendingBlocks } from './components/BookDialog';
 import type { SqlMemory } from './components/SqlDialog';
+import type { CsMemory } from './components/CsDialog';
 import type { SceneSource } from './textbook/scene';
 import { joinInputs } from './components/LiveInput';
 import { ExamBar, ReadingBar, ExamLoadFailed, LoadFailed } from './components/ExamBar';
@@ -42,6 +43,7 @@ import type { HintState } from './components/ProblemHints';
 import { useGrading } from './grading/useGrading';
 import { useSampleGrading } from './grading/useSampleGrading';
 import { toProblem } from './learning/own/records';
+import { fixFileName, fixIdOf, markFixed, markShown, pickCause } from './learning/fix/records';
 import { problemBank, type CodingProblem } from './learning/problemBank';
 import { loadedProblems } from './learning/topicProblems';
 import { useAnswerCompare } from './grading/useAnswerCompare';
@@ -76,6 +78,12 @@ import {
 const ExamDialog = lazy(() => import('./components/ExamDialog').then(module => ({ default: module.ExamDialog }), () => ({ default: ExamLoadFailed })));
 const OwnDialog = lazy(() => import('./components/OwnDialog').then(module => ({ default: module.OwnDialog }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="내 문제" close={close}>내 문제 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 만든 문제는 저장되어 있습니다.</LoadFailed> })));
+const CsDialog = lazy(() => import('./components/CsDialog').then(module => ({ default: module.CsDialog }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="CS 이론" close={close}>화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 푼 기록은 그대로 있습니다.</LoadFailed> })));
+const AskDialog = lazy(() => import('./components/AskDialog').then(module => ({ default: module.AskDialog }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="AI에게 문제 받기" close={close}>화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요.</LoadFailed> })));
+const FixDialog = lazy(() => import('./components/FixDialog').then(module => ({ default: module.FixDialog }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="틀린 풀이 고치기" close={close}>고칠 풀이를 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 고치던 파일은 그대로 있습니다.</LoadFailed> })));
 const PackageDialog = lazy(() => import('./components/PackageDialog').then(module => ({ default: module.PackageDialog }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="Python 패키지" close={close}>패키지 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 받은 패키지는 그대로 있습니다.</LoadFailed> })));
 const BookDialog = lazy(() => import('./components/BookDialog').then(module => ({ default: module.BookDialog }), () => ({ default: ({ close }: { close(): void }) =>
@@ -123,7 +131,7 @@ export function App() {
   }, [clearToastTimer]);
 
   const {
-    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, sql, setSql, exams, setExams, review, setReview, readings, setReadings, ownProblems, setOwnProblems, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
+    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, sql, setSql, theory, setTheory, exams, setExams, review, setReview, readings, setReadings, fixes, setFixes, ownProblems, setOwnProblems, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
     recoverCopy, captureVersion, restoreFile, openVersion, saveStatus, hydrated, restoring, restoreLock, editorKey, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject, beginPractice, endPractice,
@@ -169,12 +177,19 @@ export function App() {
   const [dialog, setDialog] = useState<DialogRequest | null>(null);
   const [shownProblem, setShownProblem] = useState<CodingProblem>();
   const [ownView, setOwnView] = useState<{ id?: string }>();
+  const [askView, setAskView] = useState<{ topicId?: string }>();
+  const [fixView, setFixView] = useState<{ id?: string; topicId?: string }>();
   const [packageView, setPackageView] = useState<{ id?: string }>();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [todayOpen, setTodayOpen] = useState(false), todayMemory = useRef<TodayMemory | undefined>(undefined), reviewed = useRef<(id: string, right: boolean) => void>(() => {});
   // 예시 풀이를 채점한 것은 스스로 푼 것이 아니다.
-  const onGraded = useCallback((id: string, right: boolean, name?: string) => { if (!name || !allLanguages.map(lang => modelAnswerName(id, lang)).includes(name)) reviewed.current(id, right); }, []);
+  const onGraded = useCallback((id: string, right: boolean, name?: string) => {
+    // 틀린 풀이를 고친 것은 문제를 처음부터 푼 것과 따로 적는다.
+    if (name && fixIdOf(name)) { const lang = languageOf(name); if (right && lang) setFixes(old => markFixed(old, id, lang)); return; }
+    if (!name || !allLanguages.map(lang => modelAnswerName(id, lang)).includes(name)) reviewed.current(id, right);
+  }, [setFixes]);
   const [sqlOpen, setSqlOpen] = useState(false), sqlMemory = useRef<SqlMemory | undefined>(undefined);
+  const [csOpen, setCsOpen] = useState(false), csMemory = useRef<CsMemory | undefined>(undefined), theoryOn = settings.showTheory !== false;
   const [bookView, setBookView] = useState<{ pending?: PendingBlocks }>();
   const activeProject = projects.find(project => project.id === activeProjectId);
   const openPackage = useCallback((id: string) => setPackageView({ id }), []);
@@ -407,12 +422,12 @@ export function App() {
     if (draft) next[id] = draft; else delete next[id];
     return next;
   }), []);
-  // 문법과 SQL 실습에서 처음 맞힌 문제를 날마다 함께 센다.
+  // 문법, SQL 실습과 CS 이론에서 처음 맞힌 문제를 날마다 함께 센다.
   const solvedDays = useMemo(() => {
     const days = { ...solvedByDay(grammar) };
-    for (const [day, count] of Object.entries(solvedByDay(sql))) days[day] = (days[day] ?? 0) + count;
+    for (const book of [sql, theory]) for (const [day, count] of Object.entries(solvedByDay(book))) days[day] = (days[day] ?? 0) + count;
     return days;
-  }, [grammar, sql]);
+  }, [grammar, sql, theory]);
   const openGrammarFile = useCallback(async (name: string, lang: Language, code: string) => {
     if (getJobKind()) {
       showToast('실행이나 채점이 끝난 뒤 파일을 열어 주세요.');
@@ -446,6 +461,26 @@ export function App() {
     setBottomTab('tests');
     return true;
   }, [getJobKind, openSolution, clearTrace, setBottomCollapsed, showToast]);
+  const openFixFile = useCallback(async (problem: CodingProblem, lang: Language, code: string) => {
+    if (getJobKind()) {
+      showToast('실행이나 채점이 끝난 뒤 열어 주세요.');
+      return false;
+    }
+    const opened = await openSolution(fixFileName(problem.id, lang), lang, code);
+    if (!opened) return false;
+    clearTrace();
+    setFullscreen('none');
+    setBottomCollapsed(false);
+    setBottomTab('tests');
+    showToast(`${problem.id} ${languageLabel(lang)} 틀린 풀이를 ${opened === 'created' ? '새 파일로 열었습니다.' : '이어서 엽니다.'}`);
+    return true;
+  }, [getJobKind, openSolution, clearTrace, setBottomCollapsed, showToast]);
+  const openOtherFix = async (problem: CodingProblem, lang: Language) => {
+    try {
+      const { fixOf, wrongCode } = await import('./learning/fix/engine'), fix = fixOf(problem.id);
+      if (fix) await openFixFile(problem, lang, wrongCode(problem, fix, lang));
+    } catch { showToast('고칠 풀이를 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요.'); }
+  };
   const exam = useExam({ own, book: exams, setBook: setExams, ready: hydrated && !restoring, files, activeProjectId, run: runSnippets,
     stopRun: () => { if (getJobKind()) handleStop(); }, openFile: openExamFile, showToast, graded: onGraded });
 
@@ -457,7 +492,7 @@ export function App() {
   const showExam = useCallback((problem?: string) => readingNow ? showReading() : showCodeExam(problem), [readingNow, showReading, showCodeExam]);
   const testLocked = useCallback((id: string) => examLocked(id) || readingLocked(id), [examLocked, readingLocked]);
   const ownIds = useMemo(() => own.map(problem => problem.id), [own]);
-  const today = useToday({ book: review, setBook: setReview, locked: testLocked, grammar, sql, notebook, exams, own: ownIds });
+  const today = useToday({ book: review, setBook: setReview, locked: testLocked, grammar, sql, theory: theoryOn ? theory : undefined, notebook, exams, own: ownIds });
   // 채점은 여러 화면에서 끝난다. 결과를 복습할 날에 적는다.
   reviewed.current = (id, right) => { if (hydrated && !restoring) today.answered('bank:' + id, right); };
   readGraded.current = (id, right) => { setGrammar(old => recordAnswer(old, id, right)); today.answered('grammar:' + id, right); };
@@ -479,10 +514,13 @@ export function App() {
     language, find: (id, lang) => findSolution(files, activeProjectId, id, lang), open: handleOpenSolution, hints,
     exam: { show: () => showExam(), locked: examLocked },
     own: { show: () => setOwnView({}) },
+    fix: { show: topicId => setFixView({ topicId }) },
+    ask: { show: topicId => setAskView({ topicId }) },
     book: { show: () => setBookView({}), write: (blocks, what) => setBookView({ pending: { blocks, what, ink: true } }) },
     today: { show: () => setTodayOpen(true) },
     sql: { show: () => setSqlOpen(true) },
-  }), [language, files, activeProjectId, handleOpenSolution, hints, showExam, examLocked]);
+    ...(theoryOn ? { cs: { show: () => setCsOpen(true) } } : {}),
+  }), [language, files, activeProjectId, handleOpenSolution, hints, showExam, examLocked, theoryOn]);
 
   const keepResult = () => {
     const file = executed.current.result;
@@ -609,11 +647,13 @@ export function App() {
     setFinding(false);
     if ('window' in at) {
       // 파일을 고르기 전에는 열 수 없는 창이다. 파일을 고르는 단추로 간다.
+      // 숨긴 화면은 다시 보이게 하는 설정으로 간다.
+      if (at.window === 'cs' && !theoryOn) { setSettingsOpen(true); showToast('CS 이론을 숨겨 두었습니다. 설정의 CS 이론 보이기를 켜세요.'); return; }
       const chooseFile = at.window === 'restore' || at.window === 'merge', testing = at.window === 'exam' || at.window === 'reading' ? readingNow ? 'reading' : exam.sheet ? 'exam' : undefined : undefined;
       const window: WindowId = chooseFile ? 'settings' : testing ?? at.window;
       const open: Partial<Record<WindowId, () => void>> = {
-        settings: () => setSettingsOpen(true), package: () => setPackageView({}), save: () => setSaveOpen(true), history: () => setHistoryOpen(true), book: () => setBookView({}), sql: () => setSqlOpen(true),
-        today: () => setTodayOpen(true), own: () => setOwnView({}), exam: () => showCodeExam(), reading: () => showReading(),
+        settings: () => setSettingsOpen(true), package: () => setPackageView({}), save: () => setSaveOpen(true), history: () => setHistoryOpen(true), book: () => setBookView({}), sql: () => setSqlOpen(true), cs: () => setCsOpen(true),
+        today: () => setTodayOpen(true), own: () => setOwnView({}), ask: () => setAskView({}), fix: () => setFixView({}), exam: () => showCodeExam(), reading: () => showReading(),
         bank: () => { openLearning('learning'); setEntering('bank'); }, notes: () => { openLearning('learning'); setEntering('notes'); }, dashboard: () => { openLearning('learning'); setEntering('dashboard'); },
       };
       open[window]!();
@@ -991,7 +1031,14 @@ export function App() {
                       exam: examLocked(samples.solution.problem.id),
                       onShowProblem: () => examLocked(samples.solution!.problem.id) ? showExam(samples.solution!.problem.id)
                         : samples.solution!.problem.own ? setOwnView({ id: samples.solution!.problem.id }) : setShownProblem(samples.solution!.problem),
-                      onOtherLanguage: lang => void handleOpenSolution(samples.solution!.problem, lang),
+                      onOtherLanguage: lang => void (fixIdOf(activeFile!.name) ? openOtherFix : handleOpenSolution)(samples.solution!.problem, lang),
+                      fix: fixIdOf(activeFile!.name) ? {
+                        mark: fixes?.items[samples.solution.problem.id], content: activeFile!.content,
+                        onPick: right => setFixes(old => pickCause(old, samples.solution!.problem.id, right)),
+                        onShown: () => setFixes(old => markShown(old, samples.solution!.problem.id)),
+                        onReset: code => { handleChangeContent(activeFile!.id, code); clearTrace(); showToast('처음의 틀린 풀이로 되돌렸습니다.'); },
+                        onList: () => setFixView({}),
+                      } : undefined,
                       onUseInput: input => handleUseSampleInput(input),
                       hints, comparison, stdin,
                       onCompare: input => void gradeWith(comparison.compare(input)),
@@ -1099,6 +1146,8 @@ export function App() {
                       className={`min-h-9 flex-1 rounded-md px-2 text-xs font-semibold ${rightPanelMode === mode
                         ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'}`}>{label}</button>
                   ))}
+                  {theoryOn && <button type="button" onClick={() => setCsOpen(true)}
+                    className="min-h-9 shrink-0 rounded-md px-2 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]">CS 이론</button>}
                   <button data-help="learn-today" type="button" aria-label={today.today.left.length ? `오늘의 복습 ${today.today.left.length}문제 남음` : '오늘의 복습'} onClick={() => setTodayOpen(true)}
                     className="flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]">복습{today.today.left.length > 0 && <b className="rounded-full bg-emerald-700 px-1.5 text-white">{today.today.left.length}</b>}</button>
                 </div>
@@ -1217,7 +1266,7 @@ export function App() {
       </div>}
 
       {exam.view && <div className="learning-panel"><Suspense fallback={null}>
-        <ExamDialog exam={exam} language={language} written={id => files.some(f => f.type === 'file' && f.name.startsWith(id))}
+        <ExamDialog exam={exam} language={language} written={id => files.some(f => f.type === 'file' && f.name.startsWith(id) && !fixIdOf(f.name))}
           toReading={exam.sheet ? undefined : () => { exam.close(); showReading(); }}
           stop={exam.grading && jobKind === 'practice' ? handleStop : undefined} review={problem => { exam.close(); if (problem.own) setOwnView({ id: problem.id }); else setShownProblem(problem); }} />
       </Suspense></div>}
@@ -1230,10 +1279,13 @@ export function App() {
           current={activeFile ?? undefined} run={runSnippets} busy={!!jobKind} stop={jobKind === 'practice' ? handleStop : undefined} openCode={openBookCode} showToast={showToast} />
       </Suspense></div>}
       {todayOpen && <div className="learning-panel"><Suspense fallback={null}>
-        <TodayDialog close={closeToday} state={today} memory={todayMemory} own={own} grammar={grammar} setGrammar={hydrated && !restoring ? setGrammar : undefined} sql={sql} setSql={hydrated && !restoring ? setSql : undefined}
+        <TodayDialog close={closeToday} state={today} memory={todayMemory} own={own} grammar={grammar} setGrammar={hydrated && !restoring ? setGrammar : undefined} sql={sql} setSql={hydrated && !restoring ? setSql : undefined} theory={theory} setTheory={hydrated && !restoring ? setTheory : undefined}
           notebook={notebook} setNotebook={hydrated && !restoring ? setNotebook : undefined} setDailyLog={hydrated && !restoring ? setDailyLog : undefined} grammarTools={grammarTools}
           sqlTools={{ run: runSnippets, busy: jobKind !== null, stop: jobKind === 'practice' ? handleStop : undefined }} runPractice={runPractice} files={files} activeProjectId={activeProjectId}
           openProblem={async (problem, name, lang) => { const opened = await openExamFile(problem, name, lang); if (opened) closeToday(); return opened; }} />
+      </Suspense></div>}
+      {csOpen && <div className="learning-panel"><Suspense fallback={null}>
+        <CsDialog close={() => setCsOpen(false)} memory={csMemory} book={theory} setBook={hydrated && !restoring ? setTheory : undefined} />
       </Suspense></div>}
       {sqlOpen && <div className="learning-panel"><Suspense fallback={null}>
         <SqlDialog close={() => setSqlOpen(false)} memory={sqlMemory} run={runSnippets} busy={!!jobKind} stop={jobKind === 'practice' ? handleStop : undefined}
@@ -1258,9 +1310,17 @@ export function App() {
         <PackageDialog close={() => setPackageView(undefined)} initial={packageView.id} resetPython={() => handleResetWorker('python')} showToast={showToast}
           openSample={(name, code) => openGrammarFile(name, 'python', code)} />
       </Suspense></div>}
+      {fixView && <div className="learning-panel"><Suspense fallback={null}>
+        <FixDialog close={() => setFixView(undefined)} initial={fixView} language={language} book={fixes} locked={examLocked}
+          written={(id, lang) => !!findNamed(files, activeProjectId, fixFileName(id, lang))} open={openFixFile} />
+      </Suspense></div>}
       {ownView && <div className="learning-panel"><Suspense fallback={null}>
         <OwnDialog key={ownView.id ?? ''} close={() => setOwnView(undefined)} initial={ownView.id} book={ownProblems} setBook={setOwnProblems} problems={own} solver={solver}
-          run={runSnippets} busy={jobKind !== null} stop={jobKind === 'practice' ? handleStop : undefined} current={activeFile?.type === 'file' ? activeFile : undefined} showToast={showToast} />
+          run={runSnippets} busy={jobKind !== null} stop={jobKind === 'practice' ? handleStop : undefined} current={activeFile?.type === 'file' ? activeFile : undefined} showToast={showToast} ask={() => { setOwnView(undefined); setAskView({}); }} />
+      </Suspense></div>}
+      {askView && <div className="learning-panel"><Suspense fallback={null}>
+        <AskDialog close={() => setAskView(undefined)} topicId={askView.topicId} language={language} exams={exams} review={review} book={ownProblems} setBook={setOwnProblems}
+          run={runSnippets} busy={jobKind !== null} stop={jobKind === 'practice' ? handleStop : undefined} done={id => { setAskView(undefined); setOwnView({ id }); }} showToast={showToast} />
       </Suspense></div>}
 
       {/* 커스텀 앱 내 다이얼로그 모달 (prompt/confirm/폴더 선택 대체) */}

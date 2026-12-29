@@ -1,0 +1,23 @@
+.fix-guide { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; border-top: 1px solid var(--border-subtle); padding-top: 10px; font-size: 12px; line-height: 1.6; color: var(--text-primary); }
+.fix-guide p, .fix-guide h3, .fix-note { margin: 0; }
+.fix-note { font-size: 12px; line-height: 1.6; }
+.fix-guide h3 { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.fix-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0; padding: 0; list-style: none; counter-reset: fix; }
+.fix-steps > li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; padding-left: 32px; counter-increment: fix; }
+.fix-steps > li > * { max-width: 100%; }
+.fix-steps > li > section, .fix-causes { width: 100%; }
+.fix-steps > li::before { content: counter(fix); position: absolute; left: 0; top: -2px; width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--bg-elevated); }
+.fix-steps > li[data-done=true]::before { content: '✓'; color: white; background: #047857; }
+.fix-steps > li > section { border-top: 0; padding-top: 0; }
+.fix-causes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.fix-causes button { padding-block: 8px; text-align: left; word-break: keep-all; }
+.fix-causes button[data-verdict]:disabled { opacity: 1; }
+.fix-causes button[data-verdict=right] { border-color: #10b981; background: #10b98126; }
+.fix-causes button[data-verdict=wrong] { border-color: #f43f5e; background: #f43f5e1f; }
+.fix-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.fix-ask { display: grid; gap: 8px; padding: 10px; border: 2px solid var(--learning-focus); border-radius: 10px; }
+.fix-answer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 10px; border: 1px solid var(--border-strong); border-radius: 10px; font-size: 12px; line-height: 1.6; }
+.fix-answer p { margin: 0; }
+.fix-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+.fix-pair > div { min-width: 0; }
+.fix-answer pre, .fix-code { margin: 4px 0 0; padding: 9px; overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-root); font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; -webkit-user-select: text; user-select: text; }

@@ -28,6 +28,8 @@ interface Props {
   run: RunSnippets;
   busy: boolean;
   stop?(): void;
+  /** AI에게 문제 받기 창을 연다. */
+  ask(): void;
   current?: FileNode;
   showToast(message: string): void;
 }
@@ -35,14 +37,14 @@ type Screen = { at: 'list' } | { at: 'problem'; id: string } | { at: 'edit'; id?
 const plain = 'exam-button', main = 'study-action px-4 font-semibold';
 
 function Send({ problems, label }: { problems: readonly OwnProblem[]; label: string }) {
-  const [withAnswers, setWithAnswers] = useState(false), written = problems.some(problem => problem.answers.python || problem.answers.c);
+  const [withAnswers, setWithAnswers] = useState(false), written = problems.some(problem => Object.values(problem.answers).some(Boolean));
   return <div className="exam-stack">
     {written && <label className="own-check"><input type="checkbox" checked={withAnswers} onChange={event => setWithAnswers(event.target.checked)} />적어 둔 풀이도 넣기</label>}
     <button data-guide="own-send" type="button" className={plain} onClick={() => { const { name, text } = problemFile(problems, withAnswers); triggerDownload(new Blob([text], { type: 'application/json;charset=utf-8' }), name); }}>{label}</button>
   </div>;
 }
 
-function List({ book, problems, solver, open, start, drop, receive }: Pick<Props, 'book' | 'problems' | 'solver'> & { open(id: string): void; start(resume: boolean): void; drop(): void; receive(name: string, list: Received[]): void }) {
+function List({ book, problems, solver, ask, open, start, drop, receive }: Pick<Props, 'book' | 'problems' | 'solver' | 'ask'> & { open(id: string): void; start(resume: boolean): void; drop(): void; receive(name: string, list: Received[]): void }) {
   const input = useRef<HTMLInputElement>(null), [error, setError] = useState(''), [asking, setAsking] = useState(false);
   const own = book?.problems ?? [], draft = book?.draft;
   async function read(file: File) {
@@ -58,7 +60,8 @@ function List({ book, problems, solver, open, start, drop, receive }: Pick<Props
         : <div className="exam-row"><button type="button" className={plain} onClick={() => setAsking(true)}>버리기</button><button type="button" className={main + ' flex-1'} onClick={() => start(true)}>이어서 쓰기</button></div>}</section>}
     <section className="exam-stack"><div className="exam-row">
       {!draft && <button data-guide="own-new" type="button" className={main} onClick={() => start(false)}>새 문제 만들기</button>}
-      <button data-guide="own-get" type="button" className={plain} onClick={() => input.current?.click()}>파일에서 받기</button></div>
+      <button data-guide="own-get" type="button" className={plain} onClick={() => input.current?.click()}>파일에서 받기</button>
+      <button type="button" className={plain} onClick={ask}>AI에게 문제 받기</button></div>
       <input ref={input} type="file" accept=".json,application/json" aria-label="문제 파일 고르기" hidden onChange={event => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void read(file); }} />
       {error && <p role="alert" className="exam-alert">{error}</p>}
       {!own.length && <p>직접 만든 문제도 예시와 숨겨진 테스트로 채점할 수 있습니다. 파일로 내보내 친구와 주고받을 수도 있습니다.</p>}</section>
@@ -66,7 +69,7 @@ function List({ book, problems, solver, open, start, drop, receive }: Pick<Props
       <ul aria-label="내 문제 목록" className="bank-grid">{problems.map(problem => <li key={problem.id}><button data-guide="own-row" type="button" className="bank-row" onClick={() => open(problem.id)}>
         <span className="flex items-center gap-2 text-xs"><span className="bank-level" data-level={problem.level}>{problem.level}</span>{getLearningTopicById(problem.topicId)?.title}<span className="ml-auto">{problem.id}</span></span>
         <strong className="flex items-center justify-between gap-2 text-sm">{problem.title}<ChevronRight size={16} aria-hidden /></strong>
-        <span className="text-xs">예시 {problem.samples.length}개 · 숨겨진 테스트 {problem.own!.hidden.length}개</span><SolvedLanguages id={problem.id} solver={solver} /></button></li>)}</ul>
+        <span className="text-xs">예시 {problem.samples.length}개 · 숨겨진 테스트 {problem.own!.hidden.length}개{problem.own!.from === 'ai' && ' · AI가 만듦'}</span><SolvedLanguages id={problem.id} solver={solver} /></button></li>)}</ul>
       {own.length > 1 && <section><Send problems={own} label={`${own.length}문제 모두 내보내기`} /></section>}</>}
   </>;
 }
@@ -78,6 +81,7 @@ function Detail({ problem, solver, close, edit, waiting, remove }: { problem: Co
   if (solver.exam?.locked(problem.id)) return <><ProblemDetail problem={problem} exam /><section><p>지금 치르는 모의시험에 나온 문제입니다. 채점이 끝나면 풀이, 힌트와 고치기를 쓸 수 있습니다.</p></section></>;
   return <>
     <ProblemDetail problem={problem} />
+    {problem.own!.from === 'ai' && <section><p>AI가 만든 문제입니다. 두 풀이의 답이 같은 것만 받았지만 지문과 어긋날 수 있습니다. 맞게 푼 것 같은데 틀리면 테스트를 확인하고 고치세요.</p></section>}
     <ProblemSolve problem={problem} solver={solver} language={language} setLanguage={setLanguage} done={close} />
     <ProblemHints problem={problem} language={language} hints={solver.hints} onOpened={close} />
     <section className="exam-stack"><h3>문제 관리</h3>
@@ -95,7 +99,7 @@ function Receive({ name, list, add, back }: { name: string; list: Received[]; ad
   const picked = list.filter((item, i) => item.fields && chosen[i]);
   return <><section className="exam-stack"><h3>{name}</h3><p>받을 문제를 고르세요. 새 번호를 붙여 내 문제에 더합니다. 있던 문제는 바뀌지 않습니다.</p>
     <ul data-guide="own-pick" aria-label="받은 문제" className="exam-list">{list.map((item, i) => <li key={i}><label className="own-check"><input type="checkbox" disabled={!item.fields} checked={chosen[i]} onChange={event => setChosen(old => old.map((value, j) => i === j ? event.target.checked : value))} />
-      <span><b>{item.title}</b><small>{item.reason ? `받을 수 없습니다 · ${item.reason}` : `${item.fields!.level} · 예시 ${item.fields!.samples.length}개 · 숨겨진 테스트 ${item.fields!.hidden.length}개${item.fields!.answers.python || item.fields!.answers.c ? ' · 풀이 있음' : ''}${item.same ? ` · 이미 있음 (${item.same})` : ''}`}</small></span></label></li>)}</ul>
+      <span><b>{item.title}</b><small>{item.reason ? `받을 수 없습니다 · ${item.reason}` : `${item.fields!.level} · 예시 ${item.fields!.samples.length}개 · 숨겨진 테스트 ${item.fields!.hidden.length}개${Object.values(item.fields!.answers).some(Boolean) ? ' · 풀이 있음' : ''}${item.same ? ` · 이미 있음 (${item.same})` : ''}`}</small></span></label></li>)}</ul>
     {error && <p role="alert" className="exam-alert">{error}</p>}
     <div className="exam-row"><button type="button" className={plain} onClick={back}>받지 않기</button><button data-guide="own-take" type="button" className={main} disabled={!picked.length} onClick={() => setError(add(picked.map(item => item.fields!)) ?? '')}>{picked.length}문제 받기</button></div>
   </section></>;
@@ -138,7 +142,7 @@ export function OwnDialog(props: Props) {
           add={fields => { const next = addOwn(book, fields); if (next.reason) return next.reason; setBook(() => next.book); showToast(`${next.ids.length}문제를 받았습니다.`); list(); }} />
         : problem ? <Detail key={problem.id} problem={problem} solver={solver} close={close} waiting={book?.draft && book.draft.id !== problem.id ? book.draft.fields.title.trim() : undefined} edit={() => { const draft = book?.draft; if (draft?.id === problem.id) edit(problem.id, draft.fields, true); else edit(problem.id, fieldsOf(problem.own!)); }}
           remove={() => { setBook(old => removeOwn(old, problem.id)); showToast(`${problem.id} 문제를 지웠습니다.`); list(); }} />
-        : <List book={book} problems={problems} solver={solver} open={id => setScreen({ at: 'problem', id })}
+        : <List book={book} problems={problems} solver={solver} ask={props.ask} open={id => setScreen({ at: 'problem', id })}
           drop={() => setBook(old => keepDraft(old))} start={resume => { const draft = book?.draft; if (resume && draft) edit(draft.id, draft.fields, true); else edit(undefined, blankFields()); }} receive={(name, items) => setScreen({ at: 'receive', name, list: items })} />}
     </div>
   </dialog>;

@@ -83,7 +83,7 @@ export function mergeCases(mine: readonly TestCase[], theirs: readonly TestCase[
 /** 내 문제를 견주어 볼 글 */
 export function ownText(problem: OwnProblem): string {
   const { title, level, statement, input, output, samples, hidden, hint, answers } = problem;
-  return [title, level, statement, input && '입력\n' + input, output && '출력\n' + output, ...[...samples, ...hidden].map((test, i) => `테스트 ${i + 1}\n${test.input}\n→\n${test.output}`), hint && '힌트\n' + hint, answers.python && 'Python 풀이\n' + answers.python, answers.c && 'C17 풀이\n' + answers.c].filter(Boolean).join('\n\n');
+  return [title, level, statement, input && '입력\n' + input, output && '출력\n' + output, ...[...samples, ...hidden].map((test, i) => `테스트 ${i + 1}\n${test.input}\n→\n${test.output}`), hint && '힌트\n' + hint, answers.python && 'Python 풀이\n' + answers.python, answers.c && 'C17 풀이\n' + answers.c, answers.javascript && 'JavaScript 풀이\n' + answers.javascript].filter(Boolean).join('\n\n');
 }
 export interface MergedOwn { book?: OwnBook; differences: Difference[]; added: Added[]; /** 번호를 바꾼 문제. 풀이 파일의 이름도 함께 바꾼다. */ renamed: Map<string, string>; notes: string[] }
 /** 번호가 같아도 만든 시각이 다르면 다른 문제다. 두 기기에서 따로 만든 문제에는 새 번호를 붙인다. */

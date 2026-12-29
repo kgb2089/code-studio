@@ -17,6 +17,8 @@ export interface OwnFields {
   hidden: OwnTest[];
   hint: string;
   answers: Partial<Record<Language, string>>;
+  /** AI에게 받은 문제. 지문과 풀이가 어긋날 수 있어 화면에 알린다. */
+  from?: 'ai';
 }
 export interface OwnProblem extends OwnFields { id: string; createdAt: number; updatedAt: number }
 export interface OwnBook {
@@ -43,6 +45,7 @@ export function cleanFields(fields: OwnFields): OwnFields {
     samples: fields.samples.map(({ input, output }) => ({ input: block(input), output: block(output) })),
     hidden: fields.hidden.map(({ label, input, output }) => ({ label: tidy(label).replace(/\s+/g, ' ').trim(), input: block(input), output: block(output) })),
     hint: block(fields.hint).trim(), answers: Object.fromEntries(kept.map(lang => [lang, tidy(answers[lang]!).trimEnd() + '\n'])),
+    ...(fields.from === 'ai' ? { from: fields.from } : {}),
   };
 }
 export const testName = (index: number, samples: number) => index < samples ? `예시 ${index + 1}` : `숨겨진 테스트 ${index - samples + 1}`;
@@ -123,7 +126,7 @@ export function readFields(raw: unknown): OwnFields | undefined {
   return {
     title, level, ...(topicId ? { topicId } : {}), statement, input, output, hint,
     samples: samples.map(test => ({ input: test.input, output: test.output })), hidden: hidden.map(test => ({ label: test.label ?? '', input: test.input, output: test.output })),
-    answers: Object.fromEntries(allLanguages.flatMap(lang => answers[lang] ? [[lang, answers[lang]]] : [])),
+    answers: Object.fromEntries(allLanguages.flatMap(lang => answers[lang] ? [[lang, answers[lang]]] : [])), ...(raw.from === 'ai' ? { from: 'ai' } : {}),
   } as OwnFields;
 }
 function readProblem(raw: unknown): OwnProblem | undefined {

@@ -10,7 +10,7 @@ const all = [...source.values()].join('\n');
 const parts: Record<string, string[]> = {
   settings: ['SettingsModal'], package: ['PackageDialog'], save: ['SavePanel'], restore: ['RestoreDialog'], merge: ['MergeDialog'], dashboard: ['LearningDashboard', 'DailyStudy'],
   today: ['TodayDialog'],
-  bank: ['ProblemBank', 'ProblemSolve', 'ProblemHints'], notes: ['ReviewNotebook', 'ReviewPlan'], exam: ['ExamDialog'], reading: ['ReadingDialog'], own: ['OwnDialog', 'OwnEditor', 'ProblemSolve', 'ProblemHints'],
+  bank: ['ProblemBank', 'ProblemSolve', 'ProblemHints'], notes: ['ReviewNotebook', 'ReviewPlan'], exam: ['ExamDialog'], reading: ['ReadingDialog'], fix: ['FixDialog'], ask: ['AskDialog'], cs: ['CsDialog', 'CsQuestion', 'CsWalk', 'CsSims'], own: ['OwnDialog', 'OwnEditor', 'ProblemSolve', 'ProblemHints'],
   history: ['HistoryDialog'], book: ['BookDialog', 'InkBoard'], sql: ['SqlDialog', 'SqlStudy', 'SqlViews'],
 };
 

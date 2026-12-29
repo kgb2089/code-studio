@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BookOpen, EyeOff, FlaskConical } from 'lucide-react';
 import { DiagnosticGuide } from './DiagnosticGuide';
 import { ProblemHints, type HintState } from './ProblemHints';
@@ -7,6 +8,9 @@ import { explanationLevel } from '../learning/problemHints';
 import type { SampleGrading } from '../grading/useSampleGrading';
 import type { Language, TestCaseRunResult } from '../types/ide';
 import { languageLabel, otherLanguages } from '../learning/problemSolve';
+import type { FixActions } from './FixGuide';
+
+const FixGuide = lazy(() => import('./FixGuide').then(module => ({ default: module.FixGuide }), () => ({ default: () => <p role="alert" className="m-0 text-xs">고치기 안내를 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 채점은 할 수 있습니다.</p> })));
 
 export interface SolutionActions {
   grading: SampleGrading;
@@ -23,6 +27,8 @@ export interface SolutionActions {
   onSaveCase(input: string, expected: string): void;
   /** 치르는 중인 모의시험의 문제. 제출할 때까지 숨겨진 테스트와 힌트를 닫아 둔다. */
   exam?: boolean;
+  /** 틀린 풀이를 고치는 파일일 때만 있다. */
+  fix?: FixActions;
 }
 
 const boxed = 'selectable-text m-0 min-h-[30px] overflow-x-auto rounded-md p-1.5 font-mono text-xs bg-[var(--bg-root)]/70 border border-[var(--border-subtle)] text-[var(--text-primary)]';
@@ -37,7 +43,7 @@ function Verdict({ result }: { result?: TestCaseRunResult }) {
 }
 
 /** 풀이 파일을 편집할 때만 나온다. 예시는 문제에서 읽으며 내 테스트 케이스에 섞지 않는다. */
-export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, onOtherLanguage, onUseInput, hints, comparison, stdin, onCompare, onSearch, onSaveCase, exam, busy, running }: SolutionActions & {
+export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, onOtherLanguage, onUseInput, hints, comparison, stdin, onCompare, onSearch, onSaveCase, exam, fix, busy, running }: SolutionActions & {
   busy: boolean;
   running: boolean;
 }) {
@@ -49,17 +55,18 @@ export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, o
   const samplesPassed = passes(cases) === cases.length;
   const hiddenPassed = passes(hidden);
   const hiddenRun = hidden.filter(test => byId.has(test.id)).length;
+  const mending = !exam && fix;
   return <section data-help="case-problem" aria-label={problem.id + ' 예시 채점'} className="space-y-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="m-0 min-w-0 text-xs font-bold text-[var(--text-primary)]">
-        {problem.id} · {problem.title} · {languageLabel(language)}
+        {problem.id} · {problem.title} · {languageLabel(language)}{mending && ' · 고치기'}
       </h3>
       <div className="flex flex-wrap items-center gap-1.5">
         <button type="button" className={plain + ' flex items-center gap-1'} onClick={onShowProblem}>
           <BookOpen className="h-3.5 w-3.5" aria-hidden />문제 보기
         </button>
         {!exam && otherLanguages(language).map(other => <button key={other} type="button" className={plain} disabled={busy} onClick={() => onOtherLanguage(other)}>
-          {languageLabel(other)} 풀이 열기
+          {languageLabel(other)} {mending ? '고치기' : '풀이 열기'}
         </button>)}
         <button type="button" disabled={busy} onClick={onGrade}
           className="flex items-center gap-1 rounded-md bg-emerald-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50">
@@ -72,11 +79,14 @@ export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, o
         : edited ? '채점한 뒤 코드가 바뀌었습니다. 다시 채점하세요.'
         : samplesPassed && exam ? '예시를 모두 통과했습니다. 예시에 없는 입력도 생각해 본 뒤 다음 문제로 넘어가세요.'
         : samplesPassed && !hidden.length ? '예시를 모두 통과했습니다. 이 문제에는 숨겨진 테스트가 없습니다.'
+        : samplesPassed && hiddenPassed === hidden.length && mending ? '예시와 숨겨진 테스트를 모두 통과했습니다. 다른 언어의 틀린 풀이도 고쳐 보세요.'
         : samplesPassed && hiddenPassed === hidden.length ? '예시와 숨겨진 테스트를 모두 통과했습니다. 다른 언어로도 풀어 보세요.'
         : samplesPassed && hiddenRun ? '예시를 모두 통과했습니다. 숨겨진 테스트에서 놓친 조건을 확인하세요.'
         : samplesPassed ? '예시를 모두 통과했습니다. 숨겨진 테스트까지 채점해 보세요.'
         : '문제에 실린 예시로 채점합니다. 내 테스트 케이스는 바뀌지 않습니다.'}
     </p>
+    {mending && <Suspense fallback={null}><FixGuide key={problem.id + language} problem={problem} language={language} passed={samplesPassed && hidden.length > 0 && hiddenPassed === hidden.length} busy={busy} comparison={comparison} stdin={stdin}
+      onCompare={onCompare} onSearch={onSearch} onSaveCase={onSaveCase} onUseInput={onUseInput} {...mending} /></Suspense>}
     {cases.map(tc => {
       const result = byId.get(tc.id);
       return <div key={tc.id} role="group" aria-label={tc.name} className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2">
@@ -130,11 +140,11 @@ export function SolutionSamples({ grading, onGrade, onGradeAll, onShowProblem, o
         </p>}
       </>}
     </div>}
-    <div className="border-t border-[var(--border-subtle)] pt-2">
+    {!mending && <div className="border-t border-[var(--border-subtle)] pt-2">
       <ProblemHints problem={problem} language={language} hints={hints} failed={missed}
         solved={samplesPassed && hiddenPassed === hidden.length} />
-    </div>
-    {!problem.own && hints.level(problem.id) >= explanationLevel && <AnswerCompare key={problem.id} problem={problem} comparison={comparison} stdin={stdin}
+    </div>}
+    {!mending && !problem.own && hints.level(problem.id) >= explanationLevel && <AnswerCompare key={problem.id} problem={problem} comparison={comparison} stdin={stdin}
       busy={busy} onCompare={onCompare} onSearch={onSearch} onSave={onSaveCase} onUseInput={onUseInput} />}</>}
   </section>;
 }

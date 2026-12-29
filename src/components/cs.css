@@ -1,0 +1,110 @@
+.cs-board, .cs-question { --cs-0: #38bdf8; --cs-1: #fbbf24; --cs-2: #34d399; --cs-3: #f0abfc; --cs-ink: #0b1220; }
+html.light :is(.cs-board, .cs-question) { --cs-0: #0369a1; --cs-1: #b45309; --cs-2: #047857; --cs-3: #a21caf; --cs-ink: #ffffff; }
+.cs-board { width: min(1020px, 96vw); height: min(900px, 94vh); height: min(900px, 94dvh); max-height: 94vh; max-height: 94dvh; word-break: keep-all; }
+.cs-board h2 small { font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+.cs-board .study-filters button { min-width: 0; padding: 0 4px; } .cs-board .study-filters[data-guide=cs-subject] { display: flex; flex-wrap: wrap; } .cs-board [data-guide=cs-subject] button { flex: 1 1 auto; padding: 0 8px; white-space: nowrap; }
+.cs-text { font-size: 15px; line-height: 1.75 !important; }
+.cs-list { display: grid; gap: 6px; margin: 0; padding-left: 20px; list-style: disc; font-size: 15px; line-height: 1.65; }
+.cs-terms { display: grid; gap: 0; margin: 0; }
+.cs-terms > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--border-subtle); font-size: 14px; }
+.cs-terms dt { font-weight: 700; } .cs-terms dd { margin: 0; line-height: 1.6; }
+.cs-wrong { padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+.cs-wrong p:first-child { display: flex; gap: 7px; font-size: 15px; font-weight: 700; }
+.cs-wrong svg { flex: none; margin-top: 4px; color: #fb7185; } html.light .cs-wrong svg { color: #be123c; }
+.cs-topics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.cs-topics .sql-line { height: 100%; background: var(--bg-root); }
+.cs-topics small { flex: none; } .cs-topics span small { display: block; line-height: 1.5; }
+.cs-board progress { width: 100%; height: 7px; overflow: hidden; border: none; border-radius: 9px; appearance: none; background: var(--bg-elevated); }
+.cs-board progress::-webkit-progress-bar { background: transparent; }
+.cs-board progress::-webkit-progress-value { background: var(--learning-focus); border-radius: 9px; }
+.cs-board progress::-moz-progress-bar { background: var(--learning-focus); }
+.cs-scroll { overflow-x: auto; } .cs-scroll :is(.cs-row > span, .cs-pages th[scope=row]) { position: sticky; left: 0; z-index: 1; background: var(--bg-surface); }
+.cs-grid { width: 100%; border-collapse: collapse; font-size: 14px; overflow-wrap: normal; word-break: keep-all; }
+.cs-grid caption { padding-bottom: 6px; text-align: left; font-size: 13px; color: var(--text-secondary); }
+.cs-grid :is(th, td) { padding: 8px 10px; text-align: left; vertical-align: middle; border: 1px solid var(--border-strong); line-height: 1.5; }
+.cs-grid th { background: var(--bg-elevated); font-weight: 700; white-space: nowrap; }
+.cs-grid [data-lit] td { background: #38bdf82e; font-weight: 700; }
+.study-board .cs-grid input[type=text], .cs-grid input[type=text] { width: auto; max-width: 100%; min-height: 44px; padding: 4px 8px; text-align: center; font-size: 16px; border: 2px solid var(--learning-focus); border-radius: 9px; background: var(--bg-root); }
+.study-board .cs-grid input[aria-invalid=true] { border-color: #fb7185; }
+.cs-choices { display: grid; gap: 8px; }
+.study-board .cs-choices button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: left; font-size: 15px; line-height: 1.5; border: 1px solid var(--border-strong); background: var(--bg-root); opacity: 1; }
+.cs-choices i { display: grid; flex: none; place-items: center; width: 22px; height: 22px; font-size: 11px; font-style: normal; color: var(--learning-focus); border: 2px solid var(--border-strong); border-radius: 50%; }
+.cs-choices [role=checkbox] i { border-radius: 6px; }
+.study-board .cs-choices [aria-checked=true] { border-color: var(--learning-focus); box-shadow: inset 0 0 0 1px var(--learning-focus); }
+.study-board .cs-choices [data-right] { border-color: #10b981; background: #10b9811f; } .cs-choices [data-right] i { color: #10b981; border-color: #10b981; }
+.cs-line { display: flex; align-items: center; gap: 8px; } .cs-line input { flex: 1; } .cs-line span { font-size: 16px; font-weight: 600; }
+.study-board .cs-line input[type=text] { min-height: 48px; padding: 9px 12px; min-width: 0; font-size: 16px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--bg-root); }
+.cs-order { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.cs-order li { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border: 1px solid var(--border-strong); border-radius: 11px; background: var(--bg-root); font-size: 15px; line-height: 1.45; }
+.cs-order li > b { flex: none; width: 18px; color: var(--learning-focus); } .cs-order span { flex: 1; min-width: 0; }
+.study-board .cs-order button { flex: none; width: 44px; padding: 0; display: grid; place-items: center; }
+.cs-solution { padding: 10px 12px; border-radius: 9px; background: var(--bg-root); font-size: 15px; font-weight: 700; white-space: pre-line; }
+.cs-pick { display: flex; flex-wrap: wrap; gap: 6px; } .cs-pick button { flex: 1 1 auto; }
+.cs-walk { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 12px; align-items: start; }
+.cs-draw { padding: 14px; border-radius: 13px; background: var(--bg-surface); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.cs-side { position: sticky; top: 0; }
+.study-board .cs-side h3 { font-size: 17px; line-height: 1.45; }
+.cs-now { font-size: 14px; font-weight: 700; color: var(--learning-focus); }
+.cs-picks { display: grid; gap: 7px; }
+.study-board .cs-picks button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 6px 14px; text-align: left; } .cs-picks b { font-size: 16px; } .cs-picks b:not(:last-child) { flex: none; white-space: nowrap; } .cs-picks span { font-size: 13px; font-weight: 500; color: var(--text-secondary); }
+.cs-said { min-height: 48px; font-size: 14px; font-weight: 600; } .cs-said[data-right=true] { color: #6ee7b7; } .cs-said[data-right=false] { color: #fda4af; }
+html.light .cs-said[data-right=true] { color: #047857; } html.light .cs-said[data-right=false] { color: #be123c; }
+.cs-steps button { flex: 1 1 auto; }
+.cs-chip { display: inline-grid; place-items: center; min-width: 48px; min-height: 36px; padding: 0 8px; border-radius: 9px; font-size: 15px; font-weight: 800; color: var(--cs-ink); }
+.cs-draw [data-color="0"] { background: var(--cs-0); } .cs-draw [data-color="1"] { background: var(--cs-1); } .cs-draw [data-color="2"] { background: var(--cs-2); } .cs-draw [data-color="3"] { background: var(--cs-3); }
+.cs-states { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cs-states > div { padding: 10px; border: 1px solid var(--border-strong); border-radius: 11px; background: var(--bg-root); } .cs-states > [data-main] { border: 2px solid var(--learning-focus); }
+.cs-states p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; margin-top: 8px !important; } .cs-states small { color: var(--text-secondary); }
+.cs-log { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; font-size: 14px; color: var(--text-secondary); } .cs-log [aria-current] { font-weight: 700; color: var(--text-primary); }
+.cs-gantt { display: grid; gap: 7px 2px; } .cs-row { display: contents; }
+.cs-row > span { display: grid; align-content: center; line-height: 1.35; } .cs-row > span b { font-size: 15px; } .cs-row small { font-size: 11px; color: var(--text-secondary); }
+.cs-row > i { height: 42px; border: 1px solid transparent; border-radius: 5px; background: var(--bg-root); } .cs-row > [data-wait], .cs-legend [data-wait] { border: 1px dashed var(--text-secondary); }
+.cs-ticks > [data-now] { font-weight: 800; color: var(--learning-focus); }
+.cs-draw .cs-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px !important; } .cs-legend i { width: 20px; height: 14px; border-radius: 4px; }
+.cs-legend i:last-of-type { margin-left: 10px; }
+.cs-threads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .cs-threads b { font-size: 14px; }
+.cs-threads ol { margin: 8px 0 0; padding: 6px; list-style: none; border-radius: 9px; background: var(--bg-root); font-size: 14px; }
+.cs-threads li { padding: 5px 8px; border-left: 4px solid transparent; border-radius: 4px; } .cs-threads [data-past] { color: var(--text-secondary); } .cs-threads [aria-current] { border-left-color: var(--learning-focus); background: #38bdf82e; font-weight: 700; }
+.cs-shared { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 14px; } .cs-shared b { font-size: 18px; } .cs-shared span { display: inline-flex; align-items: center; gap: 4px; }
+.cs-address { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; } .cs-address small { display: block; font-size: 12px; color: var(--text-secondary); } .cs-address b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.cs-maps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .cs-maps .cs-grid { margin-top: 6px; }
+.cs-frames { margin: 6px 0 0; padding: 0; list-style: none; border: 1px solid var(--border-subtle); } .cs-frames li { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 30px; padding: 2px 8px; font-size: 13px; border-top: 1px solid var(--border-subtle); } .cs-frames li:first-child { border-top: 0; } .cs-frames small { color: var(--text-secondary); } .cs-frames [data-lit] { background: #38bdf82e; }
+.cs-pages { width: 100%; border-collapse: separate; border-spacing: 3px; font-size: 15px; text-align: center; } .cs-pages th[scope=row] { padding-right: 6px; text-align: left; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--text-secondary); }
+.cs-pages :is(td, th[scope=col]) { min-width: 32px; height: 38px; border-radius: 6px; } .cs-pages td { background: var(--bg-root); } .cs-pages [data-now] { color: white; background: var(--learning-action); }
+.cs-pages [data-new] { font-weight: 800; color: var(--cs-ink); background: var(--cs-1); } .cs-pages [data-hit] { font-weight: 800; color: var(--cs-ink); background: var(--cs-2); } .cs-verdicts td { font-size: 12px; background: transparent !important; }
+.cs-disk { width: 100%; max-height: 420px; } .cs-disk text { font-size: 13px; fill: var(--text-primary); paint-order: stroke; stroke: var(--bg-surface); stroke-width: 5px; stroke-linejoin: round; } .cs-disk [data-done] text { fill: var(--text-muted); } .cs-track { stroke: var(--text-secondary); stroke-width: 2; }
+.cs-path { fill: none; stroke: var(--cs-0); stroke-width: 3; stroke-linejoin: round; } .cs-dot { fill: var(--cs-0); } .cs-dot[data-stop] { fill: var(--bg-surface); stroke: var(--cs-0); stroke-width: 2; }
+.cs-bars { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; } .cs-bars li { display: grid; grid-template-columns: 92px minmax(0, 1fr) 62px; align-items: center; gap: 10px; font-size: 14px; } .cs-bars li > b { font-weight: 500; } .cs-bars [data-on] > b { font-weight: 800; }
+.cs-bars li > span:nth-child(2) { height: 14px; border-radius: 4px; background: var(--bg-root); } .cs-bars i { display: block; height: 100%; min-width: 2px; border-radius: 4px; background: var(--text-muted); } .cs-bars [data-on] i { background: var(--cs-0); }
+@media (max-width: 760px) { .cs-walk { grid-template-columns: minmax(0, 1fr); } .cs-side { position: static; } .cs-picks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cs-draw { padding: 10px; } .cs-terms > div { grid-template-columns: 92px minmax(0, 1fr); } .cs-maps { gap: 8px; } }
+@media (max-width: 420px) { .cs-frames small { font-size: 11px; } .cs-grid :is(th, td) { padding: 7px; } }
+.cs-bits { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; text-align: center; } .cs-bits small { font-size: 14px; font-weight: 700; color: var(--text-secondary); } .cs-bits div:first-child small { color: #fb7185; } html.light .cs-bits div:first-child small { color: #be123c; }
+.study-board .cs-bits button { width: 100%; height: 84px; margin-top: 4px; padding: 0; border: 2px solid var(--border-strong); border-radius: 12px; background: var(--bg-root); font: 800 34px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-secondary); }
+.study-board .cs-bits [aria-pressed=true] { border-color: var(--cs-1); background: var(--cs-1); color: var(--cs-ink); }
+.cs-sum { min-height: 28px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cs-reads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; } .cs-reads > div { padding: 9px 12px; border-radius: 11px; background: var(--bg-root); } .cs-reads dt { font-size: 13px; color: var(--text-secondary); } .cs-reads dd { margin: 0; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cs-goal { font-size: 40px; font-weight: 800; line-height: 1.2 !important; color: var(--learning-focus); }
+.cs-float { display: grid; gap: 4px; padding: 10px; border-radius: 11px; background: var(--bg-root); } .cs-float > b { font-size: 20px; } .cs-float > span { min-height: 22px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; color: var(--text-secondary); }
+.cs-float p { display: flex; flex-wrap: wrap; gap: 6px; } .cs-float i { padding: 5px 9px; border: 1px dashed var(--border-strong); border-radius: 8px; font: 700 15px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; } .cs-float small { display: block; font: 400 12px/1.4 system-ui, sans-serif; color: var(--text-secondary); } .cs-float [data-on] { border: 1px solid var(--cs-0); background: #38bdf826; }
+.cs-circuit { width: 100%; max-height: 330px; } .cs-circuit path { fill: none; stroke: var(--text-muted); stroke-width: 2; stroke-dasharray: 4 4; } .cs-circuit path[data-on="0"] { stroke: var(--text-secondary); stroke-dasharray: none; } .cs-circuit path[data-on="1"] { stroke: var(--cs-1); stroke-width: 4; stroke-dasharray: none; }
+.cs-circuit rect { fill: var(--bg-root); stroke: var(--border-strong); stroke-width: 2; } .cs-circuit [data-now] rect { stroke: var(--cs-0); stroke-width: 3; } .cs-circuit text { font-size: 14px; font-weight: 700; fill: var(--text-primary); } .cs-circuit .cs-small { font-size: 11px; font-weight: 400; fill: var(--text-secondary); } .cs-circuit .cs-value { font-size: 16px; paint-order: stroke; stroke: var(--bg-surface); stroke-width: 4px; } .cs-circuit circle { fill: var(--text-secondary); }
+.cs-pipe .cs-row > span b { font: 600 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; } .cs-pipe .cs-row > i { display: grid; place-items: center; height: 36px; font: 700 11px/1 system-ui, sans-serif; color: var(--text-secondary); } .cs-pipe .cs-row > [data-stage] { color: var(--cs-ink); background: var(--cs-0); } .cs-pipe .cs-row > [data-stage="1"] { background: var(--cs-2); } .cs-pipe .cs-row > [data-stage="2"] { background: var(--cs-1); } .cs-pipe .cs-row > [data-stage="3"] { background: var(--cs-3); }
+.cs-pages [data-split] :is(td, th) { border-top: 2px solid var(--text-muted); }
+@media (max-width: 420px) { .cs-bits { gap: 4px; } .study-board .cs-bits button { height: 60px; font-size: 24px; } .cs-bits small { font-size: 12px; } .cs-reads > div { padding: 7px 8px; } .cs-reads dd { font-size: 18px; } }
+.cs-hops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .cs-hops > div { display: grid; align-content: start; gap: 2px; padding: 9px 10px; border: 2px solid var(--border-subtle); border-radius: 11px; background: var(--bg-root); overflow-wrap: anywhere; } .cs-hops b { font-size: 14px; } .cs-hops small { font-size: 12px; line-height: 1.45; color: var(--text-secondary); } .cs-hops > [data-main] { border-color: var(--learning-focus); }
+.cs-packet { display: flex; flex-wrap: wrap; gap: 3px; } .cs-packet > div { display: grid; flex: 1 1 auto; align-content: center; gap: 2px; min-height: 62px; padding: 8px 10px; border-radius: 6px; color: var(--cs-ink); } .cs-packet b { font-size: 14px; } .cs-packet span { font-size: 12px; line-height: 1.4; }
+.cs-octet { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; max-width: 440px; } .cs-octet span { display: grid; place-items: center; height: 46px; border-radius: 8px; font: 700 20px/1 ui-monospace, SFMono-Regular, Menlo, monospace; border: 1px solid var(--border-strong); background: var(--bg-root); } .cs-octet [data-color] { color: var(--cs-ink); border-color: transparent; }
+.cs-blocks { display: flex; gap: 2px; } .cs-blocks i { flex: 1; min-width: 0; height: 30px; padding: 0 4px; line-height: 30px; font-size: 12px; font-style: normal; border-radius: 4px; background: var(--bg-root); } .cs-blocks [data-on] { color: var(--cs-ink); background: var(--cs-0); font-weight: 700; }
+:is(.cs-ladder, .cs-chart, .cs-net) { width: 100%; max-width: 480px; margin: 0 auto; } :is(.cs-ladder, .cs-chart, .cs-net) text { font-size: 12.5px; font-weight: 600; fill: var(--text-primary); paint-order: stroke; stroke: var(--bg-surface); stroke-width: 4px; stroke-linejoin: round; } .cs-rail { stroke: var(--border-strong); stroke-width: 2; }
+.cs-ladder path { fill: none; stroke: var(--cs-0); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .cs-ladder [data-from="1"] path { stroke: var(--cs-2); } .cs-ladder [data-lost] path { stroke: #fb7185; } html.light .cs-ladder [data-lost] path { stroke: #be123c; } .cs-ladder [data-asking] text { font-weight: 800; fill: var(--learning-focus); }
+.cs-chart .cs-small { font-size: 11px; font-weight: 500; fill: var(--text-secondary); } .cs-limit { stroke: var(--cs-1); stroke-width: 2.5; } .cs-trouble { stroke: var(--text-muted); stroke-dasharray: 3 4; }
+.cs-net line { stroke: var(--text-muted); stroke-width: 2; } .cs-net [data-used] line { stroke: var(--cs-0); stroke-width: 4; } .cs-net [data-hidden] line { stroke: var(--border-subtle); stroke-dasharray: 3 5; } .cs-net circle { fill: var(--bg-root); stroke: var(--text-secondary); stroke-width: 2; } .cs-net [data-sure] circle { fill: var(--cs-0); stroke: var(--cs-0); } .cs-net [data-sure] text { fill: var(--cs-ink); stroke: none; } .cs-net text { font-size: 14px; font-weight: 700; }
+.cs-choices button > b { flex: none; margin-left: auto; font-size: 14px; } .cs-model { font-weight: 500; line-height: 1.75; }
+.cs-rules { display: flex; flex-wrap: wrap; gap: 6px; } .cs-rules b { padding: 6px 11px; border: 2px solid var(--border-subtle); border-radius: 8px; background: var(--bg-root); font-size: 15px; } .cs-rules [data-now] { border-color: var(--learning-focus); } .cs-rules [data-later] { font-weight: 500; color: var(--text-secondary); }
+.cs-sheet { min-width: 0; } .cs-sheet > b { font-size: 14px; } .cs-sheet .cs-grid { margin-top: 6px; } .cs-sheet .cs-grid :is(th, td) { padding: 6px 8px; white-space: nowrap; }
+.study-board .cs-split button { min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 700; border: 2px solid var(--border-strong); border-radius: 8px; background: var(--bg-root); } .study-board .cs-split button[aria-pressed=true] { color: white; border-color: var(--learning-action); background: var(--learning-action); }
+.cs-split [data-same] { font-weight: 700; background: #f59e0b2e; } .cs-split [data-picked] { background: #6366f13d; } .cs-split u { text-underline-offset: 4px; text-decoration-thickness: 2px; } .cs-fixes { font-size: 24px; }
+.cs-lines { width: 100%; max-width: 560px; margin: 0 auto; } .cs-lines text { font-size: 12.5px; font-weight: 700; fill: var(--text-primary); } .cs-lines path { fill: none; stroke: var(--cs-0); stroke-width: 5; stroke-linecap: round; } .cs-lines circle { fill: var(--cs-0); } .cs-lines [data-open] path { stroke: var(--cs-1); } .cs-lines [data-open] circle { fill: var(--cs-1); } .cs-lines .cs-tick { stroke: var(--cs-ink); stroke-width: 2; } .cs-lines [data-main] text { fill: var(--learning-focus); text-decoration: underline; }
+.cs-check { stroke: var(--text-secondary); stroke-width: 2; stroke-dasharray: 5 4; } .cs-crash { stroke: #fb7185; stroke-width: 2.5; } html.light .cs-crash { stroke: #be123c; }
+.cs-prec { max-width: 360px; } .cs-net.cs-prec line { stroke: var(--cs-0); stroke-width: 3; } .cs-prec marker path { fill: var(--cs-0); }
+.cs-tree rect { fill: var(--bg-root); stroke: var(--text-secondary); stroke-width: 2; } .cs-tree [data-full] rect { stroke: var(--cs-1); stroke-width: 3.5; } .cs-net.cs-tree text { stroke: none; }

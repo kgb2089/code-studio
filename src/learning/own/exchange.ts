@@ -19,7 +19,8 @@ export interface Received {
   /** 이미 내 문제에 있는 문제의 번호 */
   same?: string;
 }
-const keyOf = ({ title, statement, samples, hidden }: OwnFields) => JSON.stringify([title, statement, samples, hidden.map(({ input, output }) => [input, output])]);
+/** 제목, 지문과 테스트가 같으면 같은 문제다. */
+export const keyOf = ({ title, statement, samples, hidden }: OwnFields) => JSON.stringify([title, statement, samples, hidden.map(({ input, output }) => [input, output])]);
 
 /** 받은 파일을 읽어 문제마다 넣을 수 있는지 알려 준다. 문제 파일이 아니면 까닭을 던진다. */
 export function readProblemFile(source: string, mine: readonly OwnProblem[]): Received[] {

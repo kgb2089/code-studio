@@ -1,17 +1,18 @@
 import { localDay, shiftDay, validDay } from './daily';
 import { solved, topicOf as bankTopicOf, type ExamBook } from './exam/records';
+import { csTopicOf } from './cs/subjects';
 import type { GrammarBook } from './grammar/records';
 import { topicOf as grammarTopicOf } from './grammar/topics';
 import { problemId, type Notebook } from './review';
 
 /*
- * 오늘의 복습. 문법, SQL, 예측 실습, 코드 문제에서 틀린 것을 하루 몫만큼 다시 낸다.
+ * 오늘의 복습. 문법, SQL, CS 이론, 예측 실습, 코드 문제에서 틀린 것을 하루 몫만큼 다시 낸다.
  * 틀린 기록은 저마다 이미 있으므로 여기에는 언제 다시 낼지만 적는다.
  */
-export const kinds = ['grammar', 'sql', 'note', 'bank'] as const;
+export const kinds = ['grammar', 'sql', 'cs', 'note', 'bank'] as const;
 export type Kind = typeof kinds[number];
 /** 틀린 뒤, 그리고 맞힐 때마다 다음 복습까지 쉬는 날. 코드 문제는 오래 걸리므로 드물게 낸다. */
-export const gaps: Record<Kind, readonly number[]> = { grammar: [1, 3, 7], sql: [1, 3, 7], note: [1, 3, 7], bank: [3, 14] };
+export const gaps: Record<Kind, readonly number[]> = { grammar: [1, 3, 7], sql: [1, 3, 7], cs: [1, 3, 7], note: [1, 3, 7], bank: [3, 14] };
 export const sizes = [3, 5, 10, 20] as const;
 
 export interface Card {
@@ -36,10 +37,10 @@ export const idOf = (key: string) => key.slice(key.indexOf(':') + 1);
 
 /** 다른 기록에 남은 오답. 이 기능이 생기기 전에 틀린 문제도 찾아낸다. */
 export interface Miss { at: number; wrong: number }
-export interface Sources { grammar?: GrammarBook; sql?: GrammarBook; notebook?: Notebook; exams?: ExamBook; /** 지금 있는 내 문제의 번호 */ own?: readonly string[] }
-export function collectMisses({ grammar, sql, notebook, exams }: Sources): Map<string, Miss> {
+export interface Sources { grammar?: GrammarBook; sql?: GrammarBook; /** CS 이론. 숨겼으면 넘기지 않는다. */ theory?: GrammarBook; notebook?: Notebook; exams?: ExamBook; /** 지금 있는 내 문제의 번호 */ own?: readonly string[] }
+export function collectMisses({ grammar, sql, theory, notebook, exams }: Sources): Map<string, Miss> {
   const found = new Map<string, Miss>();
-  for (const [kind, book] of [['grammar', grammar], ['sql', sql]] as const)
+  for (const [kind, book] of [['grammar', grammar], ['sql', sql], ['cs', theory]] as const)
     for (const [id, { last, at, wrong }] of Object.entries(book?.answers ?? {})) if (last === 'wrong') found.set(`${kind}:${id}`, { at, wrong });
   for (const { problem, solvedAt, wrongAt, count } of notebook?.entries ?? []) if (!solvedAt) found.set('note:' + problemId(problem), { at: wrongAt, wrong: count });
   // 같은 문제가 여러 시험에 나왔으면 나중 시험의 결과를 따른다.
@@ -63,6 +64,7 @@ export function listItems(book: TodayBook | undefined, sources: Sources, misses 
   const exists = (kind: Kind, id: string) => {
     if (kind === 'grammar') return !!sources.grammar?.answers[id] && Number(id.slice(-2)) <= (grammarTopicOf(id)?.count ?? 0);
     if (kind === 'sql') return !!sources.sql?.answers[id];
+    if (kind === 'cs') return !!sources.theory?.answers[id] && Number(id.slice(-2)) <= (csTopicOf(id)?.count ?? 0);
     if (kind === 'note') return notes.has(id);
     return id.startsWith('MY-') ? !!sources.own?.includes(id) : !!bankTopicOf(id);
   };
@@ -132,7 +134,7 @@ export function upcoming(items: readonly Item[], day: string): { day: string; co
 
 const object = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const integer = (x: unknown, low: number, high: number): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= low && x <= high;
-const keyPattern = /^(?:grammar:(?:PY|C)-\d{4}|sql:SQL-\d{4}|bank:(?:CS-\d{3}|(?:DS|AL|MY)-\d{4})|note:(?:python|c)\/.{1,240})$/;
+const keyPattern = /^(?:grammar:(?:PY|C)-\d{4}|sql:SQL-\d{4}|cs:[A-Z]{2,4}-\d{4}|bank:(?:CS-\d{3}|(?:DS|AL|MY)-\d{4})|note:(?:python|c)\/.{1,240})$/;
 const maxCards = 5000, maxToday = 1000;
 function readCard(raw: unknown): Card | undefined {
   if (!object(raw)) return;

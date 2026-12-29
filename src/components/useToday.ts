@@ -9,7 +9,7 @@ export const AnsweredContext = createContext<Answered>(quiet);
 export const useAnswered = () => useContext(AnsweredContext);
 
 interface Options extends Sources { book?: TodayBook; setBook: Dispatch<SetStateAction<TodayBook | undefined>>; /** 치르는 중인 시험의 문제는 복습에 내지 않는다. 문제의 번호는 갈래가 달라도 겹치지 않는다. */ locked(id: string): boolean }
-export function useToday({ book, setBook, locked, grammar, sql, notebook, exams, own }: Options) {
+export function useToday({ book, setBook, locked, grammar, sql, theory, notebook, exams, own }: Options) {
   const [day, setDay] = useState(() => localDay());
   useEffect(() => {
     // 앱을 켜 둔 채 날이 바뀌어도 새 몫을 낸다.
@@ -18,9 +18,9 @@ export function useToday({ book, setBook, locked, grammar, sql, notebook, exams,
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', check); };
   }, []);
   const items = useMemo(() => {
-    const sources = { grammar, sql, notebook, exams, own };
+    const sources = { grammar, sql, theory, notebook, exams, own };
     return listItems(book, sources, collectMisses(sources)).filter(item => !locked(item.id));
-  }, [book, grammar, sql, notebook, exams, own, locked]);
+  }, [book, grammar, sql, theory, notebook, exams, own, locked]);
   const today = useMemo(() => todayOf(book, items, day), [book, items, day]);
   const now = useRef(items); now.current = items;
   const answered = useCallback<Answered>((key, right) => { const list = now.current, at = Date.now(); setBook(old => settle(old, list, key, right, at)); }, [setBook]);

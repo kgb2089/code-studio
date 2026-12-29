@@ -3,6 +3,7 @@ import { readDaily } from '../learning/daily';
 import { readExams, restoreExams } from '../learning/exam/records';
 import { readGrammar } from '../learning/grammar/records';
 import { emptyReading, readReading, restoreReading } from '../learning/reading/records';
+import { emptyFixes, readFixes } from '../learning/fix/records';
 import { emptyToday, readToday } from '../learning/today';
 import { readOwn, restoreOwn } from '../learning/own/records';
 import { readNotebook } from '../learning/review';
@@ -64,9 +65,11 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   const [notebook, setNotebook] = useState(() => readNotebook(initialData.session.notebook));
   const [grammar, setGrammar] = useState(() => readGrammar(initialData.session.grammar));
   const [sql, setSql] = useState(() => readGrammar(initialData.session.sql, false, 'sql'));
+  const [theory, setTheory] = useState(() => readGrammar(initialData.session.theory, false, 'cs'));
   const [exams, setExams] = useState(() => readExams(initialData.session.exams));
   const [readings, setReadings] = useState(() => readReading(initialData.session.readings));
   const [review, setReview] = useState(() => readToday(initialData.session.review));
+  const [fixes, setFixes] = useState(() => readFixes(initialData.session.fixes));
   const [ownProblems, setOwnProblems] = useState(() => readOwn(initialData.session.ownProblems));
   const [learningProgress, setLearningProgress] = useState(() => readProgress(initialData.session.learningProgress));
   const [selectedTopicId, setSelectedTopicId] = useState(learningProgress.lastTopicId ?? 'algo-bubble-sort');
@@ -111,6 +114,9 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   const updateSql = useCallback((change: Parameters<typeof setSql>[0]) => {
     if (epoch === workspaceEpoch.current && !restoreLock.current) setSql(change);
   }, [epoch]);
+  const updateTheory = useCallback((change: Parameters<typeof setTheory>[0]) => {
+    if (epoch === workspaceEpoch.current && !restoreLock.current) setTheory(change);
+  }, [epoch]);
   const updateExams = useCallback((change: Parameters<typeof setExams>[0]) => {
     if (epoch === workspaceEpoch.current && !restoreLock.current) setExams(change);
   }, [epoch]);
@@ -119,6 +125,9 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   }, [epoch]);
   const updateReview = useCallback((change: Parameters<typeof setReview>[0]) => {
     if (epoch === workspaceEpoch.current && !restoreLock.current) setReview(change);
+  }, [epoch]);
+  const updateFixes = useCallback((change: Parameters<typeof setFixes>[0]) => {
+    if (epoch === workspaceEpoch.current && !restoreLock.current) setFixes(change);
   }, [epoch]);
   const updateOwn = useCallback((change: Parameters<typeof setOwnProblems>[0]) => {
     if (epoch === workspaceEpoch.current && !restoreLock.current) setOwnProblems(change);
@@ -171,9 +180,11 @@ export function useWorkspace(showToast: (message: string | null) => void) {
         setNotebook(readNotebook(data.session.notebook));
         setGrammar(readGrammar(data.session.grammar));
         setSql(readGrammar(data.session.sql, false, 'sql'));
+        setTheory(readGrammar(data.session.theory, false, 'cs'));
         setExams(readExams(data.session.exams));
         setReadings(readReading(data.session.readings));
         setReview(readToday(data.session.review));
+        setFixes(readFixes(data.session.fixes));
         setOwnProblems(readOwn(data.session.ownProblems));
         const progress = readProgress(data.session.learningProgress);
         setLearningProgress(progress);
@@ -214,8 +225,8 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   // 파일 내용만 바뀌면 세션과 배치의 참조를 유지해야 큰 사본의 편집 기록을 사용할 수 있다.
   const session = useMemo(() => ({
     activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook,
-    ...(grammar ? { grammar } : {}), ...(sql ? { sql } : {}), ...(exams ? { exams } : {}), ...(ownProblems ? { ownProblems } : {}), ...(review ? { review } : {}), ...(readings ? { readings } : {}),
-  }), [activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook, grammar, sql, exams, ownProblems, review, readings]);
+    ...(grammar ? { grammar } : {}), ...(sql ? { sql } : {}), ...(theory ? { theory } : {}), ...(exams ? { exams } : {}), ...(ownProblems ? { ownProblems } : {}), ...(review ? { review } : {}), ...(readings ? { readings } : {}), ...(fixes ? { fixes } : {}),
+  }), [activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, learningProgress, dailyLog, notebook, grammar, sql, theory, exams, ownProblems, review, readings, fixes]);
   const layout = useMemo(() => ({
     sidebarWidth, rightPanelWidth, bottomHeight, portraitVizHeight, sidebarOpen, rightPanelOpen, bottomCollapsed,
   }), [sidebarWidth, rightPanelWidth, bottomHeight, portraitVizHeight, sidebarOpen, rightPanelOpen, bottomCollapsed]);
@@ -616,7 +627,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
     pause();
     try {
       // 아직 없던 기록은 비어 있었다고 적는다. 그래야 되돌릴 때 합쳐 들어온 기록이 남지 않는다.
-      const blank = { grammar: { version: 1 as const, read: {}, answers: {} }, sql: { version: 1 as const, read: {}, answers: {} }, exams: { version: 1 as const, count: 0, results: [] }, ownProblems: { version: 1 as const, count: 0, problems: [] }, review: emptyToday, readings: emptyReading };
+      const blank = { grammar: { version: 1 as const, read: {}, answers: {} }, sql: { version: 1 as const, read: {}, answers: {} }, theory: { version: 1 as const, read: {}, answers: {} }, exams: { version: 1 as const, count: 0, results: [] }, ownProblems: { version: 1 as const, count: 0, problems: [] }, review: emptyToday, readings: emptyReading, fixes: emptyFixes };
       const old = Object.fromEntries(Object.entries(current.session).filter(([, value]) => value !== undefined)) as Snapshot['session'];
       const previous = serializeBackup(current.projects, current.files, what === '합치기' ? { ...current, session: { ...blank, ...old } } : current);
       const apart: [books?: typeof textbooks, bases?: typeof databases] = databases ? [textbooks, databases] : textbooks ? [textbooks] : [];
@@ -644,9 +655,11 @@ export function useWorkspace(showToast: (message: string | null) => void) {
       setNotebook(session.notebook);
       setGrammar(session.grammar);
       setSql(session.sql);
+      setTheory(session.theory);
       setExams(session.exams);
       setReadings(session.readings);
       setReview(session.review);
+      setFixes(session.fixes);
       setOwnProblems(session.ownProblems);
       setLearningProgress(session.learningProgress);
       setSelectedTopicId(session.learningProgress.lastTopicId ?? 'algo-bubble-sort');
@@ -705,11 +718,13 @@ export function useWorkspace(showToast: (message: string | null) => void) {
         // 문법 기록이 없는 백업은 이전 버전에서 만들었거나 문법을 풀지 않은 것이다. 지금 기록을 지우지 않는다.
         const grammar = imported.extras?.session.grammar ?? current.session.grammar;
         const sql = imported.extras?.session.sql ?? current.session.sql;
+        const theory = imported.extras?.session.theory ?? current.session.theory;
         const review = imported.extras?.session.review ?? current.session.review;
+        const fixes = imported.extras?.session.fixes ?? current.session.fixes;
         const readings = restoreReading(imported.extras?.session.readings, current.session.readings);
         const exams = restoreExams(imported.extras?.session.exams, current.session.exams);
         const ownProblems = restoreOwn(imported.extras?.session.ownProblems, current.session.ownProblems);
-        const nextSession = { ...restoredSession, learningProgress, notebook, dailyLog, ...(grammar ? { grammar } : {}), ...(sql ? { sql } : {}), ...(exams ? { exams } : {}), ...(ownProblems ? { ownProblems } : {}), ...(review ? { review } : {}), ...(readings ? { readings } : {}) };
+        const nextSession = { ...restoredSession, learningProgress, notebook, dailyLog, ...(grammar ? { grammar } : {}), ...(sql ? { sql } : {}), ...(theory ? { theory } : {}), ...(exams ? { exams } : {}), ...(ownProblems ? { ownProblems } : {}), ...(review ? { review } : {}), ...(readings ? { readings } : {}), ...(fixes ? { fixes } : {}) };
         const nextSettings = imported.extras?.settings ?? current.settings;
         const nextLayout = imported.extras
           ? fitLayout(imported.extras.layout, window.innerWidth, window.innerHeight) : current.layout;
@@ -944,7 +959,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
   }, [settings, hydrated, monitor]);
 
   return {
-    dailyLog, setDailyLog: updateDaily, notebook, setNotebook: updateNotebook, grammar, setGrammar: updateGrammar, sql, setSql: updateSql, exams, setExams: updateExams, review, setReview: updateReview, readings, setReadings: updateReadings, ownProblems, setOwnProblems: updateOwn, learningProgress, setLearningProgress: updateProgress, selectedTopicId, setSelectedTopicId,
+    dailyLog, setDailyLog: updateDaily, notebook, setNotebook: updateNotebook, grammar, setGrammar: updateGrammar, sql, setSql: updateSql, theory, setTheory: updateTheory, exams, setExams: updateExams, review, setReview: updateReview, readings, setReadings: updateReadings, fixes, setFixes: updateFixes, ownProblems, setOwnProblems: updateOwn, learningProgress, setLearningProgress: updateProgress, selectedTopicId, setSelectedTopicId,
     recoverCopy, captureVersion, restoreFile, openVersion, saveStatus, hydrated, restoring, restoreLock, editorKey: workspaceEpoch.current, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject, beginPractice, endPractice,

@@ -17,6 +17,12 @@ export interface ProblemSolver {
   exam?: { show(): void; locked(id: string): boolean };
   /** 직접 만든 문제의 목록을 연다. */
   own?: { show(): void };
+  /** 틀린 풀이 고치기를 연다. 주제를 주면 그 주제만 보여 준다. */
+  fix?: { show(topicId?: string): void };
+  /** CS 이론. 설정에서 숨기면 없다. */
+  cs?: { show(): void };
+  /** AI에게 문제 받기를 연다. 주제를 주면 그 주제를 골라 둔다. */
+  ask?: { show(topicId?: string): void };
   /** 내 교재를 연다. */
   book?: { show(): void; /** 조각을 교재에 담고 바로 필기한다. */ write?(blocks: import('../textbook/records').NewBlock[], what: string): void };
   /** 오늘의 복습을 연다. */

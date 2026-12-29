@@ -52,10 +52,12 @@ export function solvedByDay(book: GrammarBook | undefined): Record<string, numbe
 const object = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const integer = (x: unknown, low: number, high = Number.MAX_SAFE_INTEGER): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= low && x <= high;
 const time = (x: unknown): x is number => integer(x, 1, 8640000000000000);
-/** 문법과 SQL 실습이 같은 모양의 기록을 쓴다. 번호의 앞 글자만 다르다. */
+/** 문법, SQL 실습과 CS 이론이 같은 모양의 기록을 쓴다. 번호의 앞 글자만 다르다. */
 const kinds = {
   grammar: { topic: /^(?:PY|C)-(?!00)\d{2}$/, question: /^(?:PY|C)-(?!00)\d{2}(?!00)\d{2}$/, name: '문법 학습 기록' },
   sql: { topic: /^SQL-(?!00)\d{2}$/, question: /^SQL-(?!00)\d{2}(?!00)\d{2}$/, name: 'SQL 학습 기록' },
+  // 과목은 나중에 늘어나므로 앞 글자를 정해 두지 않는다.
+  cs: { topic: /^[A-Z]{2,4}-(?!00)\d{2}$/, question: /^[A-Z]{2,4}-(?!00)\d{2}(?!00)\d{2}$/, name: 'CS 이론 기록' },
 };
 const maxRecords = 5000;
 

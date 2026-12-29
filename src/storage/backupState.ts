@@ -4,6 +4,7 @@ import { portableExams, readExams } from '../learning/exam/records';
 import { readGrammar } from '../learning/grammar/records';
 import { portableOwn, readOwn } from '../learning/own/records';
 import { portableReading, readReading } from '../learning/reading/records';
+import { readFixes } from '../learning/fix/records';
 import { readToday } from '../learning/today';
 import { readNotebook } from '../learning/review';
 import { readProgress } from '../learning/progress';
@@ -35,7 +36,8 @@ function validSettings(s: unknown): s is AppSettings {
     && [5, 10, 20, 30].some(n => n === s.timeoutSec)
     && [200, 400, 800].some(n => n === s.maxTraceSteps)
     && ['auto', 'always', 'never'].some(mode => mode === s.showAccessoryBar)
-    && typeof s.wordWrap === 'boolean' && typeof s.autoSave === 'boolean';
+    && typeof s.wordWrap === 'boolean' && typeof s.autoSave === 'boolean'
+    && (s.showTheory === undefined || typeof s.showTheory === 'boolean');
 }
 function validLayout(l: unknown): l is LayoutState {
   return record(l) && within(l.sidebarWidth, 170, 420)
@@ -77,13 +79,15 @@ export function readExtras(data: RecordValue, projects: Set<string>, files: Map<
   const notes = session.notebook === undefined ? {} : { notebook: readNotebook(session.notebook, true) };
   const grammar = session.grammar === undefined ? {} : { grammar: readGrammar(session.grammar, true) };
   const sql = session.sql === undefined ? {} : { sql: readGrammar(session.sql, true, 'sql') };
+  const theory = session.theory === undefined ? {} : { theory: readGrammar(session.theory, true, 'cs') };
   const exams = session.exams === undefined ? {} : { exams: readExams(session.exams, true) };
   const own = session.ownProblems === undefined ? {} : { ownProblems: readOwn(session.ownProblems, true) };
   const review = session.review === undefined ? {} : { review: readToday(session.review, true) };
   const readings = session.readings === undefined ? {} : { readings: readReading(session.readings, true) };
+  const fixes = session.fixes === undefined ? {} : { fixes: readFixes(session.fixes, true) };
   const books = data.textbooks === undefined ? {} : { textbooks: readBooks(data.textbooks) };
   const bases = data.databases === undefined ? {} : { databases: readBases(data.databases) };
-  return { settings, layout, ...books, ...bases, session: { ...daily, ...notes, ...grammar, ...sql, ...exams, ...own, ...review, ...readings, activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, ...progress } };
+  return { settings, layout, ...books, ...bases, session: { ...daily, ...notes, ...grammar, ...sql, ...theory, ...exams, ...own, ...review, ...readings, ...fixes, activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, ...progress } };
 }
 
 // 기존 세션에는 삭제한 파일이 최근 목록에 남을 수 있다. 내보낼 사본에서만 정리한다.
@@ -100,10 +104,12 @@ export function portableSession(session: WorkspaceSession, projects: Project[], 
     ...(session.notebook === undefined ? {} : { notebook: session.notebook }),
     ...(session.grammar === undefined ? {} : { grammar: session.grammar }),
     ...(session.sql === undefined ? {} : { sql: session.sql }),
+    ...(session.theory === undefined ? {} : { theory: session.theory }),
     ...(session.exams === undefined ? {} : { exams: portableExams(session.exams) }),
     ...(session.ownProblems === undefined ? {} : { ownProblems: portableOwn(session.ownProblems) }),
     ...(session.readings === undefined ? {} : { readings: portableReading(session.readings) }),
     ...(session.review === undefined ? {} : { review: session.review }),
+    ...(session.fixes === undefined ? {} : { fixes: session.fixes }),
     ...(session.learningProgress === undefined ? {} : { learningProgress: session.learningProgress }),
     language: session.language, stdin: session.stdin, testCases: session.testCases ?? [],
   };

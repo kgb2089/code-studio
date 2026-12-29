@@ -1,14 +1,14 @@
 # Code Studio 인수인계
 
-2026-12-29 한국 시간 기준 · 소스 v1.0.0 · 5차 개발 99단계 완료 · 91단계까지 배포 완료 · 92~99단계는 배포 전
+2026-12-29 한국 시간 기준 · 소스 v1.0.0 · 5차 개발 105단계 완료 · 99단계까지 배포 완료 · 100~105단계는 배포 전
 
-> **이 ZIP이 99단계 기준본이다.** 직전 전달본 CodeStudio-Stage98.zip을 기준으로 작업했다. 공개 main은 91단계 커밋 [6836b9f](https://github.com/kgb2089/code-studio/commit/6836b9f380bbbffa07511ed387f3ee5819dcf12a)이다. 92~99단계 변경은 공개 저장소에 없으므로 GitHub의 파일로 덮어쓰지 않는다. 실제 iPad 검증은 보류 중이다.
+> **이 ZIP이 105단계 기준본이다.** 직전 전달본 CodeStudio-Stage104.zip을 기준으로 작업했다. 공개 main은 99단계 커밋 [0668c75](https://github.com/kgb2089/code-studio/commit/0668c75aa6a2c2568abf04e56a87d6655a9cafe1)이다. 100~105단계 변경은 공개 저장소에 없으므로 GitHub의 파일로 덮어쓰지 않는다. 실제 iPad 검증은 보류 중이다.
 
 [전체 문서 25개](../README.md) · [공통 작업 지침](../AGENTS.md) · [Claude Code 지침](../CLAUDE.md) · [할 일](../TODO.md) · [검증 기록](developer/TESTING.md)
 
 ## 1. 새 대화에서 바로 사용할 요청문
 
-> Code Studio 1차 개발 1~37단계와 2차 개발 38~58단계, 3차 개발 59~79단계, 4차 개발 80~88단계, 5차 개발 89~99단계를 완료했어. 91단계까지 커밋 6836b9f로 GitHub 반영과 배포를 마쳤고 92~99단계는 배포 전이야. CodeStudio-Stage99.zip을 최신 개발본으로 사용하고 README.md, AGENTS.md, CLAUDE.md, docs/HANDOFF.md, docs/DEVELOPMENT_LOG.md, TODO.md, ROADMAP.md를 먼저 읽어 줘. 3차 개발은 79단계까지, 4차 개발은 80~88단계 계획이야. iPad 확인 결과와 써 본 의견을 먼저 물어보고, 로드맵의 후보 가운데 다음에 만들 것을 정해 줘. 편집 중인 파일과 풀이 파일, 표준 입력과 내 테스트 케이스, 학습 데이터, 진도, 대시보드, 오답 노트, 복습 추천, 목표와 일별 기록, 문제은행 24문제와 숨겨진 테스트, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 심화 실습, 실행 중 입력, 문법 학습 기록, 백업 v1·v2 호환성을 유지해 줘. 기존 148개 파일 5,845건을 유지하고 새 테스트를 추가해 전체 자동 테스트와 빌드를 검증해 줘. 개발 기록과 인수인계, 로드맵을 갱신하고 전체 소스 ZIP을 제공해 줘. GitHub 추가 배포는 별도로 요청할 때 진행해 줘.
+> Code Studio 1차 개발 1~37단계와 2차 개발 38~58단계, 3차 개발 59~79단계, 4차 개발 80~88단계, 5차 개발 89~105단계를 완료했어. 99단계까지 커밋 0668c75로 GitHub 반영과 배포를 마쳤고 100~105단계는 배포 전이야. CodeStudio-Stage105.zip을 최신 개발본으로 사용하고 README.md, AGENTS.md, CLAUDE.md, docs/HANDOFF.md, docs/DEVELOPMENT_LOG.md, TODO.md, ROADMAP.md를 먼저 읽어 줘. 3차 개발은 79단계까지, 4차 개발은 80~88단계 계획이야. 106단계 손으로 추적하기 개발을 진행해 줘. 편집 중인 파일과 풀이 파일, 표준 입력과 내 테스트 케이스, 학습 데이터, 진도, 대시보드, 오답 노트, 복습 추천, 목표와 일별 기록, 문제은행 24문제와 숨겨진 테스트, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 심화 실습, 실행 중 입력, 문법 학습 기록, 백업 v1·v2 호환성을 유지해 줘. 기존 161개 파일 6,296건을 유지하고 새 테스트를 추가해 전체 자동 테스트와 빌드를 검증해 줘. 개발 기록과 인수인계, 로드맵을 갱신하고 전체 소스 ZIP을 제공해 줘. GitHub 추가 배포는 별도로 요청할 때 진행해 줘.
 
 새 대화에는 이 문서와 최신 소스 ZIP을 함께 첨부한다. 아래 공개 저장소에는 미배포 변경이 없을 수 있다. ZIP의 경우 압축을 풀어 package.json이 있는 폴더에서 작업한다. GitHub 다운로드 ZIP에는 보통 Git 이력이 없으므로 변경 이력이 필요하면 저장소를 복제한다.
 
@@ -58,7 +58,7 @@
 
 ## 4. 검증 기준과 한계
 
-99단계 검증 환경은 Linux, Node.js 22.24.0, npm 10.9.9다. 배포 환경도 Node.js 22다. 새 환경에서는 잠금 파일을 유지하고 다음 순서로 재검증한다.
+105단계 검증 환경은 Linux, Node.js 22.24.0, npm 10.9.9다. 배포 환경도 Node.js 22다. 새 환경에서는 잠금 파일을 유지하고 다음 순서로 재검증한다.
 
 ```sh
 npm ci
@@ -70,14 +70,14 @@ npm run preview
 
 Node.js 24와 26에서는 내장 저장소와 jsdom 충돌을 피하기 위해 테스트 명령 앞에 `NODE_OPTIONS=--no-experimental-webstorage`를 붙인다. 빌드가 엔진 복사와 오프라인 목록 생성을 포함한다. `npm run preview`는 브라우저 확인용이다. [자동 테스트와 재현 절차](developer/TESTING.md)에서 각 단계의 기록을 확인할 수 있다.
 
-| 구분 | 99단계 완료 시점의 근거와 남은 범위 |
+| 구분 | 105단계 완료 시점의 근거와 남은 범위 |
 |---|---|
-| 자동 검증 | 148개 파일 5,845건 통과. TypeScript와 Vite 빌드, 모의 오프라인 응답 31개와 두 언어의 실행·추적 확인 |
+| 자동 검증 | 161개 파일 6,296건 통과. TypeScript와 Vite 빌드, 모의 오프라인 응답 31개와 두 언어의 실행·추적 확인 |
 | 사용한 환경 | Linux 개발 환경, jsdom과 모의 IndexedDB, CodeMirror와 실제 Pyodide·Clang/WASM. 워커 메시지와 다운로드를 모의함 |
 | 미해결·한계 | 다중 창의 같은 파일 편집, 복잡한 C 구문 추적, 기기별 경로·저장 용량 한계. [알려진 문제](developer/KNOWN_ISSUES.md) 참고 |
 | 추가 검증 | 로컬 Chromium의 1024px, 390px, 320px 창에서 풀이 시작, 예시와 숨겨진 테스트 채점, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 43단계 빌드에서 업데이트한 뒤 데이터 유지와 오프라인 채점 확인. 확대, 실기기 입력과 실제 ZIP 다운로드는 추가 확인 필요 |
-| 보류 | iPad Safari·홈 화면 앱의 장시간 사용, 비행기 모드, 업데이트와 저장 유지 검증. 92단계 이후의 GitHub 반영과 배포는 별도 요청 시 진행 |
-| 다음 개발 | 정해진 다음 단계는 없다. 5차 개발을 써 본 의견과 실제 iPad 확인 결과를 먼저 반영하고, 로드맵의 후보 가운데 다음에 만들 것을 고른다. |
+| 보류 | iPad Safari·홈 화면 앱의 장시간 사용, 비행기 모드, 업데이트와 저장 유지 검증. 100단계 이후의 GitHub 반영과 배포는 별도 요청 시 진행 |
+| 다음 개발 | 106단계 손으로 추적하기. 코드를 실행하지 않고 변수의 값을 줄마다 적은 뒤 실제 실행 기록과 견준다. 있는 실행 추적을 정답으로 쓴다. |
 
 ## 5. 3단계 완료 · S1과 S2
 
@@ -107,7 +107,7 @@ Node.js 24와 26에서는 내장 저장소와 jsdom 충돌을 피하기 위해 �
 - 엔진 준비와 실행 제한을 나눴다. 선택한 언어의 캐시가 준비됐으면 한 개만 미리 초기화한다. 전체 전송량이나 기기별 초기화 속도가 개선됐다고 단정하지 않는다.
 - [오프라인 설계](developer/PWA.md)에 따라 이전 엔진을 검증해 옮기고 앱 필수 파일을 함께 설치한다. 실기기 검사는 보류했다.
 
-## 6. 6~99단계 완료와 다음 후보
+## 6. 6~105단계 완료와 다음 후보
 
 | 항목 | 변경 전 | 현재 확인 기준 |
 |---|---|---|
@@ -708,7 +708,58 @@ Python에서 `print([7][1])`, C17에서 `int main(void){ return missing; }`을 �
 - 시작 코드는 [problemSolve](../src/learning/problemSolve.ts)가 입력 모양에서 만든다. 변수 이름은 세 언어가 같다. 새 문제를 더하면 `js` 풀이도 적어야 타입 검사가 통과한다.
 - 예시 풀이가 함께 쓰는 `Heap`, `Node`, `find` 등은 [jsParts](../src/learning/jsParts.ts)에 있다. 고치면 그 조각을 쓰는 풀이가 모두 바뀐다.
 - 주의할 점은 풀이에 쓴 것을 보고 [modelAnswers](../src/learning/modelAnswers.ts)의 `cautions`에서 두 개까지 고른다. 문제마다 따로 적지 않았다.
-- [다음 작업](../TODO.md)은 iPad 확인 결과 반영과 다음 후보 고르기다.
+
+### 100단계 · E271~E275 · 틀린 풀이 고치기
+
+- 틀린 풀이는 [exercises](../src/learning/fix/exercises.ts)에 예시 풀이에서 바꿀 곳만 적는다. [engine](../src/learning/fix/engine.ts)의 `wrongCode`가 그때그때 만든다. 예시 풀이를 고치면 바꿀 곳이 정확히 한 번 나오는지 검사가 잡아낸다.
+- `causes`의 맨 앞이 맞는 까닭이다. 화면의 순서는 문제 번호로 섞는다.
+- 파일은 `번호_고치기.확장자`다. 문제은행의 파일 이름 규칙에 그대로 들어맞아 채점, 숨겨진 테스트와 결과 비교를 새로 만들지 않았다. `fixIdOf`로 알아보고, 이 파일의 채점은 `fixes`에만 적는다.
+- 새로 더할 때는 예시를 모두 통과하고, 숨겨진 테스트에서 틀리고, 작은 입력 30개 안에서 달라져야 한다. [fix-exercises](../tests/fix-exercises.test.ts)가 세 언어로 확인한다.
+- 창이 하나 늘어 [help-windows](../tests/help-windows.test.ts)의 창 목록에 한 줄을 더했다. 다른 기존 테스트 파일은 수정하지 않았다.
+
+### 101단계 · E276~E280 · AI 문제 받기
+
+- 요청문과 자주 틀린 주제는 [request](../src/learning/ask/request.ts), 붙여넣은 글 읽기는 [read](../src/learning/ask/read.ts), 실행 검사는 [check](../src/learning/ask/check.ts)에 있다. 화면은 [AskDialog](../src/components/AskDialog.tsx) 하나다.
+- 답의 형식 이름은 `code-studio-ai-v1`이다. 사람끼리 주고받는 `code-studio-problems-v1`과 다르다. 출력은 AI가 적은 것을 쓰지 않고 실행한 결과로 채운다. 예시에 적힌 출력은 지문과 풀이가 맞는지 보는 데만 쓴다.
+- AI의 Python 코드는 저절로 실행하므로 허용한 표준 모듈만 쓰는지 먼저 본다. 이 검사는 실수를 막는 것이며 완전한 격리가 아니다. JavaScript 엔진은 통신과 저장을 이미 막아 두었다.
+- 받은 문제는 `OwnProblem`에 `from: "ai"`가 붙는다. 없던 선택 필드라 이전 백업과 앱에서도 읽힌다.
+- 두 번째 풀이 `check`는 검사에만 쓰고 저장하지 않는다.
+- 창이 하나 늘어 [help-windows](../tests/help-windows.test.ts)의 창 목록에 한 줄을 더했다. 다른 기존 테스트 파일은 수정하지 않았다.
+
+### 102단계 · E281~E286 · CS 이론 틀과 운영체제
+
+- 과목과 주제는 [subjects](../src/learning/cs/subjects.ts)의 `csSubjects`와 `csLoaders`에만 적는다. 화면, 기록, 복습, 백업과 합치기는 이 목록을 돈다. 과목 번호는 다른 문제의 앞 글자(CS, DS, AL, MY, PY, C, SQL)와 겹치면 안 된다.
+- 내용은 주제마다 파일 하나다. 모양은 [types](../src/learning/cs/types.ts)의 `CsContent`이고 문제는 다섯 종류다. 채점은 [check](../src/learning/cs/check.ts)에 있다.
+- 직접 해 보기는 [CsSims](../src/components/CsSims.tsx)의 `csSims`에 주제 번호로 잇는다. 걸음마다 물음, 고를 것과 답을 적은 `WalkStep`을 만들면 [CsWalk](../src/components/CsWalk.tsx)가 묻고 되돌린다. 없는 주제는 설명과 문제만 나온다.
+- 계산은 [engine](../src/learning/cs/os/engine/schedule.ts) 폴더에 화면과 따로 있다. 계산 문제의 답은 [cs-content](../tests/cs-content.test.ts)가 이 계산으로 확인한다. 새 계산 문제를 더하면 검사도 더한다.
+- 기록은 `GrammarBook`을 함께 쓰고 세션의 `theory`에 담는다. 복습의 갈래는 `cs`다. 설정의 `showTheory`가 false면 단추, 이동 목록과 복습에서 뺀다.
+- 설정의 새 칸에는 사용법 번호를 붙이지 않았다. 기존 검사가 설정 창의 번호 수를 정해 두었기 때문이다.
+- 창이 하나 늘어 [help-windows](../tests/help-windows.test.ts)의 창 목록에 한 줄을 더했다. 다른 기존 테스트 파일은 수정하지 않았다.
+
+### 103단계 · E287~E292 · 컴퓨터 구조
+
+- 과목을 더할 때는 [subjects](../src/learning/cs/subjects.ts)에 과목과 주제를 적고, [CsDialog](../src/components/CsDialog.tsx)의 `sims`에 실습 파일을 과목 번호로 잇는다. 실습 파일은 과목마다 따로 불러온다.
+- 컴퓨터 구조의 내용은 [arch](../src/learning/cs/arch/bits.ts) 폴더, 계산은 그 안의 engine 폴더, 화면은 [CsArch](../src/components/CsArch.tsx)에 있다.
+- 옆으로 밀리는 그림은 `cs-scroll` 안에 두고 지금 칸에 `data-now`나 `data-stage`를 붙이면 [CsWalk](../src/components/CsWalk.tsx)가 그 칸이 보이게 민다. 왼쪽 이름은 제자리에 남는다.
+- [cs-subjects-ui](../tests/cs-subjects-ui.test.ts)는 운영체제가 아닌 모든 과목의 주제를 저절로 열어 본다. 과목을 더하면 건수가 늘어난다.
+- [cs-content](../tests/cs-content.test.ts)의 두 줄은 과목이 하나라고 정해 두어서 과목 수에 맞게 고쳤다. 확인하는 내용은 줄이지 않았다. 다른 기존 테스트 파일은 수정하지 않았다.
+
+### 104단계 · E293~E298 · 네트워크
+
+- 네트워크의 내용은 [net](../src/learning/cs/net/layers.ts) 폴더, 계산은 그 안의 engine 폴더, 화면은 [CsNet](../src/components/CsNet.tsx)에 있다.
+- 고를 것을 만들 때는 [walk](../src/learning/cs/walk.ts)의 `numbered`(수)와 `listed`(글)를 쓴다. 겹치는 것과 음수를 빼고 바른 것의 자리를 돌려준다.
+- 라우팅의 새 값은 거리가 겹치지 않는 것만 쓴다. 겹치면 확정되는 차례와 넘길 곳의 답이 여럿이 된다.
+- 기존 테스트 파일은 수정하지 않았다. [cs-content](../tests/cs-content.test.ts)와 [cs-subjects-ui](../tests/cs-subjects-ui.test.ts)는 과목 목록을 돌므로 저절로 늘었다.
+
+### 105단계 · E299~E305 · 데이터베이스
+
+- 서술형은 `form: "essay"`이고 모범 답안(`lines`)과 기준마다의 점수(`marks`)를 적는다. 답은 쓴 글과, 고른 기준의 번호 두 가지다. 채점은 [check](../src/learning/cs/check.ts)의 `gradeCs`가 점수를 더해 정한다.
+- 서술형은 다른 과목에도 넣을 수 있다. 문제 파일에 적으면 화면과 기록이 따라온다. 검사가 만점과 기준의 수를 확인하는 것은 데이터베이스뿐이므로 [cs-data](../tests/cs-data.test.ts)의 검사도 넓힌다.
+- 데이터베이스의 내용은 [data](../src/learning/cs/data/keys.ts) 폴더, 계산은 그 안의 engine 폴더, 화면은 [CsData](../src/components/CsData.tsx)에 있다.
+- 정규화의 표는 [split](../src/learning/cs/data/engine/split.ts)에 정해 두었다. 새 표를 더하면 열이 정말로 정해지는지, 다시 이으면 원래 표가 되는지를 검사가 확인한다.
+- [cs-content](../tests/cs-content.test.ts)의 세 줄을 고쳤다. 문제 종류의 수(5에서 6), 없는 과목의 예(DB에서 ZZ), 서술형의 바른 답을 만드는 줄이다. 확인하는 내용은 줄이지 않았다. 다른 기존 테스트 파일은 수정하지 않았다.
+- SQL 실습과는 화면을 잇지 않았다. 설명에 이름만 적었다.
+- [다음 작업](../TODO.md)은 106단계 손으로 추적하기다.
 
 ## 7. 기존 앱을 유지하면서 업데이트하는 법
 
@@ -726,4 +777,4 @@ Python에서 `print([7][1])`, C17에서 `int main(void){ return missing; }`을 �
 - 실기기에서 확인한 범위와 남은 위험
 - 커밋·배포 여부와 다음 작업 한 가지
 
-**현재 기록** — 99단계 전체 소스 ZIP이며 앱 버전은 v1.0.0이다. 공개 앱은 91단계이며 배포 커밋은 [6836b9f](https://github.com/kgb2089/code-studio/commit/6836b9f380bbbffa07511ed387f3ee5819dcf12a)이다. 92~99단계는 배포하지 않았다. 다음 작업은 iPad 확인 결과 반영과 다음 후보 고르기다.
+**현재 기록** — 105단계 전체 소스 ZIP이며 앱 버전은 v1.0.0이다. 공개 앱은 99단계이며 배포 커밋은 [0668c75](https://github.com/kgb2089/code-studio/commit/0668c75aa6a2c2568abf04e56a87d6655a9cafe1)이다. 100~105단계는 배포하지 않았다. 다음 작업은 106단계 손으로 추적하기다.

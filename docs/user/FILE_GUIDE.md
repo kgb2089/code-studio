@@ -226,3 +226,15 @@ JavaScript 실행은 [js](../../src/engines/js/runner.ts) 폴더와 [javascript.
 JavaScript 추적은 [instrument](../../src/engines/js/instrument.ts), [tracer](../../src/engines/js/tracer.ts), [values](../../src/engines/js/values.ts)와 [trace](../../src/engines/js/trace.ts)에 있습니다. 검사는 [js-trace](../../tests/js-trace.test.ts)와 [js-trace-view](../../tests/js-trace-view.test.ts)에 있습니다.
 
 JavaScript 예시 풀이는 [modelAnswers](../../src/learning/modelAnswers.ts)와 [topicProblems](../../src/learning/topicProblems/index.ts)의 `js`에, 함께 쓰는 조각은 [jsParts](../../src/learning/jsParts.ts)에 있습니다. 검사는 [js-problems](../../tests/js-problems.test.ts)와 [js-problems-ui](../../tests/js-problems-ui.test.ts)에 있습니다.
+
+틀린 풀이 고치기의 자료와 규칙은 [fix](../../src/learning/fix/exercises.ts), 목록은 [FixDialog](../../src/components/FixDialog.tsx), 테스트 케이스 탭의 안내는 [FixGuide](../../src/components/FixGuide.tsx)에 있습니다. 검사는 [fix-exercises](../../tests/fix-exercises.test.ts), [fix-records](../../tests/fix-records.test.ts)와 [fix-ui](../../tests/fix-ui.test.ts)에 있습니다.
+
+AI에게 문제 받기의 요청문, 읽기와 검사는 [ask](../../src/learning/ask/request.ts) 폴더, 창은 [AskDialog](../../src/components/AskDialog.tsx)에 있습니다. 검사는 [ask](../../tests/ask.test.ts)와 [ask-ui](../../tests/ask-ui.test.ts)에 있습니다.
+
+CS 이론의 과목 목록, 내용, 채점과 계산은 [cs](../../src/learning/cs/subjects.ts) 폴더, 창은 [CsDialog](../../src/components/CsDialog.tsx), 문제는 [CsQuestion](../../src/components/CsQuestion.tsx), 직접 해 보기는 [CsSims](../../src/components/CsSims.tsx)에 있습니다. 검사는 [cs-content](../../tests/cs-content.test.ts), [cs-engine](../../tests/cs-engine.test.ts)과 [cs-ui](../../tests/cs-ui.test.ts)에 있습니다.
+
+컴퓨터 구조의 내용과 계산은 [arch](../../src/learning/cs/arch/bits.ts) 폴더, 직접 해 보기는 [CsArch](../../src/components/CsArch.tsx)에 있습니다. 검사는 [cs-arch](../../tests/cs-arch.test.ts)와 [cs-subjects-ui](../../tests/cs-subjects-ui.test.ts)에 있습니다.
+
+네트워크의 내용과 계산은 [net](../../src/learning/cs/net/layers.ts) 폴더, 직접 해 보기는 [CsNet](../../src/components/CsNet.tsx)에 있습니다. 검사는 [cs-net](../../tests/cs-net.test.ts)에 있습니다.
+
+데이터베이스의 내용과 계산은 [data](../../src/learning/cs/data/keys.ts) 폴더, 직접 해 보기는 [CsData](../../src/components/CsData.tsx), 서술형 화면은 [CsQuestion](../../src/components/CsQuestion.tsx)에 있습니다. 검사는 [cs-data](../../tests/cs-data.test.ts)와 [cs-essay-ui](../../tests/cs-essay-ui.test.ts)에 있습니다.

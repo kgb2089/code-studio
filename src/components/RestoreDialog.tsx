@@ -102,6 +102,9 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge 
         {all && extras?.session.readings && <p className="text-[var(--text-secondary)]">
           {'코드 읽기 시험 결과를 백업의 ' + extras.session.readings.results.length + '번으로 교체합니다. 지금 치르는 시험은 그대로 둡니다.'}
         </p>}
+        {all && extras?.session.fixes && <p className="text-[var(--text-secondary)]">
+          {'틀린 풀이 고치기 기록을 백업의 ' + Object.keys(extras.session.fixes.items).length + '문제로 교체합니다.'}
+        </p>}
         {all && extras?.session.review && <p className="text-[var(--text-secondary)]">
           {'오늘의 복습 기록을 백업의 ' + Object.keys(extras.session.review.cards).length + '문제로 교체합니다.'}
         </p>}
@@ -119,6 +122,9 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge 
           {extras?.databases || extras?.session.sql
             ? 'SQL 실습은 백업의 ' + [extras.session.sql && '문제 기록 ' + Object.keys(extras.session.sql.answers).length + '문제', extras.databases && '데이터베이스 ' + extras.databases.length + '개'].filter(Boolean).join('와 ') + '로 교체합니다.'
             : 'SQL 실습 기록이 없는 백업이므로 현재 기록과 데이터베이스를 유지합니다.'}
+        </p>}
+        {all && extras?.session.theory && <p className="text-[var(--text-secondary)]">
+          {'CS 이론 기록을 백업의 ' + Object.keys(extras.session.theory.answers).length + '문제로 교체합니다.'}
         </p>}
         <input data-guide="rest-search" value={query} onChange={event => search(event.target.value)} aria-label="백업 파일 검색"
           placeholder="프로젝트 이름 또는 파일 경로 검색" type="search"

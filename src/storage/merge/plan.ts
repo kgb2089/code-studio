@@ -1,4 +1,5 @@
 import { mergeReading } from '../../learning/reading/records';
+import { isFixed, mergeFixes, type FixBook } from '../../learning/fix/records';
 import type { ExamBook } from '../../learning/exam/records';
 import { mergeToday, type TodayBook } from '../../learning/today';
 import { bookSize, cleanTitle, createBook, limits as bookLimits, type Block, type Textbook } from '../../textbook/records';
@@ -105,8 +106,8 @@ export function mergeWorkspace(mine: MergeSide & { session: WorkspaceSession }, 
   const rename = (name: string) => { const found = /^(MY-\d{4})(?=[_.])/.exec(name), next = found && own.renamed.get(found[1]); return next ? next + name.slice(found![1].length) : name; };
   const files = mergeFiles(mine, theirs, pick, now, newId, own.renamed.size ? rename : undefined), books = mergeBooks(mine.textbooks, theirs.textbooks, pick, now), bases = mergeBases(mine.databases, theirs.databases, pick, now);
   const learningProgress = mergeProgress(old.learningProgress, from.learningProgress), dailyLog = mergeDaily(old.dailyLog, from.dailyLog), notebook = mergeNotebook(old.notebook, from.notebook);
-  const grammar = mergeAnswers(old.grammar, from.grammar), sql = mergeAnswers(old.sql, from.sql), exams = mergeExams(old.exams, renameExams(from.exams, own.renamed)), review = mergeToday(old.review, renameToday(from.review, own.renamed)), readings = mergeReading(old.readings, from.readings), testCases = mergeCases(old.testCases ?? [], from.testCases ?? [], newId);
-  const session: WorkspaceSession = { ...old, testCases, ...(learningProgress ? { learningProgress } : {}), ...(dailyLog ? { dailyLog } : {}), ...(notebook ? { notebook } : {}), ...(grammar ? { grammar } : {}), ...(sql ? { sql } : {}), ...(exams ? { exams } : {}), ...(own.book ? { ownProblems: own.book } : {}), ...(review ? { review } : {}), ...(readings ? { readings } : {}) };
+  const grammar = mergeAnswers(old.grammar, from.grammar), sql = mergeAnswers(old.sql, from.sql), theory = mergeAnswers(old.theory, from.theory), exams = mergeExams(old.exams, renameExams(from.exams, own.renamed)), review = mergeToday(old.review, renameToday(from.review, own.renamed)), readings = mergeReading(old.readings, from.readings), fixes = mergeFixes(old.fixes, from.fixes), testCases = mergeCases(old.testCases ?? [], from.testCases ?? [], newId);
+  const session: WorkspaceSession = { ...old, testCases, ...(learningProgress ? { learningProgress } : {}), ...(dailyLog ? { dailyLog } : {}), ...(notebook ? { notebook } : {}), ...(grammar ? { grammar } : {}), ...(sql ? { sql } : {}), ...(theory ? { theory } : {}), ...(exams ? { exams } : {}), ...(own.book ? { ownProblems: own.book } : {}), ...(review ? { review } : {}), ...(readings ? { readings } : {}), ...(fixes ? { fixes } : {}) };
 
   const records: Merged['records'] = [], tell = (name: string, before: unknown, after: unknown, text: string) => { if (!same(before, after)) records.push({ name, text }); };
   const done = (progress = learningProgress) => Object.values(progress?.topics ?? {}).reduce((sum, topic) => sum + Object.keys(topic.completed).length, 0), solved = (book = grammar) => Object.values(book?.answers ?? {}).filter(answer => answer.solvedAt).length;
@@ -117,8 +118,11 @@ export function mergeWorkspace(mine: MergeSide & { session: WorkspaceSession }, 
   tell('오답 노트', old.notebook, notebook, grew(old.notebook?.entries.length ?? 0, notebook?.entries.length ?? 0, '문제가', '개로', '문제마다 나중 기록을 씁니다.'));
   tell('문법 문제', old.grammar, grammar, grew(right(old.grammar), right(grammar), '맞힌 문제가', '개로', '문제마다 나중 결과를 씁니다.'));
   tell('SQL 문제', old.sql, sql, grew(right(old.sql), right(sql), '맞힌 문제가', '개로', '문제마다 나중 결과를 씁니다.'));
+  tell('CS 이론', old.theory, theory, grew(right(old.theory), right(theory), '맞힌 문제가', '개로', '문제마다 나중 결과를 씁니다.'));
   tell('모의시험', old.exams?.results ?? [], exams?.results ?? [], grew(old.exams?.results.length ?? 0, exams?.results.length ?? 0, '결과가', '개로', '최근 시험부터 남깁니다.'));
   tell('코드 읽기 시험', old.readings?.results ?? [], readings?.results ?? [], grew(old.readings?.results.length ?? 0, readings?.results.length ?? 0, '결과가', '개로', '최근 시험부터 남깁니다.'));
+  const mended = (book?: FixBook) => Object.values(book?.items ?? {}).filter(isFixed).length;
+  tell('틀린 풀이 고치기', old.fixes, fixes, grew(mended(old.fixes), mended(fixes), '고친 풀이가', '개로', '문제마다 먼저 해낸 때를 남깁니다.'));
   tell('오늘의 복습', old.review, review, grew(Object.keys(old.review?.cards ?? {}).length, Object.keys(review?.cards ?? {}).length, '기록한 문제가', '개로', '문제마다 나중에 푼 결과를 씁니다.'));
   tell('테스트 케이스', old.testCases ?? [], testCases, grew(old.testCases?.length ?? 0, testCases.length, '테스트가', '개로', '두 기기의 것을 모읍니다.'));
   const differences = [...files.differences, ...own.differences, ...books.differences, ...bases.differences], added = [...files.added, ...own.added, ...books.added, ...bases.added];
