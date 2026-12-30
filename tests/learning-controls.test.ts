@@ -2,6 +2,7 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { jumpPart } from './hub-tools';
 import { LearningPanel } from '../src/components/LearningPanel';
 import { ALL_LEARNING_TOPICS, generateLearningSteps } from '../src/learning';
 import { syncThemeColor } from '../src/utils/pwa';
@@ -29,15 +30,15 @@ const setValue=(input:HTMLInputElement,value:string)=>act(async()=>{
 const seek=(n:number)=>setValue(slider(),String(n));
 const type=(s:string)=>setValue(field(),s);
 const idx=()=>Number(slider().value);
-function Harness({initial,busy}:{initial:string;busy:boolean}){
+function Harness({initial,busy,away}:{initial:string;busy:boolean;away?:boolean}){
   const [topicId,setTopic]=React.useState(initial);
   const [full,setFull]=React.useState(false);
   return React.createElement(LearningPanel,{
     topicId, isFullscreen:full, onSelectTopic:setTopic, onToggleFullscreen:()=>setFull(!full),
-    runPractice:trace,runPracticeOutput:run,onCopyToEditor:copy,busy,
+    runPractice:trace,runPracticeOutput:run,onCopyToEditor:copy,busy,cover:away?'목록':undefined,
   });
 }
-const render=(initial='algo-bubble-sort',busy=false)=>act(async()=>root.render(React.createElement(Harness,{initial,busy})));
+const render=(initial='algo-bubble-sort',busy=false,away=false)=>act(async()=>root.render(React.createElement(Harness,{initial,busy,away})));
 beforeEach(()=>{
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT',true);
   host=document.createElement('div');
@@ -81,20 +82,20 @@ it.each(ALL_LEARNING_TOPICS)('$id · 240px 패널에서 단계 범위와 조작,
 });
 
 it.each([
-  ['overview','h3'],['input','.learning-input input'],['steps','[aria-label="학습 단계 그림"]'],
-  ['playback','input[type=range]'],['code','[aria-label="예제 코드"]'],['practice','h4[tabindex="-1"]'],
-])('이동 메뉴로 %s에 초점을 옮기고 단계와 미적용 입력을 유지한다',async(value,selector)=>{
+  ['overview','h3'],['steps','[aria-label="학습 단계 그림"]'],
+  ['efficiency','details.border-b[class*=sky]'],['code','[aria-label="예제 코드"]'],['practice','h4[tabindex="-1"]'],
+])('이동 단추로 %s에 초점을 옮기고 단계와 미적용 입력을 유지한다',async(value,selector)=>{
   await render();
   await seek(2);
   await type('3, 2, 1');
   const target=host.querySelector<HTMLElement>(selector)!;
   target.scrollIntoView=vi.fn();
-  await select('학습 구역 이동',value);
+  await jumpPart(host,value);
   expect(document.activeElement).toBe(target);
   expect(target.scrollIntoView).toHaveBeenCalledOnce();
   expect(idx()).toBe(2);
   expect(field().value).toBe('3, 2, 1');
-  expect(host.querySelector<HTMLSelectElement>('[aria-label="학습 구역 이동"]')!.value).toBe('');
+  expect(host.querySelector('[data-help=learn-jump] [aria-current]')!.getAttribute('data-part')).toBe(value);
 });
 it.each([{isComposing:true},{keyCode:229},{ctrlKey:true},{metaKey:true},{altKey:true},{shiftKey:true},{repeat:true}])(
   '조합 중이거나 변형된 Enter는 적용하지 않는다 · %j',async flags=>{
@@ -153,13 +154,14 @@ it('재생 중 키 반복으로 토글되지 않고 수동 이동으로 타이�
   await click('일시정지');
   expect(btn('재생')).toBeTruthy();
 });
-it.each(['input','slider','menu'])('재생 중 %s 조작은 자동 이동을 멈춘다',async mode=>{
+it.each(['input','slider','menu','away'])('재생 중 %s 조작은 자동 이동을 멈춘다',async mode=>{
   vi.useFakeTimers();
   await render();
   await click('재생');
   if (mode==='input') await type('3,1');
   if (mode==='slider') await seek(3);
-  if (mode==='menu') await select('학습 구역 이동','input');
+  if (mode==='menu') await jumpPart(host,'code');
+  if (mode==='away') await render('algo-bubble-sort',false,true);
   await act(async()=>{vi.advanceTimersByTime(1000);});
   expect(idx()).toBe(mode==='slider'?3:0);
   expect(btn('재생')).toBeTruthy();

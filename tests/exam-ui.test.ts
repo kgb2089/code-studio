@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openFromHub } from './hub-tools';
 import App from '../src/App';
 import { RuntimeController } from '../src/engines/runtimeController';
 import { startExam, type ExamBook } from '../src/learning/exam/records';
@@ -58,7 +59,7 @@ afterEach(async () => { await close(); host.remove(); vi.restoreAllMocks(); vi.u
 
 it('길이, 범위와 언어를 골라 새 시험을 시작한다', async () => {
   await openWith(); expect(bar()).toBeNull();
-  await click(button('학습 모드')); await choose('학습 구역 이동', 'exam'); await until(dialog);
+  await click(button('학습 모드')); await openFromHub(host, 'exam'); await until(dialog);
   await click(button('중급 문제 줄이기', dialog())); await click(button('입문 문제 늘리기', dialog())); await choose('시험 시간', '20');
   await click(button('직접 고르기', dialog())); expect(button('3문제 20분 시험 시작', dialog()).disabled).toBe(true);
   const boxes = [...dialog().querySelectorAll<HTMLInputElement>('input[type=checkbox]')]; expect(boxes).toHaveLength(28); await click(boxes[0]);
@@ -69,7 +70,7 @@ it('길이, 범위와 언어를 골라 새 시험을 시작한다', async () => 
 });
 
 it('문제가 모자라면 시작하지 않는다', async () => {
-  await openWith(); await click(button('학습 모드')); await choose('학습 구역 이동', 'bank'); await click(button('모의시험')); await until(dialog); expect(host.querySelectorAll('dialog')).toHaveLength(1);
+  await openWith(); await click(button('학습 모드')); await openFromHub(host, 'bank'); await click(button('모의시험', host.querySelector('dialog')!)); await until(dialog); expect(host.querySelectorAll('dialog')).toHaveLength(1);
   for (let i = 0; i < 3; i++) await click(button('입문 문제 늘리기', dialog()));
   await click(button('직접 고르기', dialog())); await click(dialog().querySelector<HTMLElement>('input[type=checkbox]')!);
   await click(button('6문제 90분 시험 시작', dialog())); await until(() => dialog().querySelector('[role=alert]')); expect(dialog().querySelector('[role=alert]')!.textContent).toContain('모자랍니다');
@@ -84,7 +85,7 @@ it('시험용 새 파일에 풀고, 힌트와 숨겨진 테스트는 닫아 둔�
   vi.spyOn(RuntimeController.prototype, 'runCode').mockImplementation(async ({ stdin }) => ran(first.samples.find(sample => sample.input === stdin)!.output));
   await click(button('예시 채점', panel)); expect(panel.textContent).toContain('예시에 없는 입력도');
   await click(button('문제 보기', panel)); await until(() => dialog()?.querySelector('.bank-title')); expect(dialog().querySelector('.bank-title')!.textContent).toBe(first.title);
-  await click(button('모의시험 닫기')); await click(button('학습 모드')); await choose('학습 구역 이동', 'bank'); await click([...host.querySelectorAll<HTMLElement>('.bank-row')].find(el => el.textContent!.includes('CS-101'))!);
+  await click(button('모의시험 닫기')); await click(button('학습 모드')); await openFromHub(host, 'bank'); await click([...host.querySelectorAll<HTMLElement>('.bank-row')].find(el => el.textContent!.includes('CS-101'))!);
   expect(host.querySelector('dialog')!.textContent).toContain('지금 치르는 모의시험에 나온 문제'); expect(host.querySelector('dialog')!.textContent).not.toContain('힌트 1 열기');
 });
 
@@ -110,7 +111,7 @@ it('제출하면 그때의 코드로 모두 채점하고 결과와 약한 분야
   const [result] = saved().results; expect(saved().current).toBeUndefined(); expect(result).toMatchObject({ no: 1, timeUp: false, items: [{ id: 'CS-101', passed: 2, trouble: 'output' }, { id: 'CS-103', passed: 0, empty: true }] }); expect(result.usedMs).toBeGreaterThanOrEqual(5 * minute);
   expect(dialog().textContent).toContain('배열'); expect(dialog().textContent).toContain('쓰지 않음'); expect(dialog().textContent).toContain('출력이 다른 테스트가 있습니다'); expect(bar()).toBeNull();
   await until(() => button('1번 문제와 해설 보기', dialog())); await click(button('1번 문제와 해설 보기', dialog())); expect(dialog()).toBeNull(); expect(host.querySelector('dialog')!.textContent).toContain('힌트 1 열기');
-  await click(button('문제은행 닫기')); await click(button('학습 모드')); await choose('학습 구역 이동', 'exam'); await until(dialog); if (button('시험 목록', dialog())) await click(button('시험 목록', dialog()));
+  await click(button('문제은행 닫기')); await click(button('학습 모드')); await openFromHub(host, 'exam'); await until(dialog); if (button('시험 목록', dialog())) await click(button('시험 목록', dialog()));
   expect(dialog().querySelector('[aria-label="지난 시험"]')!.textContent).toContain('0/2문제'); expect(button('약한 분야', dialog())).toBeTruthy();
 });
 

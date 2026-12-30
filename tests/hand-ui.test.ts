@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openFromHub } from './hub-tools';
 import App from '../src/App';
 import { RuntimeController } from '../src/engines/runtimeController';
 import { handSheet } from '../src/learning/hand/answers';
@@ -19,7 +20,7 @@ const button = (name: string, scope: ParentNode = board()) => [...scope.querySel
 const click = (el: HTMLElement) => act(async () => el.click()), until = async (check: () => unknown) => { for (let i = 0; i < 200; i++) { if (check()) return; await act(async () => { await new Promise(resolve => setTimeout(resolve, 15)); }); } throw new Error('기다린 화면이 나오지 않았습니다: ' + host.textContent!.slice(-500)); };
 const put = (el: HTMLInputElement | HTMLSelectElement, value: string) => act(async () => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')!.set!.call(el, value); el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); });
 const cell = (row: number, name: string) => board().querySelector<HTMLInputElement>(`input[aria-label="${row}번째 줄 ${name}"]`)!, rows = () => [...board().querySelectorAll('.bank-row')], status = () => board().querySelector('.hand-verdict')?.textContent;
-const openBoard = async () => { if (!host.querySelector('.learning-jump')) await click([...host.querySelectorAll('button')].find(el => el.textContent!.trim() === '학습 모드')!); await until(() => host.querySelector('.learning-jump')); await put(host.querySelector<HTMLSelectElement>('.learning-jump')!, 'hand'); await until(board); };
+const openBoard = async () => { await openFromHub(host, 'hand'); await until(board); };
 const fill = async (id: string, language: 'python' | 'c', until = Infinity) => { const { columns, rows } = handSheet(id, language); for (const [i, row] of rows.entries()) if (i < until) for (const { key, label } of columns) if (row.cells[key] !== undefined) await put(cell(i + 1, label), row.cells[key]); };
 
 beforeEach(async () => {

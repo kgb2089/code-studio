@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openField } from './hub-tools';
 import App from '../src/App';
 import * as db from '../src/storage/db';
 import { createInitialData, DEFAULT_SETTINGS } from '../src/storage/defaults';
@@ -15,9 +16,9 @@ vi.mock('../src/components/EditorPane', () => ({ EditorPane: (props: typeof edit
 
 let root: Root | undefined;
 let host: HTMLElement;
-const all = (text: string) => [...host.querySelectorAll('button')].filter(el => el.textContent?.trim() === text || el.getAttribute('aria-label') === text);
+const all = (text: string) => [...host.querySelectorAll<HTMLButtonElement>('button:not([data-help^=topic-] *)')].filter(el => el.textContent?.trim() === text || el.getAttribute('aria-label') === text);
 const button = (text: string) => all(text)[0];
-const like = (pattern: RegExp) => [...host.querySelectorAll('button')].find(el => pattern.test(el.textContent ?? ''))!;
+const like = (pattern: RegExp) => [...host.querySelectorAll<HTMLButtonElement>('button:not([data-help^=topic-] *)')].find(el => pattern.test(el.textContent ?? ''))!;
 const click = (el: HTMLElement) => act(async () => el.click());
 const press = (text: string) => { const el = button(text); if (!el) throw new Error(`${text} 없음 · ${host.textContent?.slice(-600)}`); return click(el); };
 const input = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => act(async () => {
@@ -38,7 +39,7 @@ async function mount(extra: Partial<WorkspaceSession> = {}) {
   await act(async () => root!.render(React.createElement(App)));
   await act(async () => { await load.mock.results.at(-1)!.value; });
   await settle();
-  await press('학습 모드'); await press('문법');
+  await press('학습 모드'); await openField(host, '문법');
 }
 const open = async (tab: '설명' | '문제', title = '') => {
   await click([...host.querySelectorAll<HTMLButtonElement>('[aria-label="문법 언어"] button')][1]); await click(like(/헤더와 파일 나누기/)); await act(async () => { await grammarLoaders['C-12'](); });

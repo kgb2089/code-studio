@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openFromHub } from './hub-tools';
 import App from '../src/App';
 import { RuntimeController } from '../src/engines/runtimeController';
 import * as backup from '../src/storage/backup';
@@ -29,7 +30,7 @@ const put = (el: HTMLElement, value: string) => act(async () => {
 const article = (name: string) => dialog().querySelector<HTMLElement>(`article[aria-label="${name}"]`)!;
 const field = (name: string) => [...dialog().querySelectorAll('.own-field')].find(el => el.querySelector('b')!.textContent === name)!.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea, select')!;
 const ran = (stdout: string, more: Partial<ExecutionResult> = {}): ExecutionResult => ({ language: 'python', ok: true, stdout, stderr: '', diagnostics: [], exitCode: 0, executionTimeMs: 3, ...more });
-const show = async () => { await click(button('내 교재')); await until(() => dialog()?.querySelector('.exam-stack')); };
+const show = async () => { await openFromHub(host, 'book'); await until(() => dialog()?.querySelector('.exam-stack')); };
 const saved = async (check: (books: Textbook[]) => unknown) => { for (let i = 0; i < 150; i++) { const books = await db.loadBooks(); if (check(books)) return books; await pause(); } throw new Error('저장되지 않았습니다: ' + JSON.stringify(await db.loadBooks()).slice(0, 400)); };
 const kinds = () => [...dialog().querySelectorAll('article')].map(el => el.getAttribute('aria-label')!.replace(/^\d+번째 /, ''));
 

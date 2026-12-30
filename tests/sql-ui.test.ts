@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openFromHub } from './hub-tools';
 import App from '../src/App';
 import { RuntimeController } from '../src/engines/runtimeController';
 import { createBase } from '../src/sql/bases';
@@ -41,7 +42,7 @@ const close = () => act(async () => root.unmount());
 async function open(...bases: SqlBase[]) {
   const data = createInitialData(); await db.replaceWorkspaceInDB(data.projects, data.files, DEFAULT_SETTINGS, data.session, undefined, undefined, undefined, bases); await mount();
 }
-const show = async () => { await click(button('SQL 실습', host)); await until(() => dialog()?.querySelector('.sql-tables')); };
+const show = async () => { await openFromHub(host, 'sql'); await until(() => dialog()?.querySelector('.sql-tables')); };
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -88,5 +89,5 @@ it('전체 백업에 실습 자료를 넣고, 읽지 못하면 빼고 알린다'
   const zips: { extras?: { databases?: SqlBase[] } }[] = []; URL.revokeObjectURL = () => {}; URL.createObjectURL = blob => { void backup.importBackupZip(new File([blob as Blob], 'a.zip')).then(got => { zips.push(got as never); }); return 'blob:x'; };
   await open(createBase('내 자료', 'CREATE TABLE a (b);')); const backUp = async () => { await click(host.querySelector<HTMLElement>('button[title*="설정"], button[aria-label*="설정"]')!); await click(button('전체 백업 (ZIP)', host)); };
   await backUp(); await until(() => zips[0]?.extras); expect(zips[0].extras!.databases!.map(base => base.title)).toEqual(['내 자료']); vi.spyOn(db, 'loadBases').mockRejectedValue(new Error('읽기 실패')); await backUp(); await until(() => zips[1]?.extras); expect(zips[1].extras!.databases).toBeUndefined(); await until(() => host.textContent!.includes('SQL 실습 자료를 읽지 못해'));
-  await click(button('설정 닫기', host)); await click(button('SQL 실습', host)); await until(() => dialog()?.textContent!.includes('저장한 자료를 읽지 못했습니다')); await until(() => dialog().querySelector('.sql-tables'));
+  await click(button('설정 닫기', host)); await openFromHub(host, 'sql'); await until(() => dialog()?.textContent!.includes('저장한 자료를 읽지 못했습니다')); await until(() => dialog().querySelector('.sql-tables'));
 });

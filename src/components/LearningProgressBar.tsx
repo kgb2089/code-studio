@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronDown, LayoutDashboard, Library, LocateFixed, NotebookPen } from 'lucide-react';
+import { Check, ChevronDown, LocateFixed } from 'lucide-react';
 import { activities, activityIds, type Activity, type TopicProgress } from '../learning/progress';
 
 interface Props {
@@ -10,11 +10,7 @@ interface Props {
   hasRecords: boolean;
   longInput: boolean;
   jump(section: string): void;
-  openNotes?: () => void;
-  unsolved?: number;
   full?: boolean;
-  openBank(): void;
-  openDashboard(): void;
   toggle(id: Activity): void;
   reset(all: boolean): void;
 }
@@ -33,7 +29,7 @@ export function CompletionButton({ activity, item, toggle }: Pick<Props, 'item' 
   </button>;
 }
 
-export function LearningProgressBar({ title, item, index, count, hasRecords, longInput, jump, openBank, openNotes, unsolved, full, openDashboard, toggle, reset }: Props) {
+export function LearningProgressBar({ title, item, index, count, hasRecords, longInput, jump, full, toggle, reset }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [confirm, setConfirm] = useState<'topic' | 'all'>();
   const done = Object.keys(item?.completed ?? {}).length;
@@ -56,15 +52,6 @@ export function LearningProgressBar({ title, item, index, count, hasRecords, lon
         onClick={() => jump('steps')} aria-label="이어서 학습">
         <LocateFixed size={14} aria-hidden /> {index + 1}단계 이어보기
       </button>
-      <button data-help="learn-board" type="button" className="study-open" aria-haspopup="dialog" onClick={openDashboard}>
-        <LayoutDashboard size={15} aria-hidden />대시보드
-      </button>
-      <button data-help="learn-bank" type="button" className="study-open" aria-haspopup="dialog" onClick={openBank}>
-        <Library size={15} aria-hidden />문제은행
-      </button>
-      {openNotes && <button data-help="learn-notes" type="button" className="study-open" aria-haspopup="dialog" aria-label="오답 노트" onClick={openNotes}>
-        <NotebookPen size={15} aria-hidden />오답 노트<span aria-label="복습할 문제 수">{unsolved}</span>
-      </button>}
     </div>
     {full && <p role="alert">오답 노트가 가득 차 새 문제는 기록되지 않습니다. 노트에서 일부 기록을 삭제하세요.</p>}
     {longInput && <p role="status">긴 입력은 현재 화면에서만 사용합니다. 다시 열면 기본 입력의 첫 단계로 돌아갑니다.</p>}

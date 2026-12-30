@@ -241,13 +241,13 @@ import { emptyNotebook, type Notebook } from '../src/learning/review';
 import { emptyProgress } from '../src/learning/progress';
 
 it.each(['같은 실행 기록','오답 노트'])('배낭 선택을 %s에서 바로잡으면 원래 오답을 해결한다',async mode=>{
-  let book: Notebook;
+  let book: Notebook, show = () => {};
   function Panel() {
-    const [state,setNotebook] = React.useState(emptyNotebook);
+    const [state,setNotebook] = React.useState(emptyNotebook), [enter,setEnter] = React.useState<'notes'>(); show = () => setEnter('notes');
     book = state;
     return React.createElement(LearningPanel,{
       topicId:'algo-dp',isFullscreen:false,onToggleFullscreen:vi.fn(),onSelectTopic:vi.fn(),
-      onCopyToEditor:copy,runPractice,busy:false,notebook:state,setNotebook,progress:emptyProgress,setProgress:vi.fn(),
+      onCopyToEditor:copy,runPractice,busy:false,notebook:state,setNotebook,progress:emptyProgress,setProgress:vi.fn(),enter,onEntered:()=>setEnter(undefined),
     });
   }
   await act(async()=>root.render(React.createElement(Panel)));
@@ -258,7 +258,7 @@ it.each(['같은 실행 기록','오답 노트'])('배낭 선택을 %s에서 바
   expect(book!.entries[0]).toMatchObject({problem:{kind:'bag',index:0,input:'cap 0 | 0:8'},answers:['A · 담지 않기']});
   if (mode==='오답 노트') {
     await apply('cap 3 | 1:7');
-    await click('오답 노트');
+    await act(async()=>show());
     await click('다시 풀기');
     expect(select().disabled).toBe(true);
     runPractice.mockResolvedValueOnce(sample()).mockResolvedValueOnce(compactSample());

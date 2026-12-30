@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { jumpPart } from './hub-tools';
 import App from '../src/App';
 import * as db from '../src/storage/db';
 import * as backup from '../src/storage/backup';
@@ -35,7 +36,7 @@ const type = (value: string) => act(async () => {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 });
 const submit = () => click(button('적용', lab()!));
-const open = () => choose('학습 구역 이동', 'lab');
+const open = () => jumpPart(host, 'lab');
 const result = (stdout: string, extra: Partial<ExecutionResult> = {}): ExecutionResult => ({
   language: 'python', ok: true, stdout, stderr: '', diagnostics: [], exitCode: 0, executionTimeMs: 3, ...extra });
 
@@ -68,13 +69,13 @@ afterEach(async () => {
 });
 
 it('관련 주제에서만 나오고 열었을 때만 그린다', async () => {
-  const options = () => [...host.querySelectorAll('select[aria-label="학습 구역 이동"] option')].map(el => el.textContent);
-  expect(options()).toContain('심화 실습');
+  const options = () => [...host.querySelectorAll('[data-help=learn-jump] button')].map(el => el.textContent);
+  expect(options()).toContain('심화');
   expect(lab()).toBeNull();
   await open();
   expect(lab()).toBeTruthy();
   await choose('학습 주제 선택', 'ds-array');
-  expect(options()).not.toContain('심화 실습');
+  expect(options()).not.toContain('심화');
   expect(lab()).toBeNull();
 });
 

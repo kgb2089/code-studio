@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openFromHub } from './hub-tools';
 import App from '../src/App';
 import { RuntimeController } from '../src/engines/runtimeController';
 import { problemFile } from '../src/learning/own/exchange';
@@ -50,7 +51,7 @@ async function openWith(ownProblems?: OwnBook) {
 }
 const show = async () => {
   await click(button('학습 모드'));
-  await put(host.querySelector<HTMLSelectElement>('select[aria-label="학습 구역 이동"]')!, 'own');
+  await openFromHub(host, 'own');
   await until(dialog);
 };
 const row = (title: string) => [...dialog().querySelectorAll<HTMLElement>('.bank-row')].find(el => el.textContent!.includes(title))!;
@@ -120,7 +121,7 @@ it('파일로 내보내고, 받은 파일은 확인한 뒤 고른 문제만 넣�
 });
 
 it('편집기에 연 코드를 풀이로 넣고, 문제은행에서도 연다', async () => {
-  await openWith(); await click(button('학습 모드')); await put(host.querySelector<HTMLSelectElement>('select[aria-label="학습 구역 이동"]')!, 'bank'); await click(button('내 문제')); await until(dialog); expect(host.querySelectorAll('dialog')).toHaveLength(1);
+  await openWith(); await click(button('학습 모드')); await openFromHub(host, 'bank'); await click(button('내 문제', host.querySelector('dialog')!)); await until(dialog); expect(host.querySelectorAll('dialog')).toHaveLength(1);
   await click(button('새 문제 만들기', dialog())); const { name, content } = editor.activeFile; expect(name).toMatch(/\.py$/); await click(button(`편집기의 ${name} 넣기`, dialog())); expect(field('Python 풀이').value).toBe(content);
   await click(button('C17', dialog())); expect(button(`편집기의 ${name} 넣기`, dialog())).toBeUndefined(); expect(field('C17 풀이').value).toBe(''); expect(button('풀이로 테스트 확인', dialog()).disabled).toBe(true);
 });

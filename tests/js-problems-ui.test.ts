@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openFromHub } from './hub-tools';
 import App from '../src/App';
 import { runJavaScript } from '../src/engines/js/runner';
 import { RuntimeController } from '../src/engines/runtimeController';
@@ -29,7 +30,7 @@ beforeEach(async () => {
   await click(button('JavaScript'));
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
-async function openFrost() { if (!button('문제은행')) await click(button('학습 모드')); await click(button('문제은행')); await until(board); await click([...board().querySelectorAll<HTMLButtonElement>('.bank-row')].find(row => row.textContent!.includes('CS-101'))!); }
+async function openFrost() { await openFromHub(host, 'bank'); await until(board); await click([...board().querySelectorAll<HTMLButtonElement>('.bank-row')].find(row => row.textContent!.includes('CS-101'))!); }
 
 describe('JavaScript로 풀기', () => {
   it('문제은행에서 풀이를 만들고 숨겨진 테스트까지 채점한 뒤 다른 언어로 옮겨 간다', async () => {

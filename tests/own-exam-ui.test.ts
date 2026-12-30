@@ -3,6 +3,8 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openFromHub } from './hub-tools';
+import type { HubId } from '../src/learning/hub';
 import App from '../src/App';
 import { RuntimeController } from '../src/engines/runtimeController';
 import { startExam, type ExamBook } from '../src/learning/exam/records';
@@ -18,7 +20,7 @@ const dialog = () => host.querySelector<HTMLElement>('[data-guide-zone="exam"]')
 const button = (text: string, scope: ParentNode = host) => [...scope.querySelectorAll('button')].find(el => el.textContent?.replace(/\s+/g, ' ').trim() === text || el.getAttribute('aria-label') === text)!;
 const click = (el: HTMLElement) => act(async () => el.click());
 const until = async (check: () => unknown) => { for (let i = 0; i < 200; i++) { if (check()) return; await act(async () => { await new Promise(resolve => setTimeout(resolve, 15)); }); } throw new Error('기다린 화면이 나오지 않았습니다: ' + host.textContent!.slice(-500)); };
-const jump = (value: string) => act(async () => { const el = host.querySelector<HTMLSelectElement>('[data-help="learn-jump"]')!; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(el, value); el.dispatchEvent(new Event('change', { bubbles: true })); });
+const jump = (value: HubId) => openFromHub(host, value);
 const saved = () => db.loadWorkspaceSnapshotSync()!.session!;
 const fields = (title: string, level: '입문' | '중급' = '입문') => ({ ...blankFields(), title, level, statement: title + '를 구하세요.', samples: [{ input: '3', output: '6' }], hidden: [{ label: '0', input: '0', output: '0' }] });
 const ownProblems: OwnBook = addOwn(undefined, [fields('어려운 문제', '중급'), fields('두 배'), fields('빼는 문제')], 1000).book!;

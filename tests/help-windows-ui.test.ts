@@ -3,6 +3,8 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openFromHub } from './hub-tools';
+import type { HubId } from '../src/learning/hub';
 import App from '../src/App';
 import { itemElements, measure } from '../src/help/measure';
 import type { HelpItem } from '../src/help/topics';
@@ -19,7 +21,7 @@ const until = async (check: () => unknown) => { for (let i = 0; i < 200; i++) { 
 const title = () => guide().querySelector('h2')!.textContent, names = () => [...guide().querySelectorAll('.help-mark')].map(el => el.getAttribute('aria-label')!.replace(/^\d+번 /, ''));
 const ask = async (id: string) => { await click(button('이 창의 사용법', box(id))); await until(() => guide()?.querySelector('h2 span')); };
 const press = (key: string) => act(async () => { guide().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); });
-const jump = async (value: string) => { const select = host.querySelector<HTMLSelectElement>('[data-help="learn-jump"]')!; await act(async () => { Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, value); select.dispatchEvent(new Event('change', { bubbles: true })); }); };
+const jump = (value: HubId) => openFromHub(host, value);
 
 // jsdom은 자리를 재지 않는다. 표시를 단 것을 창 안에 위에서부터 놓는다.
 function layout(this: Element) {
@@ -51,13 +53,13 @@ it('설명을 닫아도 창은 그대로 있고, 설명하는 동안 창의 단�
 });
 
 it('문제은행은 목록과 문제 화면을 따로 설명한다', async () => {
-  await click(button('학습 모드')); await until(() => host.querySelector('[data-help="learn-jump"]')); await jump('bank'); await until(() => box('bank')); await ask('bank'); expect(names()).toEqual(['모의시험', '문제 묶음', '난이도', '개념과 검색', '조건 초기화', '문제 목록']);
+  await click(button('학습 모드')); await until(() => host.querySelector('[data-help="learn-hub"]')); await jump('bank'); await until(() => box('bank')); await ask('bank'); expect(names()).toEqual(['모의시험', '문제 묶음', '난이도', '개념과 검색', '조건 초기화', '문제 목록']);
   await click(button('사용법 닫기', guide())); await click(box('bank').querySelector<HTMLElement>('.bank-row')!); await ask('bank'); expect(names()).toEqual(['문제 설명', '입출력 예시', '풀이 언어', '입출력 규칙', '풀이 시작', '힌트', '이전과 다음']);
   await press('Escape'); expect(box('bank').querySelector('[data-guide="work-text"]')).toBeTruthy();
 });
 
 it('모의시험, 내 문제와 대시보드에서도 지금 화면에 있는 것만 설명한다', async () => {
-  await click(button('학습 모드')); await until(() => host.querySelector('[data-help="learn-jump"]'));
+  await click(button('학습 모드')); await until(() => host.querySelector('[data-help="learn-hub"]'));
   await jump('exam'); await until(() => box('exam')); await ask('exam'); expect(names()).toEqual(['시험 길이', '문제 수와 시간', '시험 범위', '시험 언어', '시험 규칙', '시험 시작']); await press('Escape'); await click(button('모의시험 닫기'));
   await jump('own'); await until(() => box('own')); await ask('own'); expect(names()).toEqual(['새 문제 만들기', '파일에서 받기']); await press('Escape'); await click(button('새 문제 만들기', box('own'))); await ask('own'); expect(names()).toEqual(['문제 내용', '예시', '숨겨진 테스트', '정답 코드의 언어', '풀이로 확인', '빈 출력 채우기', '문제 저장']); await press('Escape'); await click(button('내 문제 닫기'));
   await jump('dashboard'); await until(() => box('dashboard')); await ask('dashboard'); expect(names()).toContain('목표와 기록'); expect(names()).not.toContain('하루 목표'); await press('Escape'); await click(button('학습 목표와 일별 기록')); await ask('dashboard'); expect(names()).toEqual(['오늘의 학습', '하루 목표', '최근 7일', '날짜 고르기']);

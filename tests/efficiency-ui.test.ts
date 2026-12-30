@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { jumpPart } from './hub-tools';
 import App from '../src/App';
 import { RuntimeController } from '../src/engines/runtimeController';
 import { efficiencies, efficiencyOf } from '../src/learning/efficiency';
@@ -27,7 +28,7 @@ const rows = () => [...lab().querySelectorAll('tbody tr')].map(row => [...row.ch
 const cases = () => [...lab().querySelectorAll('[aria-label="입력과 방법"] button')].map(el => el.querySelector('b')!.textContent);
 const guesses = () => [...lab().querySelectorAll('[aria-label="다음 횟수 예측"] button')].map(el => el.textContent);
 const result = (stdout: string, extra: Partial<ExecutionResult> = {}): ExecutionResult => ({ language: 'python', ok: true, stdout, stderr: '', diagnostics: [], exitCode: 0, executionTimeMs: 1234, ...extra });
-const open = async (topic: string) => { await choose('학습 주제 선택', topic); await choose('학습 구역 이동', 'efficiency'); await vi.waitFor(() => { if (!lab()) throw new Error('아직'); }, { timeout: 5000 }); await act(async () => {}); };
+const open = async (topic: string) => { await choose('학습 주제 선택', topic); await jumpPart(host, 'efficiency'); await vi.waitFor(() => { if (!lab()) throw new Error('아직'); }, { timeout: 5000 }); await act(async () => {}); };
 
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);

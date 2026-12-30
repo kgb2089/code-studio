@@ -270,13 +270,13 @@ import { emptyNotebook, type Notebook } from '../src/learning/review';
 import { emptyProgress } from '../src/learning/progress';
 
 it.each(['팩토리얼','피보나치'])('%s의 호출 범위, 언어, 오답 칸을 복습 화면에서 재현하고 해결한다',async kind => {
-  let book: Notebook;
+  let book: Notebook, show = () => {};
   function Panel() {
-    const [state,setNotebook] = React.useState(emptyNotebook);
+    const [state,setNotebook] = React.useState(emptyNotebook), [enter,setEnter] = React.useState<'notes'>(); show = () => setEnter('notes');
     book = state;
     return React.createElement(LearningPanel,{
       topicId:'algo-recursion',isFullscreen:false,onToggleFullscreen:vi.fn(),onSelectTopic:vi.fn(),
-      onCopyToEditor:copy,runPractice:runner,busy:false,notebook:state,setNotebook,progress:emptyProgress,setProgress:vi.fn(),
+      onCopyToEditor:copy,runPractice:runner,busy:false,notebook:state,setNotebook,progress:emptyProgress,setProgress:vi.fn(),enter,onEntered:()=>setEnter(undefined),
     });
   }
   await act(async () => root.render(React.createElement(Panel)));
@@ -289,7 +289,7 @@ it.each(['팩토리얼','피보나치'])('%s의 호출 범위, 언어, 오답 �
   await (fib ? fibWrite : write)(['0',...correct.slice(1)]);
   await submit();
   expect(book!.entries[0].missed).toEqual(correct.map((_,i) => !i));
-  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="오답 노트"]')!.click());
+  await act(async()=>show());
   const box = host.querySelector('dialog')!;
   await act(async () => box.querySelector<HTMLButtonElement>('[data-retry]')!.click());
   const form = box.querySelector('form')!;

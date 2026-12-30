@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openFromHub } from './hub-tools';
 import App from '../src/App';
 import { runJavaScript } from '../src/engines/js/runner';
 import { RuntimeController } from '../src/engines/runtimeController';
@@ -31,7 +32,7 @@ beforeEach(async () => {
   await click(button('JavaScript')); await click(button('학습 모드'));
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
-async function open() { await choose('학습 구역 이동', 'fix'); await until(board); }
+async function open() { await openFromHub(host, 'fix'); await until(board); }
 async function begin(id = 'CS-101') { await open(); await click(row(id)); await until(() => button('고치기 시작', board())); await click(button('고치기 시작', board())); await until(() => editor.activeFile.name === id + '_고치기.js'); await until(guide); }
 
 describe('틀린 풀이 고치기', () => {
@@ -40,7 +41,7 @@ describe('틀린 풀이 고치기', () => {
     await click(row('CS-101')); await until(() => board().querySelector('.fix-code')); expect(button('JavaScript', board()).getAttribute('aria-pressed')).toBe('true'); expect(board().querySelector('.fix-code')!.textContent).toBe(wrongCode(frost, fix, 'javascript'));
     await click(button('C17', board())); expect(board().querySelector('.fix-code')!.textContent).toBe(wrongCode(frost, fix, 'c')); expect(board().textContent).not.toContain(fix.why); await click(button('JavaScript', board()));
     await click(button('고치기 시작', board())); await until(() => editor.activeFile.name === 'CS-101_고치기.js'); expect(editor.activeFile.content).toBe(wrongCode(frost, fix, 'javascript')); await until(guide); expect(host.textContent).not.toContain('힌트 0/3');
-    await click(button('문제은행')); await until(() => host.querySelector('[data-guide-zone="bank"]')); expect(host.querySelector('[data-guide-zone="bank"] .bank-row')!.textContent).not.toContain('풀이 파일'); await click(button('문제은행 닫기'));
+    await openFromHub(host, 'bank'); await until(() => host.querySelector('[data-guide-zone="bank"]')); expect(host.querySelector('[data-guide-zone="bank"] .bank-row')!.textContent).not.toContain('풀이 파일'); await click(button('문제은행 닫기'));
     await open(); expect(row('CS-101').textContent).toContain('고치는 중'); await click(row('CS-101')); await until(() => button('고치던 파일 열기', board()));
   });
   it('입력을 찾고, 까닭을 고르고, 고쳐서 채점하면 기록이 남는다', async () => {

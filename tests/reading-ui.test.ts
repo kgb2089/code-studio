@@ -3,6 +3,8 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openField, openFromHub } from './hub-tools';
+import type { HubId } from '../src/learning/hub';
 import App from '../src/App';
 import { RuntimeController } from '../src/engines/runtimeController';
 import { localDay, shiftDay } from '../src/learning/daily';
@@ -16,7 +18,7 @@ import type { ExecutionResult, WorkspaceSession } from '../src/types/ide';
 vi.mock('../src/components/EditorPane', () => ({ EditorPane: () => null }));
 let root: Root, host: HTMLElement;
 const minute = 60000, box = () => host.querySelector<HTMLElement>('[data-guide-zone="reading"]')!, bar = () => host.querySelector<HTMLElement>('section[aria-label="코드 읽기 시험 진행"]');
-const button = (text: string, scope: ParentNode = host) => [...scope.querySelectorAll('button')].find(el => el.textContent?.replace(/\s+/g, ' ').trim() === text || el.getAttribute('aria-label') === text)!;
+const button = (text: string, scope: ParentNode = host) => [...scope.querySelectorAll<HTMLButtonElement>('button:not([data-help^=topic-] *)')].find(el => el.textContent?.replace(/\s+/g, ' ').trim() === text || el.getAttribute('aria-label') === text)!;
 const click = (el: HTMLElement) => act(async () => el.click());
 const until = async (check: () => unknown) => { for (let i = 0; i < 200; i++) { if (check()) return; await act(async () => { await new Promise(resolve => setTimeout(resolve, 15)); }); } throw new Error('기다린 화면이 나오지 않았습니다: ' + host.textContent!.slice(-500)); };
 const input = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => act(async () => { Object.getOwnPropertyDescriptor(el instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype, 'value')!.set!.call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -28,7 +30,7 @@ async function mount(extra: Partial<WorkspaceSession> = {}, keep = false) {
   const load = vi.spyOn(db, 'loadWorkspaceState'); root = createRoot(host);
   await act(async () => root.render(React.createElement(App))); await act(async () => { await load.mock.results.at(-1)!.value; }); await act(async () => { await (await db.getDB()).get('meta', 'session'); });
 }
-const jump = (value: string) => act(async () => { const el = host.querySelector<HTMLSelectElement>('[data-help="learn-jump"]')!; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(el, value); el.dispatchEvent(new Event('change', { bubbles: true })); });
+const jump = (value: HubId) => openFromHub(host, value);
 const begun = (ids: string[], ago = 0) => ({ readings: startReading(undefined, ids, 10, Date.now() - ago) });
 const paper = async () => { await click(button('시험지', bar()!)); await until(() => box()?.querySelector('article')); };
 beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('오프라인'))); localStorage.clear(); host = document.createElement('div'); document.body.appendChild(host); });
@@ -48,7 +50,7 @@ it('답을 적는 대로 저장하고 앱을 다시 열어도 이어지며, 문�
   await input(box().querySelector('textarea')!, '5 3'); expect(saved().readings!.current!.answers).toEqual({ 'PY-0101': ['5 3'] }); expect(button('1번 · 답함', box())).toBeTruthy(); expect(box().textContent).toContain('안 적은 문제 1개');
   await act(async () => root.unmount()); await mount({}, true); await paper(); expect(button('2번 · 안 적음', box()).getAttribute('aria-pressed')).toBe('true'); await click(button('이전 문제', box())); expect(box().querySelector('textarea')!.value).toBe('5 3');
   await click(button('멈춤', box())); expect(box().querySelector('article')).toBeNull(); expect(box().textContent).toContain('멈춘 동안에는'); await click(button('코드 읽기 시험 닫기')); expect(bar()!.textContent).toContain('멈춤');
-  await click(button('학습 모드')); await click(button('문법')); await click([...host.querySelectorAll<HTMLElement>('[data-help="grammar-list"] button')][0]); await until(() => host.querySelector('[data-help="grammar-view"]')); await click(host.querySelectorAll<HTMLElement>('[data-help="grammar-view"] button')[1]); await click(host.querySelector<HTMLElement>('[data-help="grammar-row"] button')!); expect(host.textContent).toContain('코드 읽기 시험에 나온 문제입니다.'); expect(host.querySelector('[data-help="grammar-ask"]')).toBeNull();
+  await openField(host, '문법'); await click([...host.querySelectorAll<HTMLElement>('[data-help="grammar-list"] button')][0]); await until(() => host.querySelector('[data-help="grammar-view"]')); await click(host.querySelectorAll<HTMLElement>('[data-help="grammar-view"] button')[1]); await click(host.querySelector<HTMLElement>('[data-help="grammar-row"] button')!); expect(host.textContent).toContain('코드 읽기 시험에 나온 문제입니다.'); expect(host.querySelector('[data-help="grammar-ask"]')).toBeNull();
 });
 it('제출하면 채점해 답과 해설을 보여 주고, 문법 기록과 복습에 남긴다', async () => {
   const [one] = await readingQuestions(['PY-0101']); if (one.form !== 'output') throw new Error();

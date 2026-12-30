@@ -4,6 +4,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import JSZip from 'jszip';
+import { openFromHub } from './hub-tools';
 import * as db from '../src/storage/db';
 import * as backup from '../src/storage/backup';
 import { createInitialData, DEFAULT_SETTINGS } from '../src/storage/defaults';
@@ -20,7 +21,7 @@ vi.mock('../src/components/EditorPane', () => ({ EditorPane: (props: typeof edit
 
 let root: Root;
 let host: HTMLElement;
-const button = (text: string) => [...host.querySelectorAll('button')].find(el => el.textContent?.trim() === text)!;
+const button = (text: string) => [...host.querySelectorAll<HTMLButtonElement>('button:not([data-help^=topic-] *)')].find(el => el.textContent?.trim() === text)!;
 const click = (el: HTMLElement) => act(async () => el.click());
 const settings = () => click(host.querySelector<HTMLButtonElement>('[aria-label="설정 및 엔진 관리"]')!);
 const read = () => db.loadWorkspaceSnapshotSync()!;
@@ -654,7 +655,7 @@ it('긴 입력을 적용해도 완료를 저장하고 과도한 입력은 ZIP에
 
 // 39단계 · 실제 App에서 주제 이동과 세션 복구를 함께 확인한다.
 const board = () => host.querySelector<HTMLDialogElement>('dialog.study-board')!;
-const openBoard = () => click(button('대시보드'));
+const openBoard = () => openFromHub(host, 'dashboard');
 const summaryBar = () => board().querySelector('progress')!;
 const sectionOf = (label: string) => board().querySelector<HTMLElement>('section[aria-label="' + label + '"]')!;
 const escapeBoard = () => act(async () => {
@@ -750,13 +751,12 @@ it('같은 주제 이동은 입력 초안을 유지하고 다른 주제로 갈 �
   expect(document.activeElement?.getAttribute('aria-label')).toBe('예제 코드');
 });
 
-it('구역 이동 메뉴·키보드로 열고 닫을 때 편집기 실행을 막고 재생 위치를 유지한다', async () => {
+it('기록 묶음·키보드로 열고 닫을 때 편집기 실행을 막고 재생 위치를 유지한다', async () => {
   const run = vi.spyOn(RuntimeController.prototype,'runCode');
   await click(button('학습 모드'));
   await click(learningButton('다음 단계'));
   await click(learningButton('재생'));
-  const menu = host.querySelector<HTMLSelectElement>('[aria-label="학습 구역 이동"]')!;
-  await act(async () => { menu.value = 'dashboard'; menu.dispatchEvent(new Event('change', {bubbles:true})); });
+  await openFromHub(host, 'dashboard');
   expect(board().open).toBe(true);
   expect(learningButton('재생')).toBeTruthy();
   const key = new KeyboardEvent('keydown', {key:'Enter', ctrlKey:true, bubbles:true, cancelable:true});
@@ -856,7 +856,7 @@ it('좁은 화면의 터치 조작과 오프라인 상태에서도 분야를 바
       }
     });
   }
-  await tap(button('대시보드'));
+  await tap([...host.querySelectorAll<HTMLElement>('[data-help=learn-hub] button')][2]); await tap(host.querySelector<HTMLElement>('[data-help=learn-dashboard]')!);
   await tap(button('알고리즘'));
   expect(summaryBar().max).toBe(45);
   await tap(learningButton('재귀 · 단계 실습'));
@@ -899,7 +899,7 @@ it('같은 ZIP 오류를 다시 알리거나 앱을 닫으면 앞서 예약한 �
 
 // 40단계 · 별도 작업 공간에서 실제 화면과 두 저장 경로를 확인한다.
 const notes = () => read().session.notebook!;
-const openNotes = () => click(learningButton('오답 노트'));
+const openNotes = () => openFromHub(host, 'notes');
 const noteButton = (label: string) => [...board().querySelectorAll('button')].find(b =>
   !b.closest('[hidden]') && b.textContent?.trim() === label)!;
 const noteClick = (label: string) => click(noteButton(label));
@@ -926,14 +926,13 @@ async function missMemory(result: unknown = memoryTrace()) {
   return trace;
 }
 
-it('빈 오답 노트에서 키보드로 닫고 구역 메뉴로 다시 열어도 진도와 파일은 유지된다', async () => {
+it('빈 오답 노트에서 키보드로 닫고 기록 묶음에서 다시 열어도 진도와 파일은 유지된다', async () => {
   await learn();
   const before = read();
   await openNotes();
   expect(board().textContent).toContain('복습할 문제가 없습니다.');
   await escapeBoard();
-  const select = host.querySelector<HTMLSelectElement>('[aria-label="학습 구역 이동"]')!;
-  await act(async () => { select.value = 'notes'; select.dispatchEvent(new Event('change',{bubbles:true})); });
+  await openNotes();
   expect(board().open).toBe(true);
   expect(noteButton('노트 전체 삭제')).toBeUndefined();
   await escapeBoard();
@@ -1436,7 +1435,7 @@ it('대시보드를 열어 둔 채 자정이 되면 어제 결과를 유지하�
 // 43단계 · 실제 학습 화면에서 읽기 전용 문제은행을 연다.
 async function enterBank() {
   await click(button('학습 모드'));
-  await click(button('문제은행'));
+  await openFromHub(host, 'bank');
 }
 const bankRows = () => [...board().querySelectorAll<HTMLButtonElement>('.bank-row')];
 const bankConcept = () => board().querySelector<HTMLSelectElement>('[aria-label="문제 개념"]')!;
@@ -1545,7 +1544,7 @@ it('문제 열람은 미적용 입력과 작업 공간, 진도, 목표, 오답�
   await draft('fib 6');
   await act(settle);
   const before = read();
-  await click(button('문제은행'));
+  await openFromHub(host, 'bank');
   await click(bankRows()[1]);
   await click(learningButton('문제은행 닫기'));
   await act(settle);
@@ -1556,7 +1555,7 @@ it('문제 열람은 미적용 입력과 작업 공간, 진도, 목표, 오답�
 });
 it('좁은 화면으로 전환해도 문제가 유지되고 재시작하면 이전 학습 주제로 돌아간다', async () => {
   await learn();
-  await click(button('문제은행'));
+  await openFromHub(host, 'bank');
   await click(bankRows()[0]);
   await resizeLearning(320);
   expect(board().querySelector('article')!.textContent).toContain('CS-101');

@@ -1,16 +1,12 @@
 import { extensionOf, isSupportedName } from '../engines/languages';
-import { isAsked } from '../learning/examScope';
-import { progressLabel, type LearningProgress } from '../learning/progress';
 import { moveTargets, nameError, nameTaken } from '../storage/projectPaths';
 import {
   Archive,
   BookOpen,
-  Database,
   ChevronDown,
   ChevronRight,
   Clock,
   History,
-  NotebookText,
   PenLine,
   Download,
   Edit3,
@@ -23,15 +19,13 @@ import {
   FolderTree,
   MoveRight,
   Plus,
-  Search,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
-import { ALGORITHM_TOPICS, DATA_STRUCTURE_TOPICS } from '../learning';
 import type { FileNode, Language, Project, SidebarTab } from '../types/ide';
 import type { DialogRequest } from './DialogModal';
-import { ScopeTag } from './ExamScope';
+import { SidebarLearning, type SidebarStudy } from './SidebarLearning';
 
 interface SidebarProps {
   tab: SidebarTab;
@@ -41,9 +35,7 @@ interface SidebarProps {
   files: FileNode[];
   activeFileId: string | null;
   recentFileIds: string[];
-  selectedTopicId: string;
-  learningProgress?: LearningProgress;
-  onOpenGrammar?: () => void;
+  study: SidebarStudy;
   onChangeTab: (tab: SidebarTab) => void;
   onSelectProject: (projectId: string) => void;
   onCreateProject: (name: string) => void;
@@ -58,11 +50,8 @@ interface SidebarProps {
   onExportFile: (file: FileNode) => void;
   onExportProjectZip: (projectId: string) => void;
   onImportProjectZip: (file: File) => void;
-  onSelectLearningTopic: (topicId: string) => void;
   onOpenDialog: (dialog: DialogRequest) => void;
   onOpenHistory: () => void;
-  onOpenBooks: () => void;
-  onOpenSql: () => void;
   onWriteCode: () => void;
 }
 
@@ -74,9 +63,7 @@ export function Sidebar({
   files,
   activeFileId,
   recentFileIds,
-  selectedTopicId,
-  learningProgress,
-  onOpenGrammar,
+  study,
   onChangeTab,
   onSelectProject,
   onCreateProject,
@@ -91,18 +78,12 @@ export function Sidebar({
   onExportFile,
   onExportProjectZip,
   onImportProjectZip,
-  onSelectLearningTopic,
   onOpenDialog,
   onOpenHistory,
-  onOpenBooks,
-  onOpenSql,
   onWriteCode,
 }: SidebarProps) {
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set(['folder-ex-py', 'folder-ex-c']));
   const [selection, setSelectedFolderId] = useState<string | null>(null);
-  const [learningQuery, setLearningQuery] = useState('');
-  const [learningFilter, setLearningFilter] = useState<'all' | 'ds' | 'algo'>('all');
-  const [askedOnly, setAskedOnly] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const zipInputRef = useRef<HTMLInputElement | null>(null);
@@ -328,19 +309,6 @@ export function Sidebar({
     });
   };
 
-  const filteredDS = DATA_STRUCTURE_TOPICS.filter(
-    (t) =>
-      (!askedOnly || isAsked(t.id)) && (!learningQuery.trim() ||
-      t.title.includes(learningQuery) ||
-      t.englishTitle.toLowerCase().includes(learningQuery.toLowerCase()))
-  );
-  const filteredAlgo = ALGORITHM_TOPICS.filter(
-    (t) =>
-      (!askedOnly || isAsked(t.id)) && (!learningQuery.trim() ||
-      t.title.includes(learningQuery) ||
-      t.englishTitle.toLowerCase().includes(learningQuery.toLowerCase()))
-  );
-
   return (
     <aside className="ide-chrome flex flex-col h-full min-h-0 bg-[var(--bg-panel)] border-r border-[var(--border-subtle)] select-none">
       {/* 숨겨진 파일/ZIP 입력 */}
@@ -545,14 +513,6 @@ export function Sidebar({
               <History className="w-3.5 h-3.5 text-violet-400" />
               <span>변경 이력</span>
             </button>
-            <button data-help="file-keep"
-              type="button"
-              onClick={onOpenBooks}
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
-            >
-              <NotebookText className="w-3.5 h-3.5 text-amber-400" />
-              <span>내 교재</span>
-            </button>
             <button data-help="file-write"
               type="button"
               onClick={onWriteCode}
@@ -560,14 +520,6 @@ export function Sidebar({
             >
               <PenLine className="w-3.5 h-3.5 text-rose-400" />
               <span>코드에 필기</span>
-            </button>
-            <button data-help="file-write"
-              type="button"
-              onClick={onOpenSql}
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
-            >
-              <Database className="w-3.5 h-3.5 text-cyan-400" />
-              <span>SQL 실습</span>
             </button>
           </div>
 
@@ -727,120 +679,8 @@ export function Sidebar({
         </div>
       )}
 
-      {/* 3. 자료구조·알고리즘 학습 라이브러리 탭 */}
-      {tab === 'learning' && (
-        <div className="flex flex-col flex-1 min-h-0">
-          <div className="p-2 border-b border-[var(--border-subtle)] space-y-1.5">
-            {onOpenGrammar && (
-              <button data-help="topic-grammar"
-                type="button"
-                onClick={onOpenGrammar}
-                className="w-full min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-left text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-              >
-                Python · C17 문법 배우기 →
-              </button>
-            )}
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input data-help="topic-search"
-                type="text"
-                value={learningQuery}
-                onChange={(e) => setLearningQuery(e.target.value)}
-                placeholder="자료구조 · 알고리즘 검색..."
-                className="w-full pl-8 pr-2.5 py-1.5 rounded-lg text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
-              />
-            </div>
-            <div data-help="topic-filter" className="grid grid-cols-3 gap-1">
-              {(
-                [
-                  ['all', '전체 (28)'],
-                  ['ds', '자료구조 (13)'],
-                  ['algo', '알고리즘 (15)'],
-                ] as const
-              ).map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setLearningFilter(k)}
-                  className={`py-1 rounded text-[11px] font-medium ${
-                    learningFilter === k
-                      ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/40'
-                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)]'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <button data-help="topic-asked" type="button" aria-pressed={askedOnly} onClick={() => setAskedOnly(!askedOnly)}
-              className={`w-full min-h-11 rounded-lg border px-2.5 text-left text-xs font-semibold ${askedOnly ? 'bg-indigo-500/20 text-[var(--text-primary)] border-indigo-400/40' : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'}`}>
-              {askedOnly ? '임용 기출이 있는 주제만 보는 중' : '임용 기출이 있는 주제만 보기'}
-            </button>
-          </div>
-
-          <div data-help="topic-list" className="scroll-pane flex-1 p-2 space-y-3">
-            {(learningFilter === 'all' || learningFilter === 'ds') && filteredDS.length > 0 && (
-              <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-sky-400 px-1.5 mb-1">
-                  자료구조 ({filteredDS.length})
-                </div>
-                <div className="space-y-0.5">
-                  {filteredDS.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => onSelectLearningTopic(t.id)}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-md text-xs transition-colors flex items-center justify-between gap-1 ${
-                        selectedTopicId === t.id
-                          ? 'bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-400/40'
-                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <span className="truncate">{t.title}</span><span className="mr-auto shrink-0"><ScopeTag topicId={t.id} /></span>
-                      {learningProgress?.topics[t.id] && <span className="shrink-0 font-semibold text-[11px]">
-                        {progressLabel(learningProgress.topics[t.id])}
-                      </span>}
-                      <span className="text-[10px] text-[var(--text-muted)] shrink-0 truncate max-w-[90px]">
-                        {t.englishTitle.split(' ')[0]}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {(learningFilter === 'all' || learningFilter === 'algo') && filteredAlgo.length > 0 && (
-              <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 px-1.5 mb-1">
-                  알고리즘 ({filteredAlgo.length})
-                </div>
-                <div className="space-y-0.5">
-                  {filteredAlgo.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => onSelectLearningTopic(t.id)}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-md text-xs transition-colors flex items-center justify-between gap-1 ${
-                        selectedTopicId === t.id
-                          ? 'bg-indigo-500/20 text-indigo-300 font-semibold border border-indigo-400/40'
-                          : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <span className="truncate">{t.title}</span><span className="mr-auto shrink-0"><ScopeTag topicId={t.id} /></span>
-                      {learningProgress?.topics[t.id] && <span className="shrink-0 font-semibold text-[11px]">
-                        {progressLabel(learningProgress.topics[t.id])}
-                      </span>}
-                      <span className="text-[10px] text-[var(--text-muted)] shrink-0 truncate max-w-[90px]">
-                        {t.complexity.average.split(',')[0]}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {/* 3. 학습 탭 */}
+      {tab === 'learning' && <SidebarLearning study={study} />}
     </aside>
   );
 }

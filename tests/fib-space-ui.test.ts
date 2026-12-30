@@ -315,13 +315,13 @@ import { emptyNotebook, type Notebook } from '../src/learning/review';
 import { emptyProgress } from '../src/learning/progress';
 
 it.each(['python','c'] as const)('%s 갱신 중간 문제에서 틀린 항목을 표시하고 같은 반복에서 해결한다',async lang=>{
-  let book: Notebook;
+  let book: Notebook, show = () => {};
   function Panel() {
-    const [state,setNotebook] = React.useState(emptyNotebook);
+    const [state,setNotebook] = React.useState(emptyNotebook), [enter,setEnter] = React.useState<'notes'>(); show = () => setEnter('notes');
     book = state;
     return React.createElement(LearningPanel,{
       topicId:'algo-recursion',isFullscreen:false,onToggleFullscreen:vi.fn(),onSelectTopic:vi.fn(),
-      onCopyToEditor:copy,runPractice,busy:false,notebook:state,setNotebook,progress:emptyProgress,setProgress:vi.fn(),
+      onCopyToEditor:copy,runPractice,busy:false,notebook:state,setNotebook,progress:emptyProgress,setProgress:vi.fn(),enter,onEntered:()=>setEnter(undefined),
     });
   }
   await act(async()=>root.render(React.createElement(Panel)));
@@ -332,7 +332,7 @@ it.each(['python','c'] as const)('%s 갱신 중간 문제에서 틀린 항목을
   runPractice.mockResolvedValue(sample(lang,5));
   await grade();
   expect(book!.entries[0]).toMatchObject({problem:{kind:'update',lang,n:5,index:1},missed:[false,true,false]});
-  await act(async()=>host.querySelector<HTMLButtonElement>('[aria-label="오답 노트"]')!.click());
+  await act(async()=>show());
   const box = host.querySelector('dialog')!;
   await act(async()=>box.querySelector<HTMLButtonElement>('[data-retry]')!.click());
   expect(box.querySelector('h4')!.textContent).toContain('fib(3)');

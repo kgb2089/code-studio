@@ -1,5 +1,6 @@
 import { ALL_LEARNING_TOPICS } from '../learning';
 import { grammarTopics } from '../learning/grammar/topics';
+import { hubNames, hubOf, type Hub } from '../learning/hub';
 import type { BottomTab, RightPanelMode, SidebarTab } from '../types/ide';
 import { helpZones, type HelpItem, type ZoneId } from './topics';
 import { tours, type Tour } from './tours';
@@ -13,7 +14,7 @@ export interface Entry {
   place: readonly string[];
   /** 늘 보이지 않는 단추는 어떻게 하면 나오는지 적는다. */
   need?: string;
-  at: { zone: ZoneId; side?: SidebarTab; result?: BottomTab; right?: RightPanelMode } | { window: WindowId };
+  at: { zone: ZoneId; side?: SidebarTab; result?: BottomTab; right?: RightPanelMode; hub?: Hub } | { window: WindowId };
 }
 /** 하고 싶은 일. 차례대로 할 일을 적고 to에 적은 단추로 데려간다. */
 export interface Task { id: string; title: string; steps: readonly string[]; to: string; words?: string }
@@ -33,7 +34,8 @@ export const mainNeeds = needs([
   ['trace-start', '아직 추적하지 않은 파일에서 나옵니다. 이미 추적했으면 다시 실행을 쓰세요.'],
   ['trace-lines trace-play trace-bar trace-now trace-watch trace-find', traced], ['trace-stop', '실행 추적을 누르거나 중단점을 찍으면 나옵니다.'],
   ['trace-versus', '코드를 실행한 뒤 고치면 나옵니다.'], ['trace-shape', '리스트나 배열이 있는 코드를 추적하면 나옵니다.'],
-  ['learn-lab', '심화 실습이 있는 주제에서 나옵니다. 주제 고르기에서 버블 정렬을 골라 보세요.'], ['learn-cost', '알고리즘 주제에서 나옵니다. 주제 고르기에서 버블 정렬을 골라 보세요.'],
+  ['topic-home', '왼쪽 목록에서 문법이나 CS 이론을 고르면 나옵니다.'], ['learn-list', '왼쪽 학습 목록이 보이지 않을 때 나옵니다.'],
+  ['learn-lab', '심화 실습이 있는 주제에서 나옵니다. 주제 고르기에서 해시 테이블을 골라 보세요.'], ['learn-cost', '알고리즘 주제에서 나옵니다. 주제 고르기에서 버블 정렬을 골라 보세요.'],
   ['grammar-language grammar-progress grammar-list', '문법의 주제 목록에서 나옵니다. 위쪽의 주제 목록을 누르세요.'],
   ['grammar-view', topicOpen], ['grammar-copy', topicOpen + ' 설명의 예제마다 있습니다.'], ['grammar-run', topicOpen + ' 설명의 예제마다 있습니다.'], ['grammar-pick grammar-row', topicOpen + ' 위쪽에서 문제로 바꾸세요.'],
   ['grammar-ask grammar-check grammar-move', questionOpen], ['grammar-give', questionOpen + ' ' + wrong],
@@ -67,16 +69,16 @@ export const windowNeeds: Partial<Record<WindowId, ReadonlyMap<string, string>>>
 
 const places: Record<WindowId, readonly string[]> = {
   settings: ['위쪽 막대', '설정'], package: ['설정', '패키지 관리'], save: ['아래쪽 줄', '저장 상태'], restore: ['설정', '백업 불러오기'], merge: ['설정', '백업 불러오기', '합치기'],
-  dashboard: ['학습 모드', '대시보드'], today: ['학습 모드', '복습'], bank: ['학습 모드', '문제은행'], notes: ['학습 모드', '오답 노트'], exam: ['학습 모드', '이동', '모의시험'], reading: ['학습 모드', '이동', '모의시험', '코드 읽기'], fix: ['학습 모드', '이동', '틀린 풀이 고치기'], own: ['학습 모드', '이동', '내 문제'], hand: ['학습 모드', '이동', '손으로 추적하기'], ask: ['학습 모드', '이동', 'AI에게 문제 받기'], cs: ['학습 모드', 'CS 이론'],
-  history: ['왼쪽 목록', '변경 이력'], book: ['왼쪽 목록', '내 교재'], sql: ['왼쪽 목록', 'SQL 실습'],
+  dashboard: ['학습 모드', '기록', '대시보드'], today: ['학습 모드', '기록', '오늘의 복습'], bank: ['학습 모드', '문제 풀기', '문제은행'], notes: ['학습 모드', '기록', '오답 노트'], exam: ['학습 모드', '문제 풀기', '모의시험'], reading: ['학습 모드', '문제 풀기', '모의시험', '코드 읽기'], fix: ['학습 모드', '문제 풀기', '틀린 풀이 고치기'], own: ['학습 모드', '문제 풀기', '내 문제'], hand: ['학습 모드', '문제 풀기', '손으로 추적하기'], ask: ['학습 모드', '문제 풀기', 'AI에게 문제 받기'], cs: ['왼쪽 목록', '학습', 'CS 이론'],
+  history: ['왼쪽 목록', '변경 이력'], book: ['학습 모드', '기록', '내 교재'], sql: ['학습 모드', '문제 풀기', 'SQL 실습'],
 };
 const tabs: Record<string, [SidebarTab, string]> = { file: ['explorer', '탐색기'], project: ['projects', '프로젝트'], topic: ['learning', '학습'] };
 const outputs: Record<string, [BottomTab, string]> = { 'result-body': ['output', '실행 결과'], 'result-status': ['output', '실행 결과'], 'result-keep': ['output', '실행 결과'], 'input-live': ['output', '실행 결과'], 'input-way': ['stdin', '표준 입력'], 'input-text': ['stdin', '표준 입력'], 'case-problem': ['tests', '테스트 케이스'], 'case-add': ['tests', '테스트 케이스'], 'case-run': ['tests', '테스트 케이스'], 'case-box': ['tests', '테스트 케이스'], 'result-error': ['problems', '오류/경고'], 'result-debug': ['debug', '디버그 정보'] };
 function place(zone: ZoneId, name: string, id: string): Pick<Entry, 'place' | 'at'> {
-  const kind = id.split('-')[0];
+  const kind = id.split('-')[0], hub = hubOf(id.replace('learn-', ''));
   if (zone === 'side') { const tab = id !== 'side-tabs' ? tabs[kind] : undefined; return { place: tab ? [name, tab[1]] : [name], at: { zone, ...(tab ? { side: tab[0] } : {}) } }; }
   if (zone === 'result') { const tab = outputs[id]; return { place: tab ? ['아래쪽 결과 칸', tab[1]] : ['아래쪽 결과 칸'], at: { zone, ...(tab ? { result: tab[0] } : {}) } }; }
-  if (zone === 'right') return kind === 'trace' ? { place: ['오른쪽 패널', '실행 추적'], at: { zone, right: 'trace' } } : kind === 'grammar' ? { place: ['학습 모드', '문법'], at: { zone, right: 'grammar' } } : { place: ['학습 모드'], at: { zone, right: 'learning' } };
+  if (zone === 'right') return kind === 'trace' ? { place: ['오른쪽 패널', '실행 추적'], at: { zone, right: 'trace' } } : kind === 'grammar' ? { place: ['학습 모드', '문법'], at: { zone, right: 'grammar' } } : hub !== 'learn' ? { place: ['학습 모드', hubNames[hub]], at: { zone, right: 'learning', hub } } : { place: ['학습 모드'], at: { zone, right: 'learning' } };
   return { place: [name], at: { zone } };
 }
 const withNeed = (need: string | undefined) => need ? { need } : {};
@@ -103,24 +105,24 @@ export const tasks: readonly Task[] = [
   task('offline', '인터넷 없이 쓰기', 'settings/set-engine', ['인터넷이 될 때 설정을 엽니다.', '실행 엔진에서 쓸 언어의 다운로드를 누릅니다.', '준비되었다고 나오면 비행기 모드에서도 실행됩니다.'], '오프라인 비행기 지하철 와이파이 데이터 연결 끊긴 다운로드 설치'),
   task('font', '글자를 크게 하기', 'settings/set-font', ['설정에서 글꼴 크기의 막대를 오른쪽으로 밉니다.', '코드의 글자만 바꾸려면 편집기 위쪽의 글자 단추를 써도 됩니다.'], '폰트 확대 작아서 안 보여 키우기 크기 글씨'),
   task('theme', '화면을 밝게 하거나 어둡게 하기', 'view', ['위쪽 막대의 해나 달 그림을 누릅니다.', '설정의 화면 테마에서도 바꿀 수 있습니다.'], '다크 모드 라이트 모드 흰색 검은색 배경 색 테마 눈부심'),
-  task('grammar', '문법을 처음부터 배우기', 'grammar-list', ['학습 모드를 누르고 위쪽에서 문법을 고릅니다.', '맨 위의 주제부터 설명을 읽습니다.', '설명 끝의 문제 풀기를 눌러 10문제를 풉니다.'], '초보 입문 기초 파이썬 c언어 공부 변수 반복문 조건문 함수 포인터'),
-  task('concept', '자료구조와 알고리즘을 그림으로 배우기', 'learn-topic', ['학습 모드를 누릅니다.', '위쪽에서 배울 주제를 고릅니다.', '단계 그림의 재생 단추로 한 단계씩 넘깁니다.'], '개념 정렬 스택 큐 트리 그래프 탐색 재귀 시각화 애니메이션 원리 공부'),
-  task('solve', '문제를 골라 풀고 채점하기', 'learn-bank', ['학습 모드에서 문제은행을 누르고 문제를 고릅니다.', '풀 언어를 고르고 풀기를 누른 뒤 코드를 씁니다.', '테스트 케이스 탭에서 예시와 숨겨진 테스트로 채점합니다.'], '코딩테스트 연습 백준 문제풀이 정답 확인 제출 채점하는'),
-  task('mend', '틀린 코드를 고치며 연습하기', 'fix/fix-row', ['학습 모드의 이동에서 틀린 풀이 고치기를 고릅니다.', '풀이를 하나 열고 고치기 시작을 누릅니다.', '틀리는 입력과 까닭을 찾고, 고친 뒤 채점합니다.'], '디버깅 연습 버그 찾기 잘못된 코드 수정 오답 훈련'),
-  task('hand', '코드를 눈으로 따라가는 연습하기', 'hand/hand-row', ['학습 모드의 이동에서 손으로 추적하기를 고릅니다.', '문제를 열고 줄마다 바뀌는 값만 표에 적습니다.', '채점하기를 누르면 처음 틀린 줄을 알려 줍니다.'], '추적표 트레이스 변수 값 변화 실행 결과 예측 출력 맞히기 손코딩 필기 시험 디버깅'),
+  task('grammar', '문법을 처음부터 배우기', 'grammar-list', ['학습 모드를 누르고 왼쪽 목록에서 문법을 고릅니다.', '맨 위의 주제를 눌러 설명을 읽습니다.', '설명 끝의 문제 풀기를 눌러 10문제를 풉니다.'], '초보 입문 기초 파이썬 c언어 공부 변수 반복문 조건문 함수 포인터'),
+  task('concept', '자료구조와 알고리즘을 그림으로 배우기', 'learn-topic', ['학습 모드를 누릅니다.', '위쪽이나 왼쪽 목록에서 배울 주제를 고릅니다.', '단계 그림의 재생 단추로 한 단계씩 넘깁니다.'], '개념 정렬 스택 큐 트리 그래프 탐색 재귀 시각화 애니메이션 원리 공부'),
+  task('solve', '문제를 골라 풀고 채점하기', 'learn-bank', ['학습 모드의 문제 풀기에서 문제은행을 누르고 문제를 고릅니다.', '풀 언어를 고르고 풀기를 누른 뒤 코드를 씁니다.', '테스트 케이스 탭에서 예시와 숨겨진 테스트로 채점합니다.'], '코딩테스트 연습 백준 문제풀이 정답 확인 제출 채점하는'),
+  task('mend', '틀린 코드를 고치며 연습하기', 'fix/fix-row', ['학습 모드의 문제 풀기에서 틀린 풀이 고치기를 고릅니다.', '풀이를 하나 열고 고치기 시작을 누릅니다.', '틀리는 입력과 까닭을 찾고, 고친 뒤 채점합니다.'], '디버깅 연습 버그 찾기 잘못된 코드 수정 오답 훈련'),
+  task('hand', '코드를 눈으로 따라가는 연습하기', 'hand/hand-row', ['학습 모드의 문제 풀기에서 손으로 추적하기를 고릅니다.', '문제를 열고 줄마다 바뀌는 값만 표에 적습니다.', '채점하기를 누르면 처음 틀린 줄을 알려 줍니다.'], '추적표 트레이스 변수 값 변화 실행 결과 예측 출력 맞히기 손코딩 필기 시험 디버깅'),
   task('hint', '문제가 막혔을 때 힌트 보기', 'learn-bank', ['문제은행에서 그 문제를 다시 엽니다.', '아래로 내려 힌트를 하나씩 엽니다.', '세 개를 모두 본 다음에는 해설과 예시 풀이가 나옵니다.'], '정답 해설 풀이 답안 모르겠어 어려워 도움'),
-  task('again', '틀린 문제 다시 풀기', 'learn-today', ['학습 모드의 위쪽에서 복습을 누릅니다.', '복습 시작을 누르고 차례대로 풉니다.', '맞히면 며칠 뒤에 한 번 더 나옵니다.'], '복습 오답 틀렸던 재도전 반복'),
-  task('exam', '시간을 재고 시험 보기', 'exam/ex-start', ['학습 모드의 이동에서 모의시험을 고릅니다.', '코드 쓰기와 코드 읽기 가운데 고르고 길이와 범위를 정합니다.', '시험 시작을 누릅니다.'], '모의고사 테스트 타이머 실전 정보처리기사 기출 시험 연습'),
-  task('own', '내가 만든 문제로 시험 보기', 'exam/ex-range', ['학습 모드의 이동에서 내 문제를 열어 문제를 만듭니다.', '이동에서 모의시험을 고릅니다.', '시험 범위에서 내 문제를 누르고 낼 문제를 체크합니다.'], '직접 만든 과제 학교 선생님'),
-  task('cs', '운영체제 같은 CS 이론 공부하기', 'cs/cs-topic', ['학습 모드의 위쪽에서 CS 이론을 누릅니다.', '주제를 고르고 쉬운 설명을 읽습니다.', '직접 해 보기에서 다음을 맞혀 본 뒤 문제를 풉니다.'], '전공 이론 시험 스케줄링 교착 페이징 정보처리기사 임용 면접'),
-  task('asked', '임용에 나온 주제만 골라 공부하기', 'topic-asked', ['왼쪽 목록의 학습을 누릅니다.', '임용 기출이 있는 주제만 보기를 누릅니다.', '주제를 열고 맨 위에서 나온 학년도와 모양을 봅니다.'], '임용고시 중등임용 기출 시험 범위 정보컴퓨터 전공 연도'),
-  task('ask', 'AI에게 새 문제 받아 풀기', 'ask/ask-copy', ['학습 모드의 이동에서 AI에게 문제 받기를 고릅니다.', '주제를 고르고 요청문을 복사해 쓰고 있는 AI에게 붙여넣습니다.', '받은 답을 붙여넣고 문제 검사하기를 누른 뒤 받습니다.'], '클로드 챗지피티 GPT 제미나이 인공지능 문제 생성 더 풀기'),
-  task('share', '만든 문제를 친구에게 보내기', 'own/own-row', ['학습 모드의 이동에서 내 문제를 엽니다.', '보낼 문제를 열고 파일로 내보내기를 누릅니다.', '받은 사람은 내 문제에서 파일에서 받기를 누릅니다.'], '공유 전달 카톡 내보내기 받은 문제'),
-  task('note', '배운 것을 모아 인쇄하기', 'book/book-new', ['코드를 실행하고 결과 아래의 교재에 담기를 누릅니다.', '내 교재에서 설명을 덧붙입니다.', '내보내기로 받은 파일을 열어 인쇄합니다.'], '정리 노트 프린트 종이 출력물 pdf 필기 교재'),
+  task('again', '틀린 문제 다시 풀기', 'learn-today', ['학습 모드의 기록에서 오늘의 복습을 누릅니다.', '복습 시작을 누르고 차례대로 풉니다.', '맞히면 며칠 뒤에 한 번 더 나옵니다.'], '복습 오답 틀렸던 재도전 반복'),
+  task('exam', '시간을 재고 시험 보기', 'exam/ex-start', ['학습 모드의 문제 풀기에서 모의시험을 고릅니다.', '코드 쓰기와 코드 읽기 가운데 고르고 길이와 범위를 정합니다.', '시험 시작을 누릅니다.'], '모의고사 테스트 타이머 실전 정보처리기사 기출 시험 연습'),
+  task('own', '내가 만든 문제로 시험 보기', 'exam/ex-range', ['학습 모드의 문제 풀기에서 내 문제를 열어 문제를 만듭니다.', '문제 풀기로 돌아와 모의시험을 고릅니다.', '시험 범위에서 내 문제를 누르고 낼 문제를 체크합니다.'], '직접 만든 과제 학교 선생님'),
+  task('cs', '운영체제 같은 CS 이론 공부하기', 'cs/cs-topic', ['학습 모드를 누르고 왼쪽 목록에서 CS 이론을 고릅니다.', '주제를 고르고 쉬운 설명을 읽습니다.', '직접 해 보기에서 다음을 맞혀 본 뒤 문제를 풉니다.'], '전공 이론 시험 스케줄링 교착 페이징 정보처리기사 임용 면접'),
+  task('asked', '임용에 나온 주제만 골라 공부하기', 'topic-asked', ['왼쪽 목록의 학습을 누릅니다.', '분야를 고르고 기출만을 누릅니다.', '주제를 열고 맨 위에서 나온 학년도와 모양을 봅니다.'], '임용고시 중등임용 기출 시험 범위 정보컴퓨터 전공 연도'),
+  task('ask', 'AI에게 새 문제 받아 풀기', 'ask/ask-copy', ['학습 모드의 문제 풀기에서 AI에게 문제 받기를 고릅니다.', '주제를 고르고 요청문을 복사해 쓰고 있는 AI에게 붙여넣습니다.', '받은 답을 붙여넣고 문제 검사하기를 누른 뒤 받습니다.'], '클로드 챗지피티 GPT 제미나이 인공지능 문제 생성 더 풀기'),
+  task('share', '만든 문제를 친구에게 보내기', 'own/own-row', ['학습 모드의 문제 풀기에서 내 문제를 엽니다.', '보낼 문제를 열고 파일로 내보내기를 누릅니다.', '받은 사람은 내 문제에서 파일에서 받기를 누릅니다.'], '공유 전달 카톡 내보내기 받은 문제'),
+  task('note', '배운 것을 모아 인쇄하기', 'book/book-new', ['코드를 실행하고 결과 아래의 교재에 담기를 누릅니다.', '학습 모드의 기록에서 내 교재를 열어 설명을 덧붙입니다.', '내보내기로 받은 파일을 열어 인쇄합니다.'], '정리 노트 프린트 종이 출력물 pdf 필기 교재'),
   task('pencil', 'Apple Pencil로 필기하기', 'file-write', ['필기할 코드를 엽니다.', '왼쪽 목록의 코드에 필기를 누릅니다.', '코드 위에 씁니다. 지우개는 획을 통째로 지웁니다.'], '애플펜슬 펜 손글씨 그리기 낙서 메모 손으로'),
-  task('sql', 'SQL 배우고 연습하기', 'sql/sql-tabs', ['왼쪽 목록의 SQL 실습을 누릅니다.', '처음이라면 위쪽에서 설명과 문제가 있는 화면으로 바꿉니다.', '질의를 쓰고 실행을 누릅니다.'], '데이터베이스 쿼리 select 표 조인 디비 db'),
+  task('sql', 'SQL 배우고 연습하기', 'sql/sql-tabs', ['학습 모드의 문제 풀기에서 SQL 실습을 누릅니다.', '처음이라면 위쪽에서 설명과 문제가 있는 화면으로 바꿉니다.', '질의를 쓰고 실행을 누릅니다.'], '데이터베이스 쿼리 select 표 조인 디비 db'),
   task('package', 'NumPy나 그래프 쓰기', 'package/pack-card', ['설정에서 패키지 관리를 누릅니다.', '쓸 패키지의 받기를 누릅니다. 인터넷이 필요합니다.', '예제 파일 열기로 쓰는 방법을 봅니다.'], '넘파이 판다스 pandas matplotlib 맷플롯립 라이브러리 모듈 설치 pip 차트 그래프 그리기'),
-  task('goal', '하루 공부 목표 정하기', 'dashboard/dash-daily', ['학습 모드에서 대시보드를 누르고 목표와 기록을 엽니다.', '하루 목표에 횟수를 적고 저장합니다.', '최근 7일의 막대에서 채운 날을 봅니다.'], '계획 습관 매일 꾸준히 달력 출석 통계'),
+  task('goal', '하루 공부 목표 정하기', 'dashboard/dash-daily', ['학습 모드의 기록에서 대시보드를 누르고 목표와 기록을 엽니다.', '하루 목표에 횟수를 적고 저장합니다.', '최근 7일의 막대에서 채운 날을 봅니다.'], '계획 습관 매일 꾸준히 달력 출석 통계'),
   task('slow', '끝나지 않는 코드 멈추기', 'run', ['실행하는 동안 위쪽의 중단을 누릅니다.', '오래 걸리는 계산이면 설정에서 실행 시간 제한을 늘립니다.'], '무한 루프 멈춤 안 끝나 느려 오래 걸려 강제 종료 시간 초과'),
   task('update', '새 기능 받기', 'settings/set-update', ['인터넷에 연결합니다.', '설정에서 최신 버전 새로고침을 누릅니다.', '파일과 기록은 그대로 있습니다.'], '업데이트 새 버전 최신 갱신 안 보여'),
   task('send', '파일이나 프로젝트를 밖으로 보내기', 'file-row', ['파일 하나는 왼쪽 목록에서 파일 오른쪽의 내보내기를 누릅니다.', '프로젝트 전체는 프로젝트 목록에서 ZIP 받기를 누릅니다.'], '내보내기 다운로드 저장 제출 과제 첨부 메일 공유 꺼내기'),

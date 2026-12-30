@@ -1,6 +1,6 @@
 # 검증 절차와 기준 결과
 
-2026-12-30 · 앱 v1.0.0 · 5차 개발 113단계 완료 · 108단계까지 배포 완료 [62925a3](https://github.com/kgb2089/code-studio/commit/62925a322aa69c63edd3f805d19c8ab3cd1b3e3b) · 109~113단계는 배포 전
+2026-12-30 · 앱 v1.0.0 · 5차 개발 115단계 완료 · 113단계까지 배포 완료 [2951887](https://github.com/kgb2089/code-studio/commit/29518870bce4c050e344af9c65b103ded2de03d5) · 114~115단계는 배포 전
 
 ## 재현 순서
 
@@ -147,7 +147,7 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [ask-ui](../../tests/ask-ui.test.ts) | 5 | 요청문 복사부터 받아서 채점까지, 답이 다른 문제, 막힌 클립보드, 자주 틀린 주제 |
 | [cs-content](../../tests/cs-content.test.ts) | 431 | 과목과 번호, 모든 과목의 문제마다 답과 힌트, 계산 문제의 검산, 숫자와 용어 읽기 |
 | [cs-engine](../../tests/cs-engine.test.ts) | 12 | 여섯 가지 계산을 정해 둔 값과 새 값 200가지로 확인, 두 스레드의 모든 차례 |
-| [cs-ui](../../tests/cs-ui.test.ts) | 12 | 설명부터 채점까지, 다섯 종류의 문제, 실습 여섯 가지, 숨기기, 복습, 백업과 합치기 |
+| [cs-ui](../../tests/cs-ui.test.ts) | 13 | 설명부터 채점까지, 다섯 종류의 문제, 실습 여섯 가지, 숨기기, 복습, 백업과 합치기 |
 | [cs-arch](../../tests/cs-arch.test.ts) | 13 | 여섯 가지 계산을 정해 둔 값과 새 값으로 확인, 60문제 가운데 계산 문제의 검산 |
 | [cs-subjects-ui](../../tests/cs-subjects-ui.test.ts) | 32 | 과목 고르기, 과목마다 실습을 끝까지 하기, 새 값, 비트 만들기 |
 | [cs-net](../../tests/cs-net.test.ts) | 14 | 여섯 가지 계산을 비트 계산, 플로이드-워셜과 견주어 확인, 60문제 가운데 계산 문제의 검산, 고를 것 만들기 |
@@ -169,6 +169,8 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [cs-net-more-ui](../../tests/cs-net-more-ui.test.ts) | 9 | 네 주제의 실습을 새 값으로 되풀이, 전압, CRC, 검사합, 조각의 머리말, 서명에 쓰는 열쇠 |
 | [cs-design](../../tests/cs-design.test.ts) | 10 | 대응수, 표로 바꾼 결과의 키, 데이터 독립성, 질의와 NULL의 결과를 SQLite와 견주기, 참조 동작, 뷰, 권한 |
 | [cs-design-ui](../../tests/cs-design-ui.test.ts) | 5 | 두 주제의 실습을 새 값으로 되풀이, 표로 바꾸기, 실행 차례, 권한 거두기 |
+| [sidebar-learning-ui](../../tests/sidebar-learning-ui.test.ts) | 5 | 세 분야의 모든 주제, 고른 주제 알리기, 지금 주제와 맞힌 수, 함께 찾기, 오른쪽 따라가기와 숨긴 CS 이론 |
+| [study-hub-ui](../../tests/study-hub-ui.test.ts) | 18 | 묶음마다 기능 한 번씩, 창 11개를 열고 닫기, 다녀와도 남는 단계와 문법, 대시보드에서 돌아오기, 주제 안의 이동 단추, 목록을 여는 단추, 남은 문제 수 |
 | [run-diff](../../tests/run-diff.test.ts) | 137 | 예제 28개와 예시 풀이 24개에 뜻이 바뀌지 않는 수정을 해도 차이 없음, 틀린 풀이 24개를 고친 경우, 갈라진 줄과 값, 이름 변경, 주소와 초기화하지 않은 값, 한도와 오류 |
 | [run-diff-ui](../../tests/run-diff-ui.test.ts) | 8 | 자동 기억과 고정, 같은 입력으로 이어서 실행, 달라진 곳 이동, 중단, 결과 비우기, 파일별 기억, 저장소 보존과 재시작 |
 | [record-search](../../tests/record-search.test.ts) | 112 | 예제 28개와 예시 풀이 24개에서 조건부 중단점의 실제 결과와 기록 검색 대조, 큰 수·문자열·중첩 자료, 기록에 없는 값, 두 시점의 차이 |
@@ -197,7 +199,21 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [workflow](../../tests/workflow.test.ts) | 8 | Python·C17 각각 백업 v1·v2에서 편집·저장·실행·추적·채점과 재시작 후 결과 대조, 깊이 1·36 |
 | [deep-paths](../../tests/deep-paths.test.ts) | 31 | 전체 경로, 진단 ID, 순환·누락·충돌, 단일 및 전체 ZIP, 빈 폴더, 이름 길이와 부가 정보 구별 |
 
-총 177개 파일 6,814건이 통과했다. 112단계의 6,775건에 39건을 추가했다. 기존 테스트 파일은 [cs-content](../../tests/cs-content.test.ts)의 과목마다의 문제 수 한 줄 말고는 수정하지 않았다. cs-content는 문제마다, [cs-subjects-ui](../../tests/cs-subjects-ui.test.ts)와 [exam-scope](../../tests/exam-scope.test.ts)는 주제마다 한 건이라 20건, 2건, 2건이 늘었다. 나머지 파일의 통과 수는 112단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+총 179개 파일 6,838건이 통과했다. 114단계의 6,820건에 18건을 추가했다. 메뉴의 자리가 바뀌어 화면을 여는 줄을 고쳤다. 대부분 [hub-tools](../../tests/hub-tools.ts)의 도구를 쓰게 한 것이고 확인하는 내용은 그대로다. [learning-controls](../../tests/learning-controls.test.ts)에서는 없어진 이동 목록의 입력과 재생 제어 두 건을 효율 분석으로 이동하기, 다른 묶음으로 가면 재생 멈추기로 바꾸었다. 나머지 파일의 통과 수는 114단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+
+### 115단계 · 메뉴 정리
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. Chrome에서 세 묶음, 문법의 목록과 왼쪽 목록을 폭 1024, 768, 390, 320과 844로 열었다. 넘치거나 44px보다 낮은 단추가 없었다. 본문을 끝까지 내리면 표시가 설명, 그림, 효율, 코드, 문제의 차례로 바뀌었다.
+3. WebKit에서 공개 중인 113단계 빌드에 기록을 만든 뒤 115단계로 업데이트하고 서버를 껐다. 이전 파일과 기록이 남았고, 문제 풀기와 기록의 창 11개를 모두 열고 닫았다.
+4. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
+
+### 114단계 · 왼쪽 목록에 세 분야
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. Chrome에서 왼쪽 목록의 세 분야와 찾은 결과를 폭 1024, 768, 390, 320과 844로 열었다. 글이 잘리거나 넘치는 단추가 없었다. CS 이론의 주제를 눌러 창이 열리는 것을 확인했다.
+3. WebKit에서 공개 중인 113단계 빌드에 기록을 만든 뒤 114단계로 업데이트하고 서버를 껐다. 이전 파일과 기록이 남았고, 왼쪽 목록에서 문법과 CS 이론의 주제를 열었다.
+4. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
 
 ### 113단계 · 데이터베이스 더하기
 

@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openField, openFromHub, openTopic } from './hub-tools';
 import App from '../src/App';
 import * as db from '../src/storage/db';
 import { createInitialData, DEFAULT_SETTINGS } from '../src/storage/defaults';
@@ -19,9 +20,9 @@ const python = grammarTopics.filter(topic => topic.language === 'python' && topi
 const first = python[0].count, total = python.reduce((sum, topic) => sum + topic.count, 0);
 let root: Root | undefined;
 let host: HTMLElement;
-const all = (text: string) => [...host.querySelectorAll('button')].filter(el => el.textContent?.trim() === text || el.getAttribute('aria-label') === text);
+const all = (text: string) => [...host.querySelectorAll<HTMLButtonElement>('button:not([data-help^=topic-] *)')].filter(el => el.textContent?.trim() === text || el.getAttribute('aria-label') === text);
 const button = (text: string) => all(text)[0];
-const like = (pattern: RegExp) => [...host.querySelectorAll('button')].find(el => pattern.test(el.textContent ?? ''))!;
+const like = (pattern: RegExp) => [...host.querySelectorAll<HTMLButtonElement>('button:not([data-help^=topic-] *)')].find(el => pattern.test(el.textContent ?? ''))!;
 const click = (el: HTMLElement) => act(async () => el.click());
 const press = (text: string) => { const el = button(text); if (!el) throw new Error(`${text} 없음 · ${host.textContent?.slice(-600)}`); return click(el); };
 const input = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => act(async () => {
@@ -42,7 +43,7 @@ async function mount(extra: Partial<WorkspaceSession> = {}) {
   await act(async () => root!.render(React.createElement(App)));
   await act(async () => { await load.mock.results.at(-1)!.value; });
   await settle();
-  await press('학습 모드'); await press('문법');
+  await press('학습 모드'); await openField(host, '문법');
 }
 const open = async (title: string) => { await click(like(new RegExp(title))); await act(async () => { await grammarLoaders['PY-01'](); await grammarLoaders['C-01'](); }); };
 const question = async (title: string, topic = '변수와 자료형') => { await open(topic); await click(like(/^문제 \d/)); await click(like(new RegExp(title))); };
@@ -58,16 +59,17 @@ afterEach(async () => { await act(async () => root?.unmount()); root = undefined
 describe('문법 메뉴', () => {
   it('자료구조·알고리즘과 나뉘어 있고 두 언어의 12개 주제를 보여 준다', async () => {
     await mount();
-    expect(button('문법').getAttribute('aria-pressed')).toBe('true'); expect(host.querySelector('select[aria-label="학습 주제 선택"]')).toBeNull();
+    expect(button('배우기').getAttribute('aria-pressed')).toBe('true'); expect(host.querySelector('select[aria-label="학습 주제 선택"]')).toBeNull();
     const names = () => [...host.querySelectorAll('ul[aria-label="문법 주제"] b')].map(el => el.textContent);
     expect(names()).toHaveLength(12); expect(names()).toContain('컴프리헨션');
     expect([...host.querySelectorAll<HTMLButtonElement>('ul[aria-label="문법 주제"] button')].filter(el => !el.disabled)).toHaveLength(python.length);
     await click([...host.querySelectorAll<HTMLButtonElement>('[aria-label="문법 언어"] button')][1]); expect(names()).toContain('포인터');
-    await press('자료구조·알고리즘'); expect(host.querySelector('select[aria-label="학습 주제 선택"]')).not.toBeNull();
+    await press('학습 모드'); expect(host.querySelector('select[aria-label="학습 주제 선택"]')).not.toBeNull();
   });
   it('왼쪽 학습 목록에서도 연다', async () => {
-    await mount(); await press('자료구조·알고리즘'); if (!like(/문법 배우기/)) await press('학습');
-    await click(like(/문법 배우기/)); expect(host.querySelector('ul[aria-label="문법 주제"]')).not.toBeNull();
+    await mount(); await press('학습 모드'); if (!host.querySelector('[data-help=topic-field]')) await press('학습');
+    const side = (name: string, part: string) => [...host.querySelectorAll<HTMLElement>(`[data-help=${part}] button`)].find(el => el.textContent!.startsWith(name))!;
+    await click(side('문법', 'topic-field')); await click(side('컴프리헨션', 'topic-list')); await act(async () => { await grammarLoaders['PY-10'](); }); expect(host.querySelector('select[aria-label="학습 주제 선택"]')).toBeNull(); expect(host.textContent).toMatch(/Python · 컴프리헨션.*읽/s);
   });
   it('구경만 하면 저장 자료가 달라지지 않고, 읽음 표시부터 기록한다', async () => {
     await mount(); const before = Object.keys(await session()).sort(); expect(before).not.toContain('grammar');
@@ -146,12 +148,12 @@ describe('이어 하기', () => {
   });
   it('다른 화면에 다녀와도 쓰던 답과 자리를 남기고 저장하지는 않는다', async () => {
     await mount(); await question('이름표를 옮긴 뒤'); await input(host.querySelector('article textarea')!, '비밀 답');
-    await press('자료구조·알고리즘'); await press('문법'); expect(host.querySelector<HTMLTextAreaElement>('article textarea')!.value).toBe('비밀 답');
+    await press('학습 모드'); await openTopic(host, '문법', '변수와 자료형'); expect(host.querySelector<HTMLTextAreaElement>('article textarea')!.value).toBe('비밀 답');
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 900)); }); expect(JSON.stringify(await db.loadWorkspaceState()) + JSON.stringify(localStorage)).not.toContain('비밀 답');
   });
   it('처음 맞힌 문제를 오늘의 학습에 더하되 일별 기록 자료는 바꾸지 않는다', async () => {
     await mount(); const before = (await session()).dailyLog; await question('이름표를 옮긴 뒤'); await input(host.querySelector('article textarea')!, '5 3'); await press('확인하기');
-    await press('자료구조·알고리즘'); await press('대시보드'); expect(host.textContent).toContain('오늘 1회'); await press('학습 목표와 일별 기록'); expect(host.textContent).toContain('문법 문제 1개');
+    await openFromHub(host, 'dashboard'); expect(host.textContent).toContain('오늘 1회'); await press('학습 목표와 일별 기록'); expect(host.textContent).toContain('문법 문제 1개');
     expect((await session()).dailyLog).toEqual(before);
   });
   it('기록을 지우기 전에 확인하고 다른 학습 기록은 남긴다', async () => {

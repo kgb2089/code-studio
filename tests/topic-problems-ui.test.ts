@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openFromHub } from './hub-tools';
 import App from '../src/App';
 import * as db from '../src/storage/db';
 import { createInitialData, DEFAULT_SETTINGS } from '../src/storage/defaults';
@@ -90,7 +91,7 @@ describe('주제별 문제', () => {
     const menu = host.querySelector<HTMLSelectElement>('[aria-label="문제 주제"]')!; expect(menu.options).toHaveLength(Object.keys(topicPacks).length);
     await act(async () => { menu.value = 'ds-linked-list'; menu.dispatchEvent(new Event('change', { bubbles: true })); }); await act(async () => { await loadTopic('ds-linked-list'); }); expect(rows()).toHaveLength(10); expect(row('DS-0310')).toBeDefined();
     await click(button('대표 문제')); expect(rows()).toHaveLength(24); expect(host.querySelector('[aria-label="문제 개념"]')).not.toBeNull(); await click(button('주제별 문제')); expect(row('DS-0301')).toBeDefined();
-    await click(button('문제은행 닫기')); await click(button('문제은행')); expect(rows()).toHaveLength(24);
+    await click(button('문제은행 닫기')); await openFromHub(host, 'bank'); expect(rows()).toHaveLength(24);
   });
   it('풀이 파일을 만들고 예시와 숨겨진 테스트로 채점한다. 저장한 다른 자료는 그대로다', async () => {
     const problem = (await loadTopic('ds-array')).find(item => item.id === 'DS-0102')!, before = read(); await browse(); await click(row('DS-0102')); expect(board().textContent).toContain(problem.input);

@@ -1,3 +1,4 @@
+import type { Hub } from '../learning/hub';
 import type { BottomTab, RightPanelMode } from '../types/ide';
 import type { ZoneId } from './topics';
 
@@ -14,6 +15,8 @@ export interface TourState {
   tab: BottomTab;
   /** 오른쪽 패널이 닫혀 있으면 없다. */
   mode?: RightPanelMode;
+  /** 학습 화면의 묶음 */
+  hub?: Hub;
   stops: number;
   /** 커서가 있는 줄 */
   line: number;
@@ -79,10 +82,12 @@ export const tours: readonly Tour[] = [
       { at: 'learn-topic', zone: 'right', title: '주제 고르기', text: '자료구조와 알고리즘 28개 주제가 있습니다. 여기서 언제든 바꿀 수 있습니다.' },
       { at: 'learn-idea', zone: 'right', title: '개념 읽기', text: '이 주제가 무엇인지 짧게 설명합니다. 아래로 내리면 예와 낱말 풀이가 있습니다.' },
       { at: 'learn-play', zone: 'right', title: '그림 넘기기', text: '화살표를 두 번 눌러 보세요. 그림과 설명이 한 단계씩 바뀝니다.', done: now => now.taps >= 2 },
-      { at: 'learn-bank', zone: 'right', title: '문제 풀기', text: '배운 뒤에는 문제은행에서 문제를 골라 풀고 채점합니다.' },
-      { at: 'learn-kind', zone: 'right', title: '문법으로 가기', text: '위쪽의 문법을 누르세요.', done: now => now.mode === 'grammar' },
-      { at: 'grammar-list', zone: 'right', title: '문법 주제', text: '맨 위의 주제부터 설명을 읽고 10문제씩 풉니다. 마음에 드는 주제를 하나 열어 보세요.', done: now => !!now.topic },
-      { at: 'grammar-view', zone: 'right', title: '설명과 문제', text: '설명을 읽고 문제로 바꾸어 바로 풀어 봅니다.' },
+      { at: 'learn-hub', zone: 'right', title: '문제 풀기로 가기', text: '배운 뒤에는 위쪽의 문제 풀기를 누르세요.', done: now => now.hub === 'solve' },
+      { at: 'learn-bank', zone: 'right', title: '문제 고르기', text: '문제은행에서 문제를 골라 풀고 채점합니다. 아래에는 다른 방법으로 푸는 문제와 모의시험이 있습니다.' },
+      { at: 'topic-field', zone: 'side', title: '분야 고르기', text: '문법과 CS 이론은 왼쪽 목록에서 고릅니다. 문법을 눌러 보세요.', done: now => now.taps > 0 },
+      { at: 'topic-list', zone: 'side', title: '문법 주제 열기', text: '맨 위의 주제부터 배우면 됩니다. 마음에 드는 문법 주제를 하나 누르세요.', done: now => now.mode === 'grammar' && now.hub === 'learn' && !!now.topic },
+      { at: 'grammar-view', zone: 'right', title: '설명과 문제', text: '설명을 읽고 문제로 바꾸어 바로 풀어 봅니다. 주제마다 10문제가 있습니다.' },
+      { at: 'learn-hub', zone: 'right', title: '기록 보기', text: '이제 위쪽의 기록을 누르세요.', done: now => now.hub === 'record' },
       { at: 'learn-today', zone: 'right', title: '틀린 문제 다시 풀기', text: '틀린 문제는 여기에 모입니다. 숫자가 보이면 오늘 다시 풀 문제가 있다는 뜻입니다.' },
     ] },
 ];

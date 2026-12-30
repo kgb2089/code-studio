@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { openFromHub } from './hub-tools';
 import App from '../src/App';
 import { runJavaScript } from '../src/engines/js/runner';
 import { RuntimeController } from '../src/engines/runtimeController';
@@ -35,7 +36,7 @@ beforeEach(() => {
   vi.spyOn(RuntimeController.prototype, 'runCode').mockImplementation(async ({ language, code, filename, files, stdin }) => { const { error: _, ...result } = await runJavaScript({ filename, files: { ...files, [filename]: code }, stdin }); return { language, ...result, executionTimeMs: 1 }; });
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
-const open = async () => { await put(host.querySelector('select[aria-label="학습 구역 이동"]')!, 'ask'); await until(ask); };
+const open = async () => { await openFromHub(host, 'ask'); await until(ask); };
 
 describe('AI에게 문제 받기', () => {
   it('요청문을 복사하고, 받은 답을 검사해 내 문제에 넣은 뒤 풀이를 채점한다', async () => {

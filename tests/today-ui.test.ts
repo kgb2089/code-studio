@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openField, openFromHub } from './hub-tools';
 import App from '../src/App';
 import { RuntimeController } from '../src/engines/runtimeController';
 import { localDay, shiftDay } from '../src/learning/daily';
@@ -39,18 +40,18 @@ async function mount(extra: Partial<WorkspaceSession> = {}) {
   await act(async () => root.render(React.createElement(App))); await act(async () => { await load.mock.results.at(-1)!.value; }); await session();
   await click(button('학습 모드'));
 }
-const open = async () => { await click(host.querySelector<HTMLElement>('[data-help="learn-today"]')!); await until(box); };
+const open = async () => { await openFromHub(host, 'today'); await until(box); };
 beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('오프라인'))); vi.stubGlobal('innerWidth', 1200); localStorage.clear(); host = document.createElement('div'); document.body.appendChild(host); });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it('틀린 적이 없으면 안내하고, 열기만 해서는 저장 자료가 달라지지 않는다', async () => {
-  await mount(); const before = await session(); expect(host.querySelector('[data-help="learn-today"]')!.textContent).toBe('복습'); await open();
+  await mount(); const before = await session(); expect(host.querySelector('[data-help="learn-hub"]')!.textContent).toBe('배우기문제 풀기기록'); await open();
   expect(box().textContent).toContain('오늘 복습할 문제가 없습니다.'); expect(button('10문제', box()).getAttribute('aria-pressed')).toBe('false'); expect(await session()).toEqual(before); expect(before.review).toBeUndefined();
   await click(button('10문제', box())); expect((await session()).review).toEqual({ version: 1, size: 10, cards: {} });
 });
 
 it('문법과 SQL의 틀린 문제를 모아 풀고 다음에 나올 날을 적는다', async () => {
-  await mount({ grammar: missed('PY-0101'), sql: missed('SQL-0101') }); expect(button('오늘의 복습 2문제 남음')).toBeTruthy(); await open();
+  await mount({ grammar: missed('PY-0101'), sql: missed('SQL-0101') }); expect(button('기록, 오늘의 복습 2문제 남음')).toBeTruthy(); await open();
   expect(box().textContent).toContain('오늘 2문제 가운데 0문제를 풀었습니다.'); expect([...box().querySelectorAll('.today-line small')].map(el => el.textContent)).toEqual(['Python 문법 · PY-0101 · 1번 틀림', 'SQL · SQL-0101 · 1번 틀림']);
   const { default: content } = await grammarLoaders['PY-01'](), first = content.questions[0] as { output: string };
   await click(button('복습 시작', box())); await until(() => box().querySelector('textarea')); await input(box().querySelector('textarea')!, first.output); await click(button('확인하기', box()));
@@ -61,7 +62,7 @@ it('문법과 SQL의 틀린 문제를 모아 풀고 다음에 나올 날을 적�
 });
 
 it('다른 화면에서 틀리면 다음 날부터 나온다', async () => {
-  await mount(); await click(button('문법')); await grammarLoaders['PY-01'](); await click(like(/^1.*변수와 자료형/, host) ?? like(/변수와 자료형/, host)); await until(() => like(/^문제 \d/, host)); await click(like(/^문제 \d/, host)); await click(host.querySelector<HTMLElement>('[data-help="grammar-row"] button')!);
+  await mount(); await openField(host, '문법'); await grammarLoaders['PY-01'](); await click(like(/^1.*변수와 자료형/, host) ?? like(/변수와 자료형/, host)); await until(() => like(/^문제 \d/, host)); await click(like(/^문제 \d/, host)); await click(host.querySelector<HTMLElement>('[data-help="grammar-row"] button')!);
   await input(host.querySelector('article textarea')!, '틀린 답'); await click(button('확인하기')); expect((await session()).review!.cards['grammar:PY-0101']).toMatchObject({ step: 0, due: shiftDay(day, 1), wrong: 1 });
   await open(); expect(box().textContent).toContain('오늘 복습할 문제가 없습니다.'); expect(box().querySelector('.today-days')!.textContent).toBe('내일1문제');
 });

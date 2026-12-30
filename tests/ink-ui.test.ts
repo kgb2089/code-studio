@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openFromHub } from './hub-tools';
 import App from '../src/App';
 import * as db from '../src/storage/db';
 import { createInitialData, DEFAULT_SETTINGS } from '../src/storage/defaults';
@@ -44,7 +45,7 @@ async function open(...books: Textbook[]) {
   const data = createInitialData(); await db.replaceWorkspaceInDB(data.projects, data.files, DEFAULT_SETTINGS, data.session, undefined, undefined, books); await mount();
 }
 const sample = () => addBlocks(createBook('정리'), [{ type: 'code', language: 'python', name: 'sum.py', code: 'print(1 + 2)\n', output: '3' }, { type: 'text', text: '설명' }]) as Textbook;
-const write = async () => { await click(button('내 교재', host)); await until(() => dialog()?.querySelector('.book-line')); await click(dialog().querySelector<HTMLElement>('.book-line')!); await click(button('필기하기')); await until(() => sheet()); };
+const write = async () => { await openFromHub(host, 'book'); await until(() => dialog()?.querySelector('.book-line')); await click(dialog().querySelector<HTMLElement>('.book-line')!); await click(button('필기하기')); await until(() => sheet()); };
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -60,7 +61,7 @@ it('펜으로 쓰고 지우고 되돌린 필기가 저장되어, 다시 열어�
   await stroke([[200, 200]]); await stroke([[300, 100], [300, 180]]); expect(drawn()).toBe(3); expect(drawn(1)).toBe(0); await click(button('되돌리기')); expect(drawn()).toBe(2); await click(button('다시 하기')); expect(drawn()).toBe(3);
   await click(button('지우개')); await stroke([[280, 140], [320, 140]]); expect(drawn()).toBe(2); await stroke([[500, 500], [510, 510]]); expect(drawn()).toBe(2); await click(button('되돌리기')); expect(drawn()).toBe(3); await click(button('지우개'));
   const [book] = await saved(([item]) => item?.blocks[0].ink?.length === 3); expect(decodeStroke(book.blocks[0].ink![0])).toEqual({ color: 1, size: 2, points: [{ x: 10, y: 20 }, { x: 30, y: 40 }, { x: 60, y: 20 }] }); expect(book.blocks[1].ink).toBeUndefined();
-  await click(button('완료')); expect(dialog().querySelectorAll('.bk-ink path')).toHaveLength(3); expect(dialog().querySelector('[data-ink]')).toBeNull(); await close(); await mount(); await click(button('내 교재', host)); await until(() => dialog()?.querySelector('.book-line')); expect(dialog().querySelector('.book-line')!.textContent).toContain('필기 있음');
+  await click(button('완료')); expect(dialog().querySelectorAll('.bk-ink path')).toHaveLength(3); expect(dialog().querySelector('[data-ink]')).toBeNull(); await close(); await mount(); await openFromHub(host, 'book'); await until(() => dialog()?.querySelector('.book-line')); expect(dialog().querySelector('.book-line')!.textContent).toContain('필기 있음');
   await click(dialog().querySelector<HTMLElement>('.book-line')!); await click(button('고치기')); await click(button('필기 지우기')); expect(dialog().querySelector('.bk-ink')).toBeNull(); expect(dialog().textContent).toContain('필기를 지웠습니다'); await click(button('되돌리기')); expect(dialog().querySelectorAll('.bk-ink path')).toHaveLength(3);
 });
 it('손가락은 화면을 넘기고, 켜면 한 손가락으로 쓰고, 펜이 닿으면 다시 넘기기로 돌아간다', async () => {

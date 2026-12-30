@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { hubIds } from '../src/learning/hub';
 import { area, cut, markSize, placeCard, placeMarks, spread, union, type Mark, type Rect } from '../src/help/place';
 import { helpZones } from '../src/help/topics';
 
@@ -11,7 +12,7 @@ const within = (marks: readonly (Mark | undefined)[], box = view) => marks.every
 
 describe('설명', () => {
   it('화면의 표시와 설명이 빠짐없이 짝을 이룬다', () => {
-    expect(new Set(items.map(item => item.id)).size).toBe(items.length); expect([...new Set(tags('data-help'))].sort()).toEqual(items.map(item => item.id).sort()); expect([...new Set(tags('data-help-zone'))].sort()).toEqual(helpZones.map(zone => zone.id).sort());
+    expect(new Set(items.map(item => item.id)).size).toBe(items.length); expect([...new Set([...tags('data-help'), ...hubIds.map(id => `learn-${id}`)])].sort()).toEqual(items.map(item => item.id).sort()); expect([...new Set(tags('data-help-zone'))].sort()).toEqual(helpZones.map(zone => zone.id).sort());
   });
   it('짧고 읽기 쉽다', () => {
     for (const { id, name, what, when } of items) { expect(name.length, id).toBeLessThanOrEqual(12); expect(what.length, id).toBeLessThanOrEqual(90); expect(what, id).toMatch(/[.]$/); expect(when.length, id).toBeLessThanOrEqual(32); expect(when, id).toMatch(/(때|전에)$/); }

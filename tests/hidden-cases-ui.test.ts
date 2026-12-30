@@ -3,6 +3,7 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openFromHub } from './hub-tools';
 import App from '../src/App';
 import * as db from '../src/storage/db';
 import * as backup from '../src/storage/backup';
@@ -45,8 +46,7 @@ async function reopen() {
   await mount();
 }
 async function openProblem(id: string) {
-  if (!button('문제은행')) await click(button('학습 모드'));
-  await click(button('문제은행'));
+  await openFromHub(host, 'bank');
   await click([...board().querySelectorAll<HTMLButtonElement>('.bank-row')].find(row => row.textContent!.includes(id))!);
 }
 /** 새로 시작하거나 이어서 푸는 버튼은 하나뿐이다. */

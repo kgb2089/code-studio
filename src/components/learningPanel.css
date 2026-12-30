@@ -30,7 +30,18 @@ html.light .learning-panel {
   min-width: 44px;
 }
 .learning-header .learning-book, .learning-header .learning-badge { display: none; }
-.learning-jump { width: 64px; background: var(--bg-elevated); }
+.learning-parts button {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  border-bottom: 3px solid transparent;
+}
+.learning-parts [aria-current] { color: var(--text-primary); border-color: #818cf8; }
+.learning-parts button:hover { color: var(--text-primary); }
 .learning-body {
   padding: 6px;
   overflow-wrap: anywhere;

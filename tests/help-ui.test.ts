@@ -3,13 +3,14 @@ import 'fake-indexeddb/auto';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { openField } from './hub-tools';
 import App from '../src/App';
 import * as db from '../src/storage/db';
 
 vi.mock('../src/components/EditorPane', () => ({ EditorPane: () => null }));
 let root: Root, host: HTMLElement, hidden: string[] = [];
 const dialog = () => host.querySelector<HTMLElement>('dialog.help')!;
-const button = (text: string, scope: ParentNode = host) => [...scope.querySelectorAll('button')].find(el => el.textContent?.replace(/\s+/g, ' ').trim() === text || el.getAttribute('aria-label') === text)!;
+const button = (text: string, scope: ParentNode = host) => [...scope.querySelectorAll<HTMLButtonElement>('button:not([data-help^=topic-] *)')].find(el => el.textContent?.replace(/\s+/g, ' ').trim() === text || el.getAttribute('aria-label') === text)!;
 const click = (el: HTMLElement) => act(async () => el.click());
 const pause = (ms = 20) => act(async () => { await new Promise(resolve => setTimeout(resolve, ms)); });
 const until = async (check: () => unknown) => { for (let i = 0; i < 200; i++) { if (check()) return; await pause(); } throw new Error('기다린 화면이 나오지 않았습니다: ' + host.textContent!.slice(-400)); };
@@ -52,8 +53,8 @@ it('접어 둔 목록과 패널은 설명하는 동안만 편다', async () => {
 });
 
 it('학습 모드와 문법을 열어 두면 그 화면을 설명한다', async () => {
-  await click(button('사용법 닫기')); await click(button('학습 모드')); await until(() => host.querySelector('[data-help="learn-topic"]')); await click(button('사용법')); await until(() => dialog()); await zone('학습 모드'); expect(marks()).toEqual(expect.arrayContaining(['1번 분야 바꾸기', '2번 주제 고르기', '3번 바로 가기'])); await zone('왼쪽 목록'); expect(marks()).toContain('2번 문법 배우기');
-  await click(button('사용법 닫기')); await click(button('문법')); await until(() => host.querySelector('[data-help="grammar-list"]')); await click(button('사용법')); await zone('문법'); expect(marks()).toEqual(['1번 분야 바꾸기', '2번 문법 언어', '3번 문법 진도', '4번 문법 주제']);
+  await click(button('사용법 닫기')); await click(button('학습 모드')); await until(() => host.querySelector('[data-help="learn-topic"]')); await click(button('사용법')); await until(() => dialog()); await zone('학습 모드'); expect(marks()).toEqual(expect.arrayContaining(['1번 할 일 고르기', '2번 주제 고르기', '3번 주제 안에서 이동'])); await zone('왼쪽 목록'); expect(marks()).toEqual(expect.arrayContaining(['2번 주제 찾기', '3번 학습할 분야']));
+  await click(button('사용법 닫기')); await openField(host, '문법'); await until(() => host.querySelector('[data-help="grammar-list"]')); await click(button('사용법')); await zone('문법'); expect(marks()).toEqual(['1번 할 일 고르기', '2번 문법 언어', '3번 문법 진도', '4번 문법 주제']);
 });
 
 it('화면에서 숨긴 단추는 빼고 번호를 매기고, 단추를 바로 눌러도 설명한다', async () => {

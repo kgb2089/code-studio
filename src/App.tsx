@@ -7,10 +7,14 @@ import { EditorPane, type EditorPaneHandle } from './components/EditorPane';
 import { InstallBanner } from './components/InstallBanner';
 import { firstGrammarView, GrammarPanel } from './components/GrammarPanel';
 import type { Draft } from './components/GrammarQuestion';
-import { recordAnswer, solvedByDay } from './learning/grammar/records';
+import { recordAnswer, solvedByDay, visitTopic } from './learning/grammar/records';
+import { languageOf as grammarLanguageOf } from './learning/grammar/topics';
 import { LearningPanel } from './components/LearningPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
+import type { StudyField } from './components/SidebarLearning';
+import { HubList, HubTabs } from './components/StudyHub';
+import { hubNames, type Hub, type HubId } from './learning/hub';
 import { RestoreDialog } from './components/RestoreDialog';
 import type { ZoneId } from './help/topics';
 import type { Entry, Lesson } from './help/find';
@@ -195,6 +199,9 @@ export function App() {
     if (!name || !allLanguages.map(lang => modelAnswerName(id, lang)).includes(name)) reviewed.current(id, right);
   }, [setFixes]);
   const [sqlOpen, setSqlOpen] = useState(false), sqlMemory = useRef<SqlMemory | undefined>(undefined);
+  /** 오른쪽 학습 화면의 묶음. 실행 추적을 보다 돌아와도 남는다. */
+  const [hub, setHub] = useState<Hub>('learn');
+  const [studyField, setStudyField] = useState<StudyField>('learning');
   const [csOpen, setCsOpen] = useState(false), csMemory = useRef<CsMemory | undefined>(undefined), theoryOn = settings.showTheory !== false;
   const [bookView, setBookView] = useState<{ pending?: PendingBlocks }>();
   const activeProject = projects.find(project => project.id === activeProjectId);
@@ -649,7 +656,34 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleSave, dialog, preview, settingsOpen, saveOpen, handleRun, handleTrace, handleStop, getJobKind]);
 
-  const openLearning = (mode: RightPanelMode) => { setRightPanelMode(mode); setRightPanelOpen(true); if (isNarrowSidebar) setSidebarOpen(false); setFullscreen('none'); };
+  const openFromHub = (id: HubId) => {
+    const open: Partial<Record<HubId, () => void>> = { fix: () => setFixView({}), hand: () => setHandOpen(true), sql: () => setSqlOpen(true), exam: () => showExam(), own: () => setOwnView({}), ask: () => setAskView({}), today: () => setTodayOpen(true), book: () => setBookView({}) };
+    if (id === 'bank' || id === 'notes' || id === 'dashboard') setEntering(id); else open[id]!();
+  };
+  const openLearning = (mode: RightPanelMode, to: Hub = 'learn') => { setHub(to); setRightPanelMode(mode); setRightPanelOpen(true); if (isNarrowSidebar) setSidebarOpen(false); setFullscreen('none'); };
+  /** 왼쪽 목록에서 고른 주제를 분야에 맞는 화면에서 연다. */
+  const openTopic = (field: StudyField, id?: string) => {
+    setStudyField(field);
+    if (field === 'cs') {
+      if (!id) { if (csMemory.current) csMemory.current.view = { ...csMemory.current.view, topicId: undefined, questionId: undefined }; }
+      else if (csMemory.current?.view.topicId !== id) csMemory.current = { view: { subjectId: id.slice(0, 2), topicId: id, tab: 'read', askedOnly: csMemory.current?.view.askedOnly }, drafts: csMemory.current?.drafts ?? new Map() };
+      if (id && hydrated && !restoring) setTheory(old => visitTopic(old, id));
+      if (isNarrowSidebar) setSidebarOpen(false);
+      setCsOpen(true);
+      return;
+    }
+    openLearning(field);
+    if (field === 'learning') { if (id) setSelectedTopicId(id); }
+    else if (!id) setGrammarView(old => ({ ...old, topicId: undefined, questionId: undefined }));
+    else {
+      if (hydrated && !restoring) setGrammar(old => visitTopic(old, id));
+      // 보던 주제를 다시 누르면 그 자리에서 이어 간다.
+      setGrammarView(old => old.topicId === id ? old : { ...old, language: grammarLanguageOf(id), topicId: id, questionId: undefined, tab: 'lesson', only: 'all' });
+    }
+  };
+  // 찾아보기나 복습에서 다른 분야로 가면 왼쪽 목록도 따라간다.
+  useEffect(() => { if (rightPanelMode !== 'trace') setStudyField(rightPanelMode); }, [rightPanelMode]);
+  useEffect(() => { if (csOpen) setStudyField('cs'); }, [csOpen]);
   /** 찾은 설명이 있는 화면을 열고 그 단추를 가리킨다. 설명을 닫아도 연 화면은 그대로 둔다. */
   const goToHelp = ({ key, item, need, at }: Entry) => {
     setFinding(false);
@@ -662,7 +696,7 @@ export function App() {
       const open: Partial<Record<WindowId, () => void>> = {
         settings: () => setSettingsOpen(true), package: () => setPackageView({}), save: () => setSaveOpen(true), history: () => setHistoryOpen(true), book: () => setBookView({}), sql: () => setSqlOpen(true), cs: () => setCsOpen(true),
         today: () => setTodayOpen(true), own: () => setOwnView({}), ask: () => setAskView({}), fix: () => setFixView({}), hand: () => setHandOpen(true), exam: () => showCodeExam(), reading: () => showReading(),
-        bank: () => { openLearning('learning'); setEntering('bank'); }, notes: () => { openLearning('learning'); setEntering('notes'); }, dashboard: () => { openLearning('learning'); setEntering('dashboard'); },
+        bank: () => { openLearning('learning', 'solve'); setEntering('bank'); }, notes: () => { openLearning('learning', 'record'); setEntering('notes'); }, dashboard: () => { openLearning('learning', 'record'); setEntering('dashboard'); },
       };
       open[window]!();
       setLanding({ window, start: chooseFile ? { zone: 'settings', item: { ...item, id: 'set-restore' }, need } : { zone: at.window, item, need } });
@@ -670,7 +704,7 @@ export function App() {
     }
     if (at.side) setSidebarTab(at.side);
     if (at.result) setBottomTab(at.result);
-    if (at.right) setRightPanelMode(at.right);
+    if (at.right) { setRightPanelMode(at.right); setHub(at.hub ?? 'learn'); }
     // 문법의 목록에 있는 단추는 주제를 연 채로는 보이지 않는다.
     if (['grammar-language', 'grammar-progress', 'grammar-list'].includes(key)) setGrammarView(old => ({ ...old, topicId: undefined, questionId: undefined }));
     setHelpLayout({ side: at.zone === 'side' || sidebarOpen && !isNarrowSidebar, right: at.zone === 'right' || rightPanelOpen, folded: at.zone !== 'result' && bottomCollapsed, fullscreen: 'none', start: { zone: at.zone, item, need } });
@@ -683,11 +717,11 @@ export function App() {
   };
   const lostWindow = useCallback(() => { setLanding(undefined); showToast('그 화면을 열지 못했습니다. 인터넷에 연결한 뒤 다시 시도하세요.'); }, [showToast]);
   // 따라 하기를 시작하기 전의 화면을 기억해 두었다가 그만둘 때 되돌린다.
-  const [touring, setTouring] = useState<{ tour: Tour; fileId?: string; before: { side: boolean; right: boolean; folded: boolean; fullscreen: FullscreenMode; mode: RightPanelMode; tab: BottomTab; list: SidebarTab; ask: boolean; grammar: typeof grammarView } }>();
+  const [touring, setTouring] = useState<{ tour: Tour; fileId?: string; before: { side: boolean; right: boolean; folded: boolean; fullscreen: FullscreenMode; mode: RightPanelMode; tab: BottomTab; list: SidebarTab; hub: Hub; ask: boolean; grammar: typeof grammarView } }>();
   const startTour = async (tour: Tour) => {
     if (touring || !hydrated || restoring) return;
     if (getJobKind()) { showToast('실행이나 채점이 끝난 뒤 시작하세요.'); return; }
-    const before = { side: sidebarOpen, right: rightPanelOpen, folded: bottomCollapsed, fullscreen, mode: rightPanelMode, tab: bottomTab, list: sidebarTab, ask: askInput, grammar: grammarView };
+    const before = { side: sidebarOpen, right: rightPanelOpen, folded: bottomCollapsed, fullscreen, mode: rightPanelMode, tab: bottomTab, list: sidebarTab, hub, ask: askInput, grammar: grammarView };
     setFinding(false);
     let fileId: string | undefined;
     if (tour.code !== undefined) {
@@ -695,7 +729,7 @@ export function App() {
       fileId = await beginPractice(practiceName, practiceFile, 'python', tour.code);
       if (!fileId) return;
       clearTrace(); clearOutput(); setBottomTab('output');
-    } else setGrammarView(old => ({ ...old, topicId: undefined, questionId: undefined }));
+    } else { setHub('learn'); setGrammarView(old => ({ ...old, topicId: undefined, questionId: undefined })); }
     // 적어 둔 표준 입력이 있어도 물어보게 한다.
     setAskInput(true);
     setTouring({ tour, fileId, before });
@@ -708,7 +742,7 @@ export function App() {
     if (keep) { await endPractice(true); return; }
     if (getJobKind()) handleStop();
     if (fileId) { clearTrace(); clearOutput(); await endPractice(false); }
-    setSidebarOpen(before.side); setRightPanelOpen(before.right); setBottomCollapsed(before.folded); setFullscreen(before.fullscreen); setRightPanelMode(before.mode); setBottomTab(before.tab); setSidebarTab(before.list); setGrammarView(before.grammar);
+    setSidebarOpen(before.side); setRightPanelOpen(before.right); setBottomCollapsed(before.folded); setFullscreen(before.fullscreen); setRightPanelMode(before.mode); setHub(before.hub); setBottomTab(before.tab); setSidebarTab(before.list); setGrammarView(before.grammar);
   };
   const showTourZone = useCallback((zone: ZoneId) => {
     if (zone === 'side') setSidebarOpen(true); else if (isNarrowSidebar) setSidebarOpen(false);
@@ -817,6 +851,7 @@ export function App() {
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
         onToggleRightPanel={() => setRightPanelOpen((v) => !v)}
         onOpenLearningMode={() => {
+          setHub('learn');
           setRightPanelMode('learning');
           setRightPanelOpen(true);
           setSidebarTab('learning');
@@ -861,8 +896,6 @@ export function App() {
             >
               <Sidebar
                 onOpenHistory={() => setHistoryOpen(true)}
-                onOpenBooks={() => setBookView({})}
-                onOpenSql={() => setSqlOpen(true)}
                 onWriteCode={writeOnCode}
                 tab={sidebarTab}
                 language={language}
@@ -871,8 +904,8 @@ export function App() {
                 files={files}
                 activeFileId={activeFileId}
                 recentFileIds={recentFileIds}
-                selectedTopicId={selectedTopicId}
-                learningProgress={learningProgress}
+                study={{ field: studyField, progress: learningProgress, grammar, theory, showTheory: theoryOn, open: openTopic,
+                  current: { learning: selectedTopicId, grammar: grammarView.topicId ?? grammar?.last, cs: csMemory.current?.view.topicId ?? theory?.last } }}
                 onChangeTab={setSidebarTab}
                 onSelectProject={(pid) => {
                   setActiveProjectId(pid);
@@ -892,17 +925,6 @@ export function App() {
                 onExportFile={exportSingleFile}
                 onExportProjectZip={handleExportProjectZip}
                 onImportProjectZip={handleImportProjectZip}
-                onSelectLearningTopic={(tid) => {
-                  setSelectedTopicId(tid);
-                  setRightPanelMode('learning');
-                  setRightPanelOpen(true);
-                  if (isNarrowSidebar) setSidebarOpen(false);
-                }}
-                onOpenGrammar={() => {
-                  setRightPanelMode('grammar');
-                  setRightPanelOpen(true);
-                  if (isNarrowSidebar) setSidebarOpen(false);
-                }}
                 onOpenDialog={setDialog}
               />
             </div>
@@ -1148,19 +1170,10 @@ export function App() {
                 />
               ) : (
                 <div className="flex h-full min-h-0 flex-col">
-                <div data-help="learn-kind" role="group" aria-label="학습 분야" className="ide-chrome flex shrink-0 gap-1 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] p-1">
-                  {([['learning', '자료구조·알고리즘'], ['grammar', '문법']] as const).map(([mode, label]) => (
-                    <button key={mode} type="button" aria-pressed={rightPanelMode === mode} onClick={() => setRightPanelMode(mode)}
-                      className={`min-h-9 flex-1 rounded-md px-2 text-xs font-semibold ${rightPanelMode === mode
-                        ? 'bg-[var(--bg-elevated)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]'}`}>{label}</button>
-                  ))}
-                  {theoryOn && <button type="button" onClick={() => setCsOpen(true)}
-                    className="min-h-9 shrink-0 rounded-md px-2 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]">CS 이론</button>}
-                  <button data-help="learn-today" type="button" aria-label={today.today.left.length ? `오늘의 복습 ${today.today.left.length}문제 남음` : '오늘의 복습'} onClick={() => setTodayOpen(true)}
-                    className="flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-surface)]">복습{today.today.left.length > 0 && <b className="rounded-full bg-emerald-700 px-1.5 text-white">{today.today.left.length}</b>}</button>
-                </div>
+                <HubTabs hub={hub} change={setHub} today={today.today.left.length}
+                  openList={sidebarOpen && !isNarrowSidebar && fullscreen === 'none' && sidebarTab === 'learning' ? undefined : () => { setSidebarTab('learning'); setSidebarOpen(true); setFullscreen('none'); }} />
                 <div className="min-h-0 flex-1">
-                {rightPanelMode === 'grammar' ? <GrammarPanel
+                {rightPanelMode === 'grammar' && hub === 'learn' ? <GrammarPanel
                   key={String(hydrated) + '-' + editorKey}
                   view={grammarView} setView={setGrammarView} drafts={grammarDrafts} setDraft={setGrammarDraft}
                   editorLanguage={study} book={grammar} setBook={hydrated && !restoring ? setGrammar : undefined}
@@ -1186,6 +1199,8 @@ export function App() {
                   isFullscreen={fullscreen === 'visualizer'}
                   onSelectTopic={setSelectedTopicId}
                   enter={entering} onEntered={() => setEntering(undefined)}
+                  cover={hub === 'learn' ? undefined : <HubList hub={hub} open={openFromHub} counts={{ today: today.today.left.length, notes: notebook?.entries.filter(entry => !entry.solvedAt).length }} />}
+                  uncover={() => { setHub('learn'); setRightPanelMode('learning'); }}
                   onCopyToEditor={handleCopyLearningToEditor}
                   onToggleFullscreen={() =>
                     setFullscreen((f) => (f === 'visualizer' ? 'none' : 'visualizer'))
@@ -1300,13 +1315,13 @@ export function App() {
           book={sql} setBook={hydrated && !restoring ? setSql : undefined} showToast={showToast} />
       </Suspense></div>}
       {helpLayout && <Suspense fallback={null}>
-        <HelpGuide key={helpLayout.start?.item.id} start={helpLayout.start} find={() => { closeHelp(); setFinding(true); }} close={closeHelp} show={showHelpZone} names={{ right: rightPanelMode === 'trace' ? '실행 추적' : rightPanelMode === 'grammar' ? '문법' : '학습 모드' }} />
+        <HelpGuide key={helpLayout.start?.item.id} start={helpLayout.start} find={() => { closeHelp(); setFinding(true); }} close={closeHelp} show={showHelpZone} names={{ right: rightPanelMode === 'trace' ? '실행 추적' : hub !== 'learn' ? hubNames[hub] : rightPanelMode === 'grammar' ? '문법' : '학습 모드' }} />
       </Suspense>}
       {finding && <Suspense fallback={null}><HelpFinder close={() => setFinding(false)} back={() => { setFinding(false); openHelp(); }} go={goToHelp} learn={learnFromHelp} follow={tour => void startTour(tour)} canAsk={canWaitForInput()} /></Suspense>}
       {touring && <Suspense fallback={null}><TourGuide tour={touring.tour} show={showTourZone} finish={keep => void endTour(keep)}
         away={!!touring.fileId && activeFile?.id !== touring.fileId} back={() => { if (!files.some(file => file.id === touring.fileId)) { void endTour(false); return; } if (touring.fileId) handleSelectFile(touring.fileId); }}
         reset={() => { if (touring.fileId) handleChangeContent(touring.fileId, touring.tour.code!); }}
-        state={{ code: activeFile?.content ?? '', result: execResult, trace: traceResult, steps: traceResult?.steps.length ?? 0, step: traceStepIdx, running: isRunning || isTracing, waiting: !!live?.waiting, tab: bottomTab, mode: rightPanelOpen ? rightPanelMode : undefined,
+        state={{ code: activeFile?.content ?? '', result: execResult, trace: traceResult, steps: traceResult?.steps.length ?? 0, step: traceStepIdx, running: isRunning || isTracing, waiting: !!live?.waiting, tab: bottomTab, mode: rightPanelOpen ? rightPanelMode : undefined, hub,
           stops: activeStops.length, line: cursor.line, topic: grammarView.topicId }} /></Suspense>}
       {landing && <Suspense fallback={null}><WindowLanding window={landing.window} start={landing.start} close={() => setLanding(undefined)} fail={lostWindow} /></Suspense>}
       {historyOpen && activeProject && <div className="learning-panel"><Suspense fallback={null}>

@@ -11,7 +11,7 @@ import { LearningDashboard } from './LearningDashboard';
 import { CompletionButton, LearningProgressBar } from './LearningProgressBar';
 import { emptyProgress, maxProgressInput, progressLabel, recordProgress, resetProgress,
   type Activity, type LearningProgress, type Position } from '../learning/progress';
-import type { Dispatch, SetStateAction } from 'react';
+import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { LearningPlayback } from './LearningPlayback';
 import './learningPanel.css';
 import { GraphComparisonLab } from './GraphComparisonLab';
@@ -75,6 +75,10 @@ interface LearningPanelProps {
   /** 사용법에서 찾아온 창을 연다. */
   enter?: LearningWindow;
   onEntered?(): void;
+  /** 배우기가 아닌 묶음의 목록. 있으면 주제 대신 보이고, 보던 단계와 적던 값은 그대로 둔다. */
+  cover?: ReactNode;
+  /** 대시보드에서 주제로 갈 때 배우기로 돌아간다. */
+  uncover?(): void;
 }
 export type LearningWindow = 'bank' | 'dashboard' | 'notes';
 
@@ -770,7 +774,7 @@ export function LearningPanel({
   onSelectTopic,
   onCopyToEditor,
   onToggleFullscreen,
-  enter, onEntered,
+  enter, onEntered, cover, uncover,
 }: LearningPanelProps) {
   const topic = getLearningTopicById(topicId) || ALL_LEARNING_TOPICS[0];
 
@@ -789,6 +793,7 @@ export function LearningPanel({
   const codeRef = useRef<HTMLDivElement>(null);
   const practiceRef = useRef<HTMLHeadingElement>(null);
   const overviewRef = useRef<HTMLHeadingElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null), jumped = useRef(-1000), [part, setPart] = useState('overview');
   const [inputError, setInputError] = useState(false);
   const [inputText, setInputText] = useState(initialInput);
   const [appliedInput, setAppliedInput] = useState(initialInput);
@@ -988,12 +993,16 @@ export function LearningPanel({
     setStepIdx(Math.max(0, Math.min(steps.length - 1, index)));
   }
 
-  function jumpTo(section: string) {
+  function placeOf(section: string) {
     const destinations: Record<string, HTMLElement | null> = {
       overview: overviewRef.current, input: inputRef.current, steps: canvas.current, playback: sliderRef.current,
       code: codeRef.current, practice: practiceRef.current, lab: labRef.current, efficiency: efficiencyRef.current,
     };
-    const element = destinations[section];
+    return destinations[section];
+  }
+
+  function jumpTo(section: string) {
+    const element = placeOf(section);
     if (!element) return;
     setPlaying(false);
     element.focus({preventScroll: true});
@@ -1007,6 +1016,7 @@ export function LearningPanel({
 
   function goFromDashboard(id: string, section: Activity) {
     setDashboardOpen(false);
+    uncover?.();
     setDestination({ id, section });
     if (id !== topic.id) onSelectTopic(id);
     else if (setProgress) {
@@ -1022,6 +1032,8 @@ export function LearningPanel({
     setDestination(undefined);
   }, [destination, loadedId, topic.id]);
 
+  useEffect(() => { setPart('overview'); jumped.current = -1000; }, [topic.id]);
+  useEffect(() => { if (cover) setPlaying(false); }, [!cover]);
   useEffect(() => {
     if (!enter) return;
     if (enter === 'bank') openBank(); else if (enter === 'dashboard') openDashboard(); else openNotes();
@@ -1030,6 +1042,15 @@ export function LearningPanel({
 
   const draft = inputText !== appliedInput;
   const labs = labsOf(topic.id);
+  // 화면에 나오는 차례와 같다. 값을 바꾸는 칸과 재생 단추는 그림과 붙어 있다.
+  const parts: [string, string][] = [['overview', '설명'], ['steps', '그림'], ...(labs.length ? [['lab', '심화'] as [string, string]] : []), ...(topic.category === 'algorithm' ? [['efficiency', '효율'] as [string, string]] : []), ['code', '코드'], ['practice', '문제']];
+  const watchPart = () => {
+    const body = bodyRef.current;
+    // 단추로 옮긴 직후에는 고른 구역을 그대로 둔다.
+    if (!body || performance.now() - jumped.current < 400) return;
+    const top = body.getBoundingClientRect().top + 80, end = body.scrollTop + body.clientHeight >= body.scrollHeight - 4;
+    setPart(end ? 'practice' : [...parts].reverse().find(([id]) => { const element = placeOf(id); return element && element.getBoundingClientRect().top <= top; })?.[0] ?? 'overview');
+  };
   return (
     <ReviewContext.Provider value={{ setNotebook, setDailyLog }}>
     <div className="learning-panel flex flex-col h-full min-h-0 min-w-0 bg-[var(--bg-panel)]"
@@ -1042,7 +1063,7 @@ export function LearningPanel({
         }
       }}>
       {/* 상단 헤더 */}
-      <div className="learning-header ide-chrome flex items-center gap-1 p-1 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] shrink-0">
+      <div hidden={!!cover} className="learning-header ide-chrome flex items-center gap-1 p-1 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] shrink-0">
         <div className="flex flex-1 items-center gap-1 min-w-0">
           <BookOpen className="learning-book w-4 h-4 shrink-0" />
           <select data-help="learn-topic"
@@ -1068,47 +1089,6 @@ export function LearningPanel({
           </select>
           <span className="learning-badge text-[11px] font-semibold px-2">학습용 시뮬레이션</span>
         </div>
-        <select data-help="learn-jump" aria-label="학습 구역 이동" className="learning-jump rounded-lg px-1 text-xs font-semibold"
-          value="" onChange={e => {
-            const section = e.target.value;
-            if (section === 'bank') openBank();
-            else if (section === 'own') { setPlaying(false); solver!.own!.show(); }
-            else if (section === 'book') { setPlaying(false); solver!.book!.show(); }
-            else if (section === 'sql') { setPlaying(false); solver!.sql!.show(); }
-            else if (section === 'today') { setPlaying(false); solver!.today!.show(); }
-            else if (section === 'cs') { setPlaying(false); solver!.cs!.show(); }
-            else if (section === 'ask') { setPlaying(false); solver!.ask!.show(); }
-            else if (section === 'fix') { setPlaying(false); solver!.fix!.show(); }
-            else if (section === 'hand') { setPlaying(false); solver!.hand!.show(); }
-            else if (section === 'exam') { setPlaying(false); solver!.exam!.show(); }
-            else if (section === 'dashboard') openDashboard();
-            else if (section === 'notes') openNotes();
-            else if (section === 'lab') { setOpenLab(labs[0].id); jumpTo('lab'); }
-            else if (section === 'efficiency') { setEfficiencyOpen(true); jumpTo('efficiency'); }
-            else jumpTo(section);
-          }}>
-          <option value="" disabled>이동</option>
-          {solver?.today && <option value="today">오늘의 복습</option>}
-          <option value="bank">문제은행</option>
-          {solver?.exam && <option value="exam">모의시험</option>}
-          {solver?.cs && <option value="cs">CS 이론</option>}
-          {solver?.ask && <option value="ask">AI에게 문제 받기</option>}
-          {solver?.fix && <option value="fix">틀린 풀이 고치기</option>}
-          {solver?.hand && <option value="hand">손으로 추적하기</option>}
-          {solver?.own && <option value="own">내 문제</option>}
-          {solver?.book && <option value="book">내 교재</option>}
-          {solver?.sql && <option value="sql">SQL 실습</option>}
-          {setNotebook && <option value="notes">오답 노트</option>}
-          {setProgress && <option value="dashboard">대시보드</option>}
-          <option value="overview">개념</option>
-          <option value="input">입력</option>
-          <option value="steps">단계 그림</option>
-          <option value="playback">재생 제어</option>
-          {labs.length > 0 && <option value="lab">심화 실습</option>}
-          {topic.category === 'algorithm' && <option value="efficiency">효율 분석</option>}
-          <option value="code">예제 코드</option>
-          <option value="practice">연습 문제</option>
-        </select>
         <button
           type="button"
           aria-label={isFullscreen ? '전체 화면 종료' : '학습 패널 전체 화면'}
@@ -1119,6 +1099,14 @@ export function LearningPanel({
           {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
         </button>
       </div>
+      <div data-help="learn-jump" role="group" aria-label="이 주제에서 이동" className="learning-parts ide-chrome flex shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] px-1" hidden={!!cover}>
+        {parts.map(([id, name]) => <button key={id} type="button" data-part={id} aria-current={part === id || undefined} onClick={() => {
+          if (id === 'lab') setOpenLab(labs[0].id);
+          if (id === 'efficiency') setEfficiencyOpen(true);
+          jumpTo(id); setPart(id); jumped.current = performance.now();
+        }}>{name}</button>)}
+      </div>
+      {cover}
 
       {bankOpen && <ProblemBank solver={solver} initialTopic={bankTopic} close={() => setBankOpen(false)} />}
       {notesOpen && setNotebook && <ReviewNotebook book={notebook} change={setNotebook}
@@ -1126,13 +1114,11 @@ export function LearningPanel({
       {dashboardOpen && <LearningDashboard solvedDays={solvedDays} dailyLog={dailyLog} setDailyLog={setDailyLog} progress={progress} currentId={topic.id} draft={draft}
         close={() => setDashboardOpen(false)} go={goFromDashboard} />}
       {/* 본문 스크롤 영역 */}
-      <div className="learning-body scroll-pane flex-1 min-h-0 min-w-0 space-y-3">
+      <div ref={bodyRef} hidden={!!cover} onScroll={watchPart} className="learning-body scroll-pane flex-1 min-h-0 min-w-0 space-y-3">
         {setProgress && <LearningProgressBar key={topic.id} title={topic.title} item={saved}
           hasRecords={!!progress.lastTopicId} longInput={longInput} index={safeIdx} count={steps.length}
-          openNotes={setNotebook ? openNotes : undefined} unsolved={notebook.entries.filter(e => !e.solvedAt).length}
           full={notebook.entries.length >= maxNotes}
-          jump={jumpTo} openBank={() => openBank()} openDashboard={openDashboard} toggle={toggleCompletion} reset={clearRecords} />}
-        <MemoryLab runPractice={runPractice} busy={busy} names={existingNames} copy={onCopyToEditor} />
+          jump={jumpTo} toggle={toggleCompletion} reset={clearRecords} />}
         {/* 1. 요약 및 개념 */}
         <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-2">
           <div data-help="learn-idea">
@@ -1177,6 +1163,7 @@ export function LearningPanel({
         </div>
 
         <ConceptGuide key={'guide-' + topic.id} topicId={topic.id} show={showExample} open={onSelectTopic} />
+        <MemoryLab runPractice={runPractice} busy={busy} names={existingNames} copy={onCopyToEditor} />
 
         {/* 2. 사용자 입력 + 단계별 2D 애니메이션 */}
         <div className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-hidden">
@@ -1261,6 +1248,50 @@ export function LearningPanel({
             </div>
           </div>
 
+          {['stack','queue','deque','circular-queue'].includes(topic.visualKind) &&
+            <LearningEnds step={currentStep} />}
+          {/* 2D SVG 캔버스 */}
+          <div data-help="learn-picture" ref={canvas} tabIndex={0} role="region" aria-label="학습 단계 그림"
+            className="learning-canvas overflow-x-auto bg-[var(--bg-root)]/30">
+            {bag ? <KnapsackLab key={codeLang+appliedInput} state={bag} index={safeIdx}
+              jump={i=>{ setPlaying(false); setStepIdx(i); }} lang={codeLang} setLang={setCodeLang}
+              code={example} busy={busy} runPractice={runPractice} />
+              : <LearningSvgCanvas topic={topic} step={currentStep} language={codeLang} />}
+          </div>
+
+          {/* 현재 단계 설명 & 비교/교환 횟수 */}
+          <div className="px-3 py-2 border-t border-[var(--border-subtle)] bg-indigo-500/10 space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-semibold text-indigo-300" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
+                단계 {safeIdx + 1} / {steps.length}
+              </span>
+              <div className="flex flex-wrap items-center gap-2 font-mono">
+                {typeof currentStep.comparisons === 'number' && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                    {sortValues ? `비교 ${currentStep.comparisons}회` : `비교: ${currentStep.comparisons}`}
+                  </span>
+                )}
+                {sortValues ? <>
+                  <span className="font-semibold">교환 {currentStep.swaps??0}회</span>
+                  <span className="font-semibold">이동 {currentStep.moves??0}회</span>
+                </> : typeof currentStep.swaps === 'number' && (
+                  <span className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300">
+                    교환/이동: {currentStep.swaps}
+                  </span>
+                )}
+              </div>
+            </div>
+            <p className="text-xs text-[var(--text-primary)] m-0">{currentStep.description}</p>
+            {writer('그림')}
+          </div>
+
+          <LearningPlayback sliderRef={sliderRef} index={safeIdx} count={steps.length} playing={playing} speed={speedMs}
+            setSpeed={setSpeedMs} move={moveTo}
+            toggle={() => {
+              if (safeIdx === steps.length - 1) setStepIdx(0);
+              setPlaying(p => !p);
+            }} />
+          {setProgress && <CompletionButton activity="steps" item={saved} toggle={toggleCompletion} />}
           {/* 열었을 때만 그려서 위쪽의 단계 제어와 섞이지 않게 한다. */}
           {labs.map((lab, i) => <details key={lab.id} ref={i ? undefined : labRef} tabIndex={-1} open={openLab === lab.id}
             className="border-b border-violet-500/40 bg-violet-500/5 text-xs text-[var(--text-primary)]"
@@ -1340,50 +1371,6 @@ export function LearningPanel({
             <FibComparisonLab key={mode} mode={mode}
               n={appliedRecursion.n} lang={codeLang} setLang={setCodeLang} pause={() => setPlaying(false)}
               runPractice={runPractice} busy={busy} />)}
-          {['stack','queue','deque','circular-queue'].includes(topic.visualKind) &&
-            <LearningEnds step={currentStep} />}
-          {/* 2D SVG 캔버스 */}
-          <div data-help="learn-picture" ref={canvas} tabIndex={0} role="region" aria-label="학습 단계 그림"
-            className="learning-canvas overflow-x-auto bg-[var(--bg-root)]/30">
-            {bag ? <KnapsackLab key={codeLang+appliedInput} state={bag} index={safeIdx}
-              jump={i=>{ setPlaying(false); setStepIdx(i); }} lang={codeLang} setLang={setCodeLang}
-              code={example} busy={busy} runPractice={runPractice} />
-              : <LearningSvgCanvas topic={topic} step={currentStep} language={codeLang} />}
-          </div>
-
-          {/* 현재 단계 설명 & 비교/교환 횟수 */}
-          <div className="px-3 py-2 border-t border-[var(--border-subtle)] bg-indigo-500/10 space-y-1">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span className="font-semibold text-indigo-300" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
-                단계 {safeIdx + 1} / {steps.length}
-              </span>
-              <div className="flex flex-wrap items-center gap-2 font-mono">
-                {typeof currentStep.comparisons === 'number' && (
-                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
-                    {sortValues ? `비교 ${currentStep.comparisons}회` : `비교: ${currentStep.comparisons}`}
-                  </span>
-                )}
-                {sortValues ? <>
-                  <span className="font-semibold">교환 {currentStep.swaps??0}회</span>
-                  <span className="font-semibold">이동 {currentStep.moves??0}회</span>
-                </> : typeof currentStep.swaps === 'number' && (
-                  <span className="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300">
-                    교환/이동: {currentStep.swaps}
-                  </span>
-                )}
-              </div>
-            </div>
-            <p className="text-xs text-[var(--text-primary)] m-0">{currentStep.description}</p>
-            {writer('그림')}
-          </div>
-
-          <LearningPlayback sliderRef={sliderRef} index={safeIdx} count={steps.length} playing={playing} speed={speedMs}
-            setSpeed={setSpeedMs} move={moveTo}
-            toggle={() => {
-              if (safeIdx === steps.length - 1) setStepIdx(0);
-              setPlaying(p => !p);
-            }} />
-          {setProgress && <CompletionButton activity="steps" item={saved} toggle={toggleCompletion} />}
         </div>
 
         {/* 3. Python & C17 예제 코드 + 편집기로 복사 */}

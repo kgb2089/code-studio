@@ -254,3 +254,7 @@ CS 이론의 과목 목록, 내용, 채점과 계산은 [cs](../../src/learning/
 새 내용은 [net](../../src/learning/cs/net) 폴더의 `signal`, `link`, `address`, `secure`이고, 화면은 [CsNetMore](../../src/components/CsNetMore.tsx)입니다. 검사는 [cs-net-more](../../tests/cs-net-more.test.ts)와 [cs-net-more-ui](../../tests/cs-net-more-ui.test.ts)에 있습니다.
 
 새 내용은 [data](../../src/learning/cs/data) 폴더의 `design`, `language`이고, 화면은 [CsDesign](../../src/components/CsDesign.tsx)입니다. 검사는 [cs-design](../../tests/cs-design.test.ts)과 [cs-design-ui](../../tests/cs-design-ui.test.ts)에 있습니다.
+
+왼쪽의 학습 목록은 [SidebarLearning](../../src/components/SidebarLearning.tsx)입니다. 검사는 [sidebar-learning-ui](../../tests/sidebar-learning-ui.test.ts)에 있습니다.
+
+세 묶음의 내용은 [hub](../../src/learning/hub.ts), 화면은 [StudyHub](../../src/components/StudyHub.tsx)입니다. 검사는 [study-hub-ui](../../tests/study-hub-ui.test.ts)에 있고, 여러 검사가 함께 쓰는 도구는 [hub-tools](../../tests/hub-tools.ts)입니다.
