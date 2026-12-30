@@ -64,7 +64,7 @@ describe('결과와 약한 분야', () => {
 
 describe('문제 고르기', () => {
   it('난이도별 수를 지키고 주제가 겹치지 않으며 처음 보는 문제를 먼저 쓴다', async () => {
-    const pool = await problemsOf(topicsIn('all', [], [])); expect(pool).toHaveLength(280);
+    const pool = await problemsOf(topicsIn('all', [], [])); expect(pool).toHaveLength(340);
     for (let seed = 1; seed <= 60; seed++) for (const { mix } of examPresets) {
       const next = random(seed), chosen = drawProblems(pool, mix, new Set(), () => next(1000) / 1000)!;
       expect(levels.map(level => chosen.filter(problem => problem.level === level).length)).toEqual(levels.map(level => mix[level]));
@@ -76,7 +76,7 @@ describe('문제 고르기', () => {
     expect(drawProblems(one, { 입문: 4, 기초: 0, 중급: 0 }, new Set())).toBeUndefined(); expect(drawProblems(one, { 입문: 0, 기초: 0, 중급: 0 }, new Set())).toBeUndefined(); expect(drawProblems(pool, { 입문: 3, 기초: 3, 중급: 3 }, new Set())).toBeUndefined();
   });
   it('범위를 나누고 번호로 문제를 다시 찾는다', async () => {
-    expect([topicsIn('all', [], []), topicsIn('data-structure', [], []), topicsIn('algorithm', [], [])].map(list => list.length)).toEqual([28, 13, 15]);
+    expect([topicsIn('all', [], []), topicsIn('data-structure', [], []), topicsIn('algorithm', [], [])].map(list => list.length)).toEqual([34, 14, 20]);
     expect(topicsIn('weak', ['algo-dp', 'x'], [])).toEqual(['algo-dp']); expect(topicsIn('pick', [], ['ds-heap', 'ds-stack'])).toEqual(['ds-stack', 'ds-heap']);
     expect((await examProblems(['AL-1201', 'CS-101', 'DS-0101'])).map(problem => problem.id)).toEqual(['AL-1201', 'CS-101', 'DS-0101']); await expect(examProblems(['AL-1299'])).rejects.toThrow('AL-1299');
     for (const id of Object.keys(topicPacks)) expect(topicOf(topicPacks[id].code + '01')).toBe(id);

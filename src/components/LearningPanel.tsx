@@ -17,10 +17,15 @@ import './learningPanel.css';
 import { GraphComparisonLab } from './GraphComparisonLab';
 import { graphInput, isTraversal, traverse, type Traversal } from '../learning/graphComparison';
 import { SortComparisonLab } from './SortComparisonLab';
-import { sortInput, type OutputRunner } from '../learning/sortComparison';
+import { methods, sortInput, type OutputRunner } from '../learning/sortComparison';
 import { KnapsackSpaceLab } from './KnapsackSpaceLab';
 import { KnapsackLab } from './KnapsackLab';
 import { guideLoaders } from '../learning/guides';
+import { inputRules, type ForestState, type MatrixState } from '../learning/moreDesigns';
+import type { BucketState } from '../learning/moreSorts';
+import { BoundFigure, ForestFigure, MatrixFigure, PolynomialFigure } from './DesignFigures';
+import type { BoundState } from '../learning/branchBound';
+import type { PolyState } from '../learning/polynomial';
 import { bagCode, parseBag, type BagState } from '../learning/knapsack';
 import { FibComparisonLab } from './FibComparisonLab';
 import { RecursionPrediction } from './RecursionPrediction';
@@ -102,8 +107,20 @@ function LearningEnds({step}: {step: AlgoStep}) {
   );
 }
 
+/** 수가 놓인 줄과 자릿수마다의 통. 통은 위가 먼저 넣은 쪽이다. */
+function BucketFigure({ state: { values, buckets, place, active }, highlights, sorted }: { state: BucketState; highlights: ReadonlySet<number>; sorted: ReadonlySet<number> }) {
+  const digits = String(place).length, tall = Math.max(3, ...buckets.map(list => list.length)), width = 304, start = (width - values.length * 30) / 2;
+  const word = (value: number) => { const text = String(value), at = text.length - digits; return at < 0 ? <>{text}</> : <>{text.slice(0, at)}<tspan className="fill-sky-600 dark:fill-sky-300" textDecoration="underline">{text[at]}</tspan>{text.slice(at + 1)}</>; };
+  return <svg viewBox={`0 0 ${width} ${92 + tall * 26}`} width={width * 1.2} className="block mx-auto max-w-full h-auto" role="img" aria-label={`줄 ${values.join(', ')}. ${buckets.flatMap((list, i) => list.length ? [`${i}번 통 ${list.join(', ')}`] : []).join('. ') || '통이 모두 비어 있음'}`}>
+    {values.map((value, i) => <g key={i}><rect x={start + i * 30 + 1} y={4} width={28} height={28} rx={5} fill={highlights.has(i) ? 'rgba(251,191,36,0.32)' : sorted.has(i) ? 'rgba(52,211,153,0.28)' : 'rgba(56,189,248,0.16)'} stroke={highlights.has(i) ? '#f59e0b' : sorted.has(i) ? '#34d399' : '#38bdf8'} /><text x={start + i * 30 + 15} y={23} textAnchor="middle" className="fill-[var(--text-primary)] text-[12px] font-mono font-bold">{word(value)}</text></g>)}
+    {buckets.map((list, i) => { const x = i * 30 + 3; return <g key={i}><path d={`M${x} 48V${62 + tall * 26}H${x + 28}V48`} fill={i === active ? 'rgba(251,191,36,0.14)' : 'none'} stroke={i === active ? '#f59e0b' : '#64748b'} strokeWidth={i === active ? 2.5 : 1.5} />
+      {list.map((value, k) => <text key={k} x={x + 14} y={68 + k * 26} textAnchor="middle" className="fill-[var(--text-primary)] text-[12px] font-mono font-semibold">{word(value)}</text>)}
+      <text x={x + 14} y={80 + tall * 26} textAnchor="middle" className="fill-[var(--text-secondary)] text-xs font-bold">{i}</text></g>; })}
+  </svg>;
+}
+
 /**
- * 16종 시각화 유형을 모두 지원하는 2D SVG 인터랙티브 캔버스
+ * 시각화 유형을 모두 지원하는 2D SVG 인터랙티브 캔버스
  */
 function LearningSvgCanvas({ topic, step, language }: { topic: LearningTopic; step: AlgoStep; language: Language }) {
   const st = step.state || {};
@@ -112,7 +129,7 @@ function LearningSvgCanvas({ topic, step, language }: { topic: LearningTopic; st
   const sorted = new Set(step.sortedIndices || []);
   const foundIdx = step.foundIndex;
 
-  // 1. 막대 정렬 시각화 (Bubble, Selection, Insertion, Merge, Quick, Heap Sort)
+  // 1. 막대 정렬 시각화 (Bubble, Selection, Insertion, Merge, Quick, Heap, Shell Sort)
   if (topic.visualKind === 'bars') {
     const values = (st.values as number[]) || [];
     const maxVal = Math.max(1, ...values.map((v) => Math.abs(v)));
@@ -460,6 +477,13 @@ function LearningSvgCanvas({ topic, step, language }: { topic: LearningTopic; st
       </svg>
     );
   }
+
+  if (topic.visualKind === 'buckets') return <BucketFigure state={st as unknown as BucketState} highlights={highlights} sorted={sorted} />;
+
+  if (topic.visualKind === 'forest') return <ForestFigure state={st as unknown as ForestState} />;
+  if (topic.visualKind === 'polynomial') return <PolynomialFigure state={st as unknown as PolyState} />;
+  if (topic.visualKind === 'bound') return <BoundFigure state={st as unknown as BoundState} />;
+  if (topic.visualKind === 'matrix') return <MatrixFigure state={st as unknown as MatrixState} />;
 
   // 7. 해시 테이블 (체이닝)
   if (topic.visualKind === 'hash-table') {
@@ -812,6 +836,8 @@ export function LearningPanel({
   const [sortOriginal,setSortOriginal]=useState(saved?.original ?? initialInput);
   const sortValues=useMemo(()=>topic.visualKind==='bars'
     ? sortInput(appliedInput) ?? sortInput(topic.defaultInput) : undefined,[topic,appliedInput]);
+  // 여섯 정렬의 비교에 들어 있는 주제
+  const compared = sortValues && methods.some(([name]) => topic.id === `algo-${name}-sort`);
 
   const [loadedId, setLoadedId] = useState(topic.id);
   const entered = useRef(!!setProgress && !!progress.lastTopicId && progress.lastTopicId !== topic.id);
@@ -947,7 +973,7 @@ export function LearningPanel({
     return () => window.clearTimeout(timer);
   }, [playing, safeIdx, steps.length, speedMs]);
 
-  const recursion = topic.visualKind === 'recursion';
+  const recursion = topic.visualKind === 'recursion', rule = inputRules[topic.visualKind];
   const activeInput = recursion && recursionInput(appliedInput) ? appliedInput : topic.defaultInput;
   const appliedRecursion = recursion ? recursionInput(activeInput) : null;
   const bag = topic.visualKind === 'dp-table' ? currentStep.state as BagState : null;
@@ -955,7 +981,7 @@ export function LearningPanel({
     : codeLang === 'python' ? topic.pythonCode : topic.cCode;
   const applyCustomInput = (value = inputText, reordered=false) => {
     setPlaying(false);
-    if ((graph && !graphInput(value)) || (recursion && !recursionInput(value)) || (bag && !parseBag(value)) || (sortValues && !sortInput(value))) {
+    if ((graph && !graphInput(value)) || (recursion && !recursionInput(value)) || (bag && !parseBag(value)) || (sortValues && !sortInput(value)) || (rule && !rule.read(value))) {
       setInputError(true);
       return;
     }
@@ -1196,6 +1222,7 @@ export function LearningPanel({
                 예시처럼 입력하세요. 물건 하나의 무게와 전체 가치의 합은 각각 2,147,483,647 이하여야 합니다. 이전 입력을 유지합니다.
               </div>}
             </div>}
+            {rule && inputError && <p role="alert" className="text-xs font-semibold text-[var(--text-primary)]">{rule.hint} 이전 입력을 유지합니다.</p>}
             {recursion && inputError && <p role="alert" className="text-xs">{recursionHint} 이전 예제를 유지합니다.</p>}
             <div data-help="learn-input" className="learning-input">
               <input ref={inputRef} id={fieldId} type="text" autoComplete="off" autoCapitalize="none"
@@ -1327,7 +1354,7 @@ export function LearningPanel({
                 }}
                 lang={codeLang} setLang={setCodeLang} busy={busy} run={runPracticeOutput} copy={onCopyToEditor} />
             </details> : <p className="p-3 text-xs">DFS·BFS 비교는 시작점을 포함해 정점 12개까지 지원합니다. 아래에서 개별 단계를 볼 수 있습니다.</p>)}
-          {sortValues && <details key="sort-comparison"
+          {compared && <details key="sort-comparison"
             className="border-b border-sky-500/40 bg-sky-500/5 text-xs text-[var(--text-primary)]"
             onToggle={e=>{if(e.currentTarget.open) setPlaying(false);}}>
             <summary className="cursor-pointer p-3 font-bold">여섯 정렬 연산 비교</summary>
@@ -1416,7 +1443,7 @@ export function LearningPanel({
             </button>
           </div>
           {graph && <div className="px-3 pt-2 text-xs text-[var(--text-secondary)]">기본 그래프의 작은 번호 우선 예제입니다. 정점이 12개 이하면 위의 비교에서 현재 그래프의 코드를 복사할 수 있습니다.</div>}
-          {sortValues && <div className="px-3 pt-2 text-xs text-[var(--text-secondary)]">기본 입력 예제입니다. 현재 배열 코드는 위의 여섯 정렬 연산 비교에서 복사할 수 있습니다.</div>}
+          {compared && <div className="px-3 pt-2 text-xs text-[var(--text-secondary)]">기본 입력 예제입니다. 현재 배열 코드는 위의 여섯 정렬 연산 비교에서 복사할 수 있습니다.</div>}
           <pre className="selectable-text p-3 m-0 text-[11px] font-mono overflow-x-auto text-[var(--text-primary)] leading-relaxed">
             {example}
           </pre>

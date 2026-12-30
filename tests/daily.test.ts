@@ -62,13 +62,13 @@ it('진도 한 항목은 날짜별로 한 번만 세며 당일 취소만 반영�
   expect(daySummary(logCompletion(done,day,'ds-array','steps',false),day).predictions).toBe(1);
   expect(daySummary(logCompletion(done,next,'ds-array','steps',true),next).total).toBe(1);
 });
-it('28개 주제의 세 항목은 각각 구분하고 복원할 수 있다', () => {
+it('모든 주제의 세 항목은 각각 구분하고 복원할 수 있다', () => {
   let all = emptyDaily;
   for (const topic of ALL_LEARNING_TOPICS) for (const id of activityIds) {
     all = logCompletion(all, day, topic.id, id, true);
     expect(completionLabel(topic.id+'/'+id)).toContain(topic.title);
   }
-  expect(daySummary(all,day).total).toBe(84);
+  expect(daySummary(all,day).total).toBe(102);
   expect(readDaily(all,true)).toEqual(all);
 });
 it('다섯 예측 유형과 재도전을 독립 집계하고 초과 달성도 보존한다', () => {

@@ -13,8 +13,8 @@ const clean = (result: Awaited<ReturnType<typeof runSnippet>>, label: string) =>
   expect(result.compileOutput ?? '', label).toBe('');
 };
 
-it('두 언어에 12개씩 주제가 있고, 준비된 주제만 내용을 불러올 수 있다', () => {
-  expect(grammarTopics.map(topic => topic.id)).toEqual(['PY', 'C'].flatMap(prefix => Array.from({ length: 12 }, (_, i) => `${prefix}-${String(i + 1).padStart(2, '0')}`)));
+it('Python 12개, C17 14개 주제가 있고, 준비된 주제만 내용을 불러올 수 있다', () => {
+  expect(grammarTopics.map(topic => topic.id)).toEqual([['PY', 12], ['C', 14]].flatMap(([prefix, count]) => Array.from({ length: Number(count) }, (_, i) => `${prefix}-${String(i + 1).padStart(2, '0')}`)));
   expect(Object.keys(grammarLoaders).sort()).toEqual(ready.map(topic => topic.id).sort());
   for (const topic of grammarTopics) { expect(topicOf(topic.id)).toBe(topic); expect(languageOf(topic.id)).toBe(topic.language); expect(topic.summary.length).toBeGreaterThan(5); }
   expect([topicOf('PY-0104')!.id, topicOf('C-1210')!.id, fileOf('PY-0104'), fileOf('C-0108')]).toEqual(['PY-01', 'C-12', 'PY-0104.py', 'C-0108.c']);

@@ -32,6 +32,8 @@ export const grammarTopics: GrammarTopic[] = [
     ['구조체', '서로 다른 값을 하나로 묶습니다.', 10],
     ['동적 메모리', '실행 중에 필요한 만큼 자리를 빌립니다.', 10],
     ['헤더와 파일 나누기', '큰 프로그램을 여러 파일로 나눕니다.', 10],
+    ['비트 연산자', '정수를 비트로 보고 자리마다 켜고 끕니다.', 10],
+    ['파일 입출력', '파일에 적고 다시 읽습니다.', 10],
   ]),
 ];
 
@@ -61,6 +63,8 @@ export const grammarLoaders: Record<string, () => Promise<{ default: GrammarCont
   'C-10': () => import('./c/structs'),
   'C-11': () => import('./c/memory'),
   'C-12': () => import('./c/headers'),
+  'C-13': () => import('./c/bits'),
+  'C-14': () => import('./c/files'),
 };
 
 export const topicOf = (id: string) => grammarTopics.find(topic => topic.id === id.slice(0, id.indexOf('-') + 3));

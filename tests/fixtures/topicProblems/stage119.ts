@@ -1,0 +1,38 @@
+import { range, sum, type References } from './reference';
+
+/** 무리마다 버블 정렬로 이웃을 바꾼다. 바꾼 횟수는 삽입 정렬이 민 횟수와 같다. */
+const comb = <T,>(list: readonly T[], gap: number, bigger: (x: T, y: T) => boolean) => {
+  const line = [...list]; let moved = 0;
+  for (let changed = true; changed;) { changed = false; for (let i = 0; i + gap < line.length; i++) if (bigger(line[i], line[i + gap])) { [line[i], line[i + gap]] = [line[i + gap], line[i]]; moved++; changed = true; } }
+  return { line, moved };
+};
+const up = (x: number, y: number) => x > y, halves = (n: number) => { const list: number[] = []; for (let gap = Math.floor(n / 2); gap; gap = Math.floor(gap / 2)) list.push(gap); return list; };
+const rising = (list: readonly number[]) => list.every((value, i) => !i || list[i - 1] <= value);
+/** 끝 d자리만 떼어 견준다. 같으면 처음 순서다. */
+const tail = (list: readonly number[], d: number) => list.map((value, i) => ({ value, i, key: value % 10 ** d })).sort((x, y) => x.key - y.key || x.i - y.i).map(({ value }) => value);
+const pass = (body: string) => `def go(line, gap, sort=True):\n    moved = 0\n    for i in range(gap, len(line)):\n        at = i\n        while at >= gap and line[at - gap] > line[at]:\n            line[at], line[at - gap] = line[at - gap], line[at]\n            at -= gap\n            moved += 1\n    return moved\n${body}`;
+
+export const stage119: References = {
+  'AL-1601': { solve: ({ n }) => range(40, 1).map(i => Math.floor(n / 2 ** i)).filter(Boolean), mistake: '간격으로 2의 거듭제곱만 썼다', wrong: 'gap = 1\nwhile gap * 2 <= n // 2:\n    gap *= 2\ngaps = []\nwhile gap:\n    gaps.append(gap)\n    gap //= 2\nprint(*gaps)' },
+  'AL-1602': { solve: ({ n, k, all }) => range(n, 1).filter(at => Math.abs(at - all.head.p) % k === 0), mistake: '나누어떨어지는 자리에서 0번을 적었다', wrong: 'print(*range(p % k, n + 1, k))' },
+  'AL-1603': { solve: ({ n, k, a }) => sum(range(n).flatMap(i => range(n).map(j => Number(j - i === k && a[i] > a[j])))), mistake: '짝을 겹치지 않게만 세었다', wrong: 'used = set()\ncount = 0\nfor i in range(n - k):\n    if i not in used:\n        used.add(i + k)\n        count += a[i] > a[i + k]\nprint(count)' },
+  'AL-1604': { solve: ({ n, m, a }) => halves(n).slice(0, m).reduce((line, gap) => comb(line, gap, up).line, a), mistake: '간격을 하나씩 줄였다', wrong: pass('gap = n // 2\nwhile gap > 0 and m > 0:\n    go(a, gap)\n    gap -= 1\n    m -= 1\nprint(*a)') },
+  'AL-1605': { solve: ({ n, a }) => { let line = a; return halves(n).map(gap => { const next = comb(line, gap, up); line = next.line; return next.moved; }); }, mistake: '민 횟수가 아니라 자리를 옮긴 값의 수를 세었다', wrong: 'gap = n // 2\nout = []\nwhile gap:\n    count = 0\n    for i in range(gap, n):\n        at = i\n        while at >= gap and a[at - gap] > a[at]:\n            a[at], a[at - gap] = a[at - gap], a[at]\n            at -= gap\n        count += at != i\n    out.append(count)\n    gap //= 2\nprint(*out)' },
+  'AL-1606': { solve: ({ n, a }) => { const fits = range(n - 1, 1).filter(k => comb(a, k, up).moved === 0); return fits.length ? fits : [0]; }, mistake: '값이 같은 짝도 어긋났다고 보았다', wrong: 'fits = [k for k in range(1, n) if all(a[i] < a[i + k] for i in range(n - k))]\nprint(*(fits or [0]))' },
+  // 앞에 정렬된 무리에서 뒤에서부터 견주어, 크지 않은 값을 만나면 그 비교까지 센다.
+  'AL-1607': { solve: ({ n, a }) => { let line = a, count = 0; for (const gap of [1093, 364, 121, 40, 13, 4, 1].filter(gap => gap < n)) { for (const i of range(n - gap, gap)) { const before = range(i).filter(j => (i - j) % gap === 0).map(j => line[j]), more = before.filter(value => value > line[i]).length; count += Math.min(more + 1, before.length); } line = comb(line, gap, up).line; } return count; }, mistake: '간격 1로만 정렬했다', wrong: 'count = 0\nfor i in range(1, n):\n    at = i\n    while at > 0:\n        count += 1\n        if a[at - 1] <= a[at]:\n            break\n        a[at], a[at - 1] = a[at - 1], a[at]\n        at -= 1\nprint(count)' },
+  'AL-1608': { solve: ({ n, a }) => Math.max(...range(n, 1).filter(k => rising(comb(a, k, up).line))), mistake: '1부터 늘리다가 안 되는 곳에서 멈추었다', wrong: 'best = 1\nfor k in range(1, n + 1):\n    line = a[:]\n    for s in range(k):\n        line[s::k] = sorted(line[s::k])\n    if line != sorted(a):\n        break\n    best = k\nprint(best)' },
+  'AL-1609': { solve: ({ n, a }) => { const list = range(n - 1, 1).map(g => { const first = comb(a, g, up); return [g, first.moved + comb(first.line, 1, up).moved]; }), least = Math.min(...list.map(([, total]) => total)); return list.find(([, total]) => total === least)!; }, mistake: '횟수가 같을 때 큰 간격을 골랐다', wrong: pass('best = (10**9, 0)\nfor g in range(1, n):\n    line = a[:]\n    total = go(line, g) + go(line, 1)\n    if total <= best[0]:\n        best = (total, g)\nprint(best[1], best[0])') },
+  'AL-1610': { solve: ({ n, a }) => halves(n).reduce((line, gap) => comb(line, gap, (x, y) => x[0] > y[0]).line, a.map((value, i) => [value, i + 1])).map(([, who]) => who), mistake: '기록이 같으면 번호가 작은 선수를 앞에 놓았다', wrong: 'print(*[i + 1 for i in sorted(range(n), key=lambda i: a[i])])' },
+
+  'AL-1701': { solve: ({ k, a }) => a.map(value => Number(String(value).padStart(12, '0').at(-k))), mistake: '짧은 값에서 가장 앞 숫자를 적었다', wrong: 'print(*[str(v)[-min(k, len(str(v)))] for v in a])' },
+  'AL-1702': { solve: ({ a }) => range(10).flatMap(digit => a.filter(value => String(value).endsWith(String(digit)))), mistake: '끝자리가 같으면 큰 값부터 놓았다', wrong: 'print(*sorted(a, key=lambda v: (v % 10, -v)))' },
+  'AL-1703': { solve: ({ m, a }) => range(m + 1).map(each => a.filter(value => value === each).length), mistake: '줄에 있는 가장 큰 값까지만 적었다', wrong: 'print(*[a.count(v) for v in range(max(a) + 1)])' },
+  'AL-1704': { solve: ({ a }) => a.map((value, i) => 1 + a.filter((other, j) => other < value || other === value && j < i).length), mistake: '같은 값에 뒷자리부터 나누어 주었다', wrong: 'print(*[sum(v <= x for v in a) - a[:i].count(x) for i, x in enumerate(a)])' },
+  'AL-1705': { solve: ({ a, all }) => tail(a, all.head.d), mistake: 'D번째 자리의 숫자만 보았다', wrong: 'print(*sorted(a, key=lambda v: v // 10 ** (d - 1) % 10))' },
+  'AL-1706': { solve: ({ a }) => range(8).find(d => rising(d ? tail(a, d) : a))!, mistake: '가장 큰 수의 자릿수를 적었다', wrong: 'print(0 if a == sorted(a) else len(str(max(a))))' },
+  'AL-1707': { solve: ({ a, all }) => all.lists.asks.map(([low, high]) => a.filter(score => low <= score && score <= high).length), mistake: 'L점인 사람을 빠뜨렸다', wrong: 'for low, high in asks:\n    print(sum(low < s <= high for s in a))' },
+  'AL-1708': { solve: ({ all }) => all.lists.days.map(([y, m, d], i) => ({ i, key: y * 10000 + m * 100 + d })).sort((x, y) => x.key - y.key || x.i - y.i).map(({ i }) => i + 1), mistake: '일을 월보다 중요하게 보았다', wrong: 'print(*[i + 1 for i in sorted(range(n), key=lambda i: (days[i][0], days[i][2], days[i][1]))])' },
+  'AL-1709': { solve: ({ a }) => { const list = a.flatMap((left, i) => { const right = a.filter((value, j) => j !== i && (value > left || value === left && j > i)); return right.length ? [[Math.min(...right) - left, left]] : []; }), wide = Math.max(...list.map(([gap]) => gap)); return [wide, Math.min(...list.filter(([gap]) => gap === wide).map(([, left]) => left))]; }, mistake: '차이가 같을 때 오른쪽 것을 적었다', wrong: 'a.sort()\nprint(*max((y - x, x) for x, y in zip(a, a[1:])))' },
+  'AL-1710': { solve: ({ n, m }) => { const list = range(999, 2).map(b => [b, (range(31).filter(i => b ** i <= m).length) * (n + b)]), least = Math.min(...list.map(([, work]) => work)); return list.find(([, work]) => work === least)!; }, mistake: '10의 거듭제곱만 해 보았다', wrong: 'best = None\nfor b in (10, 100, 1000):\n    value, count = m, 0\n    while value:\n        value //= b\n        count += 1\n    if best is None or count * (n + b) < best[1]:\n        best = (b, count * (n + b))\nprint(*best)' },
+};

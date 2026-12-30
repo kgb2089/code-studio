@@ -20,7 +20,7 @@ function Harness({ initial }: { initial: string }) {
 beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); host = document.createElement('div'); document.body.append(host); root = createRoot(host); });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 
-it('28개 주제에 모두 쉽게 배우기가 있고 같은 예와 확인 문제를 되풀이하지 않는다', async () => {
+it('34개 주제에 모두 쉽게 배우기가 있고 같은 예와 확인 문제를 되풀이하지 않는다', async () => {
   expect(Object.keys(guideLoaders)).toEqual(ALL_LEARNING_TOPICS.map(topic => topic.id));
   const guides = await Promise.all(Object.keys(guideLoaders).map(load));
   for (const list of [guides.map(item => item.easy.title), guides.flatMap(item => item.checks.map(check => check.ask))]) expect(new Set(list).size).toBe(list.length);

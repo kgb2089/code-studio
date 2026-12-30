@@ -37,7 +37,7 @@ async function begin(id = 'CS-101') { await open(); await click(row(id)); await 
 
 describe('틀린 풀이 고치기', () => {
   it('목록에서 하나를 열어 파일로 만들고, 문제은행의 풀이와 섞지 않는다', async () => {
-    await open(); expect(rows()).toHaveLength(56); expect(board().textContent).toContain('56개 가운데 0개를 고쳤습니다.'); expect(row('CS-101').textContent).not.toContain(fix.mistake);
+    await open(); expect(rows()).toHaveLength(68); expect(board().textContent).toContain('68개 가운데 0개를 고쳤습니다.'); expect(row('CS-101').textContent).not.toContain(fix.mistake);
     await click(row('CS-101')); await until(() => board().querySelector('.fix-code')); expect(button('JavaScript', board()).getAttribute('aria-pressed')).toBe('true'); expect(board().querySelector('.fix-code')!.textContent).toBe(wrongCode(frost, fix, 'javascript'));
     await click(button('C17', board())); expect(board().querySelector('.fix-code')!.textContent).toBe(wrongCode(frost, fix, 'c')); expect(board().textContent).not.toContain(fix.why); await click(button('JavaScript', board()));
     await click(button('고치기 시작', board())); await until(() => editor.activeFile.name === 'CS-101_고치기.js'); expect(editor.activeFile.content).toBe(wrongCode(frost, fix, 'javascript')); await until(guide); expect(host.textContent).not.toContain('힌트 0/3');
@@ -53,8 +53,8 @@ describe('틀린 풀이 고치기', () => {
     await until(() => saved().fixes?.items['CS-101']?.solved.javascript); expect(saved().fixes!.items['CS-101']).toMatchObject({ picks: 2, foundAt: expect.any(Number) }); expect(saved().fixes!.items['CS-101'].shown).toBeUndefined();
     // 처음부터 푼 것이 아니므로 복습 기록에는 적지 않는다.
     expect(saved().review).toBeUndefined();
-    await click(button('다른 틀린 풀이', guide())); await until(board); expect(board().textContent).toContain('56개 가운데 1개를 고쳤습니다. 까닭을 한 번에 찾은 것은 0개입니다.'); expect(board().textContent).toContain(`${fix.mistake} 1/1`); expect(row('CS-101').textContent).toContain('고침 · JavaScript'); expect(row('CS-101').textContent).toContain(fix.mistake);
-    await click(button('고친 것', board())); expect(rows()).toHaveLength(1); await click(button('남은 것', board())); expect(rows()).toHaveLength(55);
+    await click(button('다른 틀린 풀이', guide())); await until(board); expect(board().textContent).toContain('68개 가운데 1개를 고쳤습니다. 까닭을 한 번에 찾은 것은 0개입니다.'); expect(board().textContent).toContain(`${fix.mistake} 1/1`); expect(row('CS-101').textContent).toContain('고침 · JavaScript'); expect(row('CS-101').textContent).toContain(fix.mistake);
+    await click(button('고친 것', board())); expect(rows()).toHaveLength(1); await click(button('남은 것', board())); expect(rows()).toHaveLength(67);
   });
   it('막히면 고친 코드를 볼 수 있고, 처음 코드로 되돌리거나 다른 언어로 옮긴다', async () => {
     await begin(); await click(button('고친 코드와 풀이 보기', guide())); expect(guide().textContent).toContain(fix.why); await until(() => saved().fixes?.items['CS-101']?.shown); await click(button('풀이 가리기', guide())); expect(guide().textContent).not.toContain(fix.why); expect(button('처음 코드로 되돌리기', guide())).toBeUndefined();

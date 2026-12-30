@@ -355,6 +355,174 @@ int main(void) {
     },
   },
   {
+    id: 'ds-list-application',
+    category: 'data-structure',
+    title: '연결 리스트 응용',
+    englishTitle: 'Polynomials & Available Space List',
+    summary: '다항식을 연결 리스트로 나타내어 더하고, 다 쓴 노드를 가용 공간에 모아 다시 쓰는 방법',
+    concept: [
+      '다항식은 0이 아닌 항만 노드로 만듭니다. 노드마다 계수, 지수, 다음 노드의 자리를 담고 지수가 큰 것부터 잇습니다. x¹⁰⁰ + 1처럼 차수가 높고 항이 적을 때 배열보다 자리를 훨씬 아낍니다.',
+      '두 식을 더할 때는 앞에서부터 지수를 견줍니다. 큰 쪽을 옮기고, 같으면 계수를 더해 0이 아닐 때만 노드를 만듭니다. 항이 m개와 n개이면 O(m + n)입니다.',
+      '가용 공간은 다 쓴 노드를 이어 둔 리스트입니다. 노드가 필요하면 여기서 먼저 꺼내고, 비어 있을 때만 새로 만듭니다. 끝 노드의 자리를 알면 식 하나를 통째로 O(1)에 돌려줄 수 있습니다.',
+    ],
+    visualKind: 'polynomial',
+    complexity: { best: 'O(1)', average: 'O(m + n)', worst: 'O(m + n)', space: 'O(m + n)', note: '가장 빠른 때는 꺼내기와 돌려주기, 나머지는 두 식 더하기입니다.' },
+    defaultInput: '5:4, 2:2, 7:0 | 3:5, 4:4, -2:2',
+    inputLabel: '두 다항식 (계수:지수)',
+    inputHint: '예: 5:4, 2:2, 7:0 | 3:5, 4:4, -2:2',
+    pythonCode: `class Node:
+    def __init__(self):
+        self.coef = self.exp = 0
+        self.next = None
+
+avail = None   # 돌려받은 빈 노드의 줄
+made = 0       # 새로 만든 노드의 수
+
+def get_node(coef, exp):
+    global avail, made
+    if avail is None:
+        node = Node()
+        made += 1
+    else:
+        node, avail = avail, avail.next
+    node.coef, node.exp, node.next = coef, exp, None
+    return node
+
+def give_back(first):  # 식 하나를 통째로 돌려준다
+    global avail
+    if first is None:
+        return
+    last = first
+    while last.next is not None:
+        last = last.next
+    last.next = avail
+    avail = first
+
+def make(terms):
+    first = None
+    for coef, exp in reversed(terms):
+        node = get_node(coef, exp)
+        node.next = first
+        first = node
+    return first
+
+def add(a, b):
+    first = last = get_node(0, 0)  # 맨 앞에 두는 임시 노드
+    while a is not None or b is not None:
+        if b is None or a is not None and a.exp > b.exp:
+            coef, exp, a = a.coef, a.exp, a.next
+        elif a is None or a.exp < b.exp:
+            coef, exp, b = b.coef, b.exp, b.next
+        else:
+            coef, exp, a, b = a.coef + b.coef, a.exp, a.next, b.next
+        if coef != 0:
+            last.next = get_node(coef, exp)
+            last = last.next
+    result, first.next = first.next, None
+    give_back(first)
+    return result
+
+def show(first):
+    terms = []
+    while first is not None:
+        terms.append(f"{first.coef}x^{first.exp}")
+        first = first.next
+    return " + ".join(terms) or "0"
+
+a = make([(5, 4), (2, 2), (7, 0)])
+b = make([(3, 5), (4, 4), (-2, 2)])
+c = add(a, b)
+print("더하기:", show(c), "· 만든 노드", made)
+give_back(a)
+give_back(b)
+d = add(c, None)
+print("다시 더하기:", show(d), "· 만든 노드", made)
+`,
+    cCode: `#include <stdio.h>
+#include <stdlib.h>
+
+struct Node {
+    int coef, exp;
+    struct Node *next;
+};
+struct Node *avail = NULL;  // 돌려받은 빈 노드의 줄
+int made = 0;               // 새로 만든 노드의 수
+
+struct Node *get_node(int coef, int exp) {
+    struct Node *node = avail;
+    if (node == NULL) {
+        node = malloc(sizeof(struct Node));
+        made++;
+    } else {
+        avail = avail->next;
+    }
+    *node = (struct Node){coef, exp, NULL};
+    return node;
+}
+
+void give_back(struct Node *first) {  // 식 하나를 통째로 돌려준다
+    if (first == NULL) return;
+    struct Node *last = first;
+    while (last->next != NULL) last = last->next;
+    last->next = avail;
+    avail = first;
+}
+
+struct Node *make(int terms[][2], int n) {
+    struct Node *first = NULL;
+    for (int i = n - 1; i >= 0; i--) {
+        struct Node *node = get_node(terms[i][0], terms[i][1]);
+        node->next = first;
+        first = node;
+    }
+    return first;
+}
+
+struct Node *add(struct Node *a, struct Node *b) {
+    struct Node *first = get_node(0, 0), *last = first;  // 맨 앞에 두는 임시 노드
+    while (a != NULL || b != NULL) {
+        int coef = 0, exp = b == NULL || (a != NULL && a->exp > b->exp) ? a->exp : b->exp;
+        if (a != NULL && a->exp == exp) { coef += a->coef; a = a->next; }
+        if (b != NULL && b->exp == exp) { coef += b->coef; b = b->next; }
+        if (coef != 0) {
+            last->next = get_node(coef, exp);
+            last = last->next;
+        }
+    }
+    struct Node *result = first->next;
+    first->next = NULL;
+    give_back(first);
+    return result;
+}
+
+void show(const char *name, struct Node *first) {
+    printf("%s:", name);
+    for (; first != NULL; first = first->next) printf(" %dx^%d%s", first->coef, first->exp, first->next ? " +" : "");
+    printf(" · 만든 노드 %d\\n", made);
+}
+
+int main(void) {
+    int p[3][2] = {{5, 4}, {2, 2}, {7, 0}}, q[3][2] = {{3, 5}, {4, 4}, {-2, 2}};
+    struct Node *a = make(p, 3), *b = make(q, 3), *c = add(a, b);
+    show("더하기", c);
+    give_back(a);
+    give_back(b);
+    show("다시 더하기", add(c, NULL));
+    return 0;
+}
+`,
+    practice: {
+      title: '항 하나 지우기',
+      difficulty: '기초',
+      prompt: '지수가 큰 것부터 이어진 다항식에서 지수가 e인 항을 지우고, 그 노드를 가용 공간에 돌려주세요.',
+      hint: '지울 노드의 앞 노드를 기억해 두어야 합니다. 지울 것이 맨 앞이면 첫 노드의 자리가 바뀝니다.',
+      sampleInput: '5x^4 + 2x^2 + 7x^0, e = 2',
+      expectedOutput: '5x^4 + 7x^0',
+      starterPython: `terms = [(5, 4), (2, 2), (7, 0)]\ne = 2\n# 연결 리스트로 만들고 지수가 e인 항을 지우세요\n`,
+      starterC: `#include <stdio.h>\nint main(void) {\n    int terms[3][2] = {{5, 4}, {2, 2}, {7, 0}}, e = 2;\n    // 연결 리스트로 만들고 지수가 e인 항을 지우세요\n    return 0;\n}\n`,
+    },
+  },
+  {
     id: 'ds-stack',
     category: 'data-structure',
     title: '스택',

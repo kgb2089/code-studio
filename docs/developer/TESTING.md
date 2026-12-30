@@ -1,6 +1,6 @@
 # 검증 절차와 기준 결과
 
-2026-12-30 · 앱 v1.0.0 · 5차 개발 118단계 완료 · 115단계까지 배포 완료 [0418c57](https://github.com/kgb2089/code-studio/commit/0418c5790958f1ca09125696e3c32efeec2c7972) · 116~118단계는 배포 전
+2026-12-30 · 앱 v1.0.0 · 5차 개발 122단계 완료 · 118단계까지 배포 완료 [e4c99cd](https://github.com/kgb2089/code-studio/commit/e4c99cdf0068a2603e63f1158549deeb4caf4531) · 119~122단계는 배포 전
 
 ## 재현 순서
 
@@ -39,7 +39,7 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [backup-v2](../../tests/backup-v2.test.ts) | 20 | 다운로드와 다시 읽기, v2 세부 검증, 작은 화면의 패널 크기 조정 |
 | [before-restore](../../tests/before-restore.test.ts) | 7 | 네 저장 조합, 사본 쓰기 실패, 재복원 실패, 최신 사본 선택과 재시작 |
 | [backup-ui-v2](../../tests/backup-ui-v2.test.ts) | 126 | 문제은행 검색·상세·복사·초점과 데이터 보존, 목표·일별 집계·자정·삭제·백업 호환, 추천 근거·다시 풀기·초점·해결·삭제·복원, 다운로드 URL 해제, 오답 채점·복원과 삭제·초점, 알림 타이머 해제, 대시보드 집계·이동·키보드·입력 초안과 복원, 진도 복원·취소·초기화와 실제 ZIP 왕복, 자동 재생 중 패널 닫기, 검색과 미리보기, 취소와 추가, 재시작·되돌리기, 손상, 빈 목록, v1·v2 복원 후 그래프 실습과 오류 해설, 창 너비·테마·학습 조작, 중복 경로와 폴더 이동 |
-| [engine-accuracy](../../tests/engine-accuracy.test.ts) | 114 | 학습 목록 1건, 일반·추적·기대 출력 대조 56건, 상태·입력·종료·오류·한도·채점 40건, 해설 17건 |
+| [engine-accuracy](../../tests/engine-accuracy.test.ts) | 126 | 학습 목록 1건, 일반·추적·기대 출력 대조 56건, 상태·입력·종료·오류·한도·채점 40건, 해설 17건 |
 | [c-multiline-array](../../tests/c-multiline-array.test.ts) | 18 | 여러 줄 선언의 초기값, 첫 변경, 주소·범위, 줄 번호·진단, 단계 제한, 기본 화면의 배열 구분 |
 | [c-matrix](../../tests/c-matrix.test.ts) | 37 | 2차원 배열의 초기값·대입·행과 열·주소·강조, 반복문, 함수와 범위, 표시 한도, 진단과 배낭 문제, 한 줄 함수와 동명 변수, 버튼·방향키 |
 | [c-scope](../../tests/c-scope.test.ts) | 22 | 중첩 블록, 분기, 재귀, 동명 변수와 포인터, 배열의 복귀 및 강조, 단계 제한 |
@@ -78,7 +78,7 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [dp-labs](../../tests/dp-labs.test.ts) | 19 | 행렬 순서 200개를 모든 곱셈 순서와, 증가 부분 수열과 공통 부분 수열을 각각 300개씩 모든 부분 수열과 대조, 저장 칸 수, 예측의 답, Python·C17 출력 대조 |
 | [live-input](../../tests/live-input.test.ts) | 28 | 두 언어의 실제 엔진으로 한 줄·여러 줄·끝까지 읽기, 입력 끝, 추적과 중단점, 통로가 끊기거나 다시 시작한 경우, 실제 sw.js의 전달과 시간 초과 |
 | [live-input-ui](../../tests/live-input-ui.test.ts) | 22 | 입력 보내기, 한글 조합, 중단과 시간 초과, 적어 둔 값과의 선택, 채점 분리, 저장하지 않음, 화면 키보드, 좁은 화면, 시간 제한 |
-| [grammar-content](../../tests/grammar-content.test.ts) | 74 | 준비된 모든 주제의 설명 예제, 정답, 틀린 코드와 고친 코드, 예시 풀이를 실제 두 엔진으로 실행, 번호와 형식, 빈칸의 값 바꾸기 |
+| [grammar-content](../../tests/grammar-content.test.ts) | 80 | 준비된 모든 주제의 설명 예제, 정답, 틀린 코드와 고친 코드, 예시 풀이를 실제 두 엔진으로 실행, 번호와 형식, 빈칸의 값 바꾸기 |
 | [grammar-records](../../tests/grammar-records.test.ts) | 34 | 기록과 읽기, 다음 버전의 번호 유지, 손상된 기록 거부, 백업 v1·v2, 하루 목표, 출력 비교와 빈칸 판정 |
 | [grammar-ui](../../tests/grammar-ui.test.ts) | 14 | 메뉴와 언어, 설명 실행, 네 가지 문제 풀이, 정답 본 뒤 다시 풀기, 거르기와 이어서 하기, 기록 지우기, 저장과 재시작, 복원 안내 |
 | [grammar-answers](../../tests/grammar-answers.test.ts) | 6 | 열 문제 주제의 형식과 난이도 구성, 겹치는 제목과 코드, 세 주제의 다른 풀이와 흔한 오답을 실제 엔진으로 판정, 입력을 바꾼 빈칸 |
@@ -93,12 +93,12 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [c-linking-ui](../../tests/c-linking-ui.test.ts) | 4 | 함께 컴파일한 파일과 시작한 파일의 표시, 입력 안내, 여러 파일 가져오기 |
 | [grammar-c-files](../../tests/grammar-c-files.test.ts) | 6 | 구조체, 동적 메모리, 헤더의 다른 풀이와 흔한 오답, 여러 파일로 된 코드 나누기 |
 | [grammar-files-ui](../../tests/grammar-files-ui.test.ts) | 5 | 여러 파일 문제의 표시, 줄 이름, 풀이 폴더와 채점, 예제 복사 |
-| [concept-guides](../../tests/concept-guides.test.ts) | 57 | 쉬운 설명의 빠진 내용, 따라가기와 확인 문제의 상태를 단계 그림과 비교 |
+| [concept-guides](../../tests/concept-guides.test.ts) | 69 | 쉬운 설명의 빠진 내용, 따라가기와 확인 문제의 상태를 단계 그림과 비교 |
 | [concept-guide-ui](../../tests/concept-guide-ui.test.ts) | 5 | 여섯 칸 이동, 그림으로 가기, 확인 문제, 주제 이동, 불러오기 실패 |
 | [concept-guide-algorithms](../../tests/concept-guide-algorithms.test.ts) | 8 | 28개 주제의 설명, 글에 적은 횟수, 알고리즘의 예를 단계 그림에서 열기 |
-| [topic-problems](../../tests/topic-problems.test.ts) | 1309 | 주제별 문제의 지문, 힌트, 두 언어 예시 풀이와 숨겨진 테스트, 느린 계산과의 비교 |
+| [topic-problems](../../tests/topic-problems.test.ts) | 1615 | 주제별 문제의 지문, 힌트, 두 언어 예시 풀이와 숨겨진 테스트, 느린 계산과의 비교 |
 | [topic-problems-ui](../../tests/topic-problems-ui.test.ts) | 5 | 주제별 목록, 불러오기 실패, 풀이 파일과 채점, 다시 열기, 힌트 |
-| [efficiency](../../tests/efficiency.test.ts) | 63 | 15개 주제의 횟수와 이론의 모양, 두 언어 프로그램의 출력, 앞서 만든 정렬 비교와의 일치 |
+| [efficiency](../../tests/efficiency.test.ts) | 83 | 15개 주제의 횟수와 이론의 모양, 두 언어 프로그램의 출력, 앞서 만든 정렬 비교와의 일치 |
 | [efficiency-ui](../../tests/efficiency-ui.test.ts) | 6 | 크기 늘리기와 예측, 세는 것과 방법 바꾸기, 다른 주제와 견주기, 실제 실행 대조와 실패 |
 | [exam](../../tests/exam.test.ts) | 12 | 시간과 멈춤, 제출, 결과와 약한 분야, 문제 고르기, 실제 두 엔진의 채점, 손상된 기록과 백업·복원 |
 | [exam-ui](../../tests/exam-ui.test.ts) | 7 | 시험 만들기, 시험용 파일과 닫힌 힌트, 멈춤과 다시 열기, 제출과 결과, 시간이 끝났을 때, 채점 이어 하기 |
@@ -138,9 +138,9 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [js-app](../../tests/js-app.test.ts) | 15 | 언어 구분, 백업과 교재, 오류 해설, 코드 정리, 차단, 워커와 화면 |
 | [js-trace](../../tests/js-trace.test.ts) | 48 | 추적한 결과와 실제 Node.js 비교, 단계와 값, 중단점과 조건, 기록에서 찾기 |
 | [js-trace-view](../../tests/js-trace-view.test.ts) | 10 | 그림, 변수 관찰, 전후 비교, 교재에 담기, 앱에서 중단점 쓰기 |
-| [js-problems](../../tests/js-problems.test.ts) | 34 | 280문제의 시작 코드와 예시 풀이를 예시·숨겨진 테스트로 실행, 파일 이름, 시험과 내 문제의 기록 |
+| [js-problems](../../tests/js-problems.test.ts) | 40 | 280문제의 시작 코드와 예시 풀이를 예시·숨겨진 테스트로 실행, 파일 이름, 시험과 내 문제의 기록 |
 | [js-problems-ui](../../tests/js-problems-ui.test.ts) | 3 | 풀이 만들기와 채점, 언어 옮기기, 해설, 모의시험 |
-| [fix-exercises](../../tests/fix-exercises.test.ts) | 61 | 56개를 세 언어로 실행해 예시 통과, 숨겨진 테스트 실패와 달라지는 입력, 까닭과 파일 이름 |
+| [fix-exercises](../../tests/fix-exercises.test.ts) | 73 | 56개를 세 언어로 실행해 예시 통과, 숨겨진 테스트 실패와 달라지는 입력, 까닭과 파일 이름 |
 | [fix-records](../../tests/fix-records.test.ts) | 5 | 고른 횟수와 고친 때, 손상된 기록, 백업과 합치기 |
 | [fix-ui](../../tests/fix-ui.test.ts) | 4 | 목록과 파일 만들기, 입력 찾기부터 채점까지, 되돌리기, 주제별 보기 |
 | [ask](../../tests/ask.test.ts) | 30 | 요청문, 붙여넣은 글 읽기, 세 언어의 실제 실행과 비교, 받지 않는 까닭, 저장과 문제 파일 |
@@ -156,7 +156,7 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [hand-exercises](../../tests/hand-exercises.test.ts) | 75 | 30문제의 60개 코드를 실제로 추적해 정답 표와 대조, 두 언어의 뜻과 표의 크기 |
 | [hand-records](../../tests/hand-records.test.ts) | 36 | 값이 바뀐 줄 고르기, 처음 틀린 줄과 값의 비교, 기록, 백업과 합치기 |
 | [hand-ui](../../tests/hand-ui.test.ts) | 4 | 적고 채점하기, 줄 번호 스스로 적기, 답 보기, 내 코드로 연습하기 |
-| [exam-scope](../../tests/exam-scope.test.ts) | 83 | 주제마다 표시가 하나씩 있는지, 학년도와 나온 모양의 형식, 기출이 없는 주제의 목록 |
+| [exam-scope](../../tests/exam-scope.test.ts) | 89 | 주제마다 표시가 하나씩 있는지, 학년도와 나온 모양의 형식, 기출이 없는 주제의 목록 |
 | [exam-scope-ui](../../tests/exam-scope-ui.test.ts) | 3 | 목록의 표시와 기출만 보기, 주제 맨 위의 안내, CS 이론에서 돌아오기 |
 | [cs-essays](../../tests/cs-essays.test.ts) | 27 | 18문제의 만점과 기준, 모범 답안의 값을 앱의 계산기로 다시 구해 견주기, 보강한 설명 |
 | [cs-os-more](../../tests/cs-os-more.test.ts) | 19 | 실습 여덟 가지 계산을 새 값 150벌로 확인, 세마포어의 모든 실행 차례, 계산 문제의 검산 |
@@ -177,15 +177,19 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [cs-ai-logic-ui](../../tests/cs-ai-logic-ui.test.ts) | 5 | 되돌아가기와 지운 값, 가린 칸, 전제와 오류의 이름, 늘어나는 사실과 줄어드는 목표, 반례와 단일화 |
 | [cs-ai-learn](../../tests/cs-ai-learn.test.ts) | 13 | 학습의 종류와 표의 레이블, 오차 곡선, 가까운 차례와 다수결, k-평균이 멈추는 조건, 혼동 행렬, 퍼셉트론 학습, 하나로는 안 되는 XOR, 30문제의 답 |
 | [cs-ai-learn-ui](../../tests/cs-ai-learn-ui.test.ts) | 5 | 열의 구실, 고른 모델 표시, 이웃과 중심의 그림, 행렬과 비율, 가린 값과 바뀌는 가중치 |
-| [run-diff](../../tests/run-diff.test.ts) | 137 | 예제 28개와 예시 풀이 24개에 뜻이 바뀌지 않는 수정을 해도 차이 없음, 틀린 풀이 24개를 고친 경우, 갈라진 줄과 값, 이름 변경, 주소와 초기화하지 않은 값, 한도와 오류 |
+| [more-sorts](../../tests/more-sorts.test.ts) | 12 | 임의의 줄 120개에서 정렬 결과, 간격마다의 순서, 비교와 이동의 수, 통에 든 차례, 입력 범위, 진도 읽기, 통 그림의 이름과 입력 오류 |
+| [more-designs](../../tests/more-designs.test.ts) | 12 | 임의의 횟수 80가지에서 비트 수가 가장 적은지, 접두 코드인지, 임의의 그래프 80개에서 최단 거리와 칸 고치기, 입력 확인, 진도, 부분 배낭의 계산, 두 그림의 이름 |
+| [grammar-c-more](../../tests/grammar-c-more.test.ts) | 15 | 두 주제의 다른 풀이와 흔한 오답, 설명의 코드 11개를 실행 추적한 결과, 만든 파일이 남지 않는 것, 프로젝트의 txt 파일 읽기 |
+| [last-topics](../../tests/last-topics.test.ts) | 14 | 임의의 두 식 120가지에서 합과 노드 수, 임의의 배낭 150가지에서 답과 한계, 꺼내는 차례, 입력 확인, 진도, 동적 해싱의 표, 두 그림의 이름 |
+| [run-diff](../../tests/run-diff.test.ts) | 149 | 예제 28개와 예시 풀이 24개에 뜻이 바뀌지 않는 수정을 해도 차이 없음, 틀린 풀이 24개를 고친 경우, 갈라진 줄과 값, 이름 변경, 주소와 초기화하지 않은 값, 한도와 오류 |
 | [run-diff-ui](../../tests/run-diff-ui.test.ts) | 8 | 자동 기억과 고정, 같은 입력으로 이어서 실행, 달라진 곳 이동, 중단, 결과 비우기, 파일별 기억, 저장소 보존과 재시작 |
-| [record-search](../../tests/record-search.test.ts) | 112 | 예제 28개와 예시 풀이 24개에서 조건부 중단점의 실제 결과와 기록 검색 대조, 큰 수·문자열·중첩 자료, 기록에 없는 값, 두 시점의 차이 |
+| [record-search](../../tests/record-search.test.ts) | 124 | 예제 28개와 예시 풀이 24개에서 조건부 중단점의 실제 결과와 기록 검색 대조, 큰 수·문자열·중첩 자료, 기록에 없는 값, 두 시점의 차이 |
 | [record-search-ui](../../tests/record-search-ui.test.ts) | 8 | 줄과 조건으로 찾기, 이전·다음, 오류와 확인하지 못한 단계, 기준과 비교, 다시 추적, 저장소·백업 보존과 재시작 |
-| [break-conditions](../../tests/break-conditions.test.ts) | 209 | 조건 해석과 거절, 두 언어의 같은 조건, 예제 28개와 예시 풀이 24개에서 직접 거른 결과와 대조, 계산하지 못한 조건, 한도·재귀·실행 오류 |
+| [break-conditions](../../tests/break-conditions.test.ts) | 221 | 조건 해석과 거절, 두 언어의 같은 조건, 예제 28개와 예시 풀이 24개에서 직접 거른 결과와 대조, 계산하지 못한 조건, 한도·재귀·실행 오류 |
 | [break-conditions-ui](../../tests/break-conditions-ui.test.ts) | 9 | 조건 입력과 오류, Shift+F9와 오른쪽 버튼, 줄 이동과 파일 전환, 횟수와 상태 구분, 저장소·백업 보존과 재시작 |
-| [variable-watch](../../tests/variable-watch.test.ts) | 121 | 학습 예제 28개와 예시 풀이 24개의 모든 변수에서 찾은 변화와 단계별 실제 값 대조, 바꾼 줄, 호출·블록·같은 이름의 함수 구분, 칸·키·속성, 중단점 실행 |
+| [variable-watch](../../tests/variable-watch.test.ts) | 133 | 학습 예제 28개와 예시 풀이 24개의 모든 변수에서 찾은 변화와 단계별 실제 값 대조, 바꾼 줄, 호출·블록·같은 이름의 함수 구분, 칸·키·속성, 중단점 실행 |
 | [variable-watch-ui](../../tests/variable-watch-ui.test.ts) | 10 | 고르기와 해제, 단계 이동, 바뀐 단계만 재생, 다시 추적과 파일 전환, 긴 목록, 저장소·백업 보존과 재시작 |
-| [breakpoints](../../tests/breakpoints.test.ts) | 147 | 학습 예제 28개와 예시 풀이 24개의 모든 줄에 둔 중단점, 멈춘 상태와 호출 스택, 부르는 방법별 바깥 값, 한도·오류, 긴 반복과 깊은 재귀, 여러 줄 조건 |
+| [breakpoints](../../tests/breakpoints.test.ts) | 159 | 학습 예제 28개와 예시 풀이 24개의 모든 줄에 둔 중단점, 멈춘 상태와 호출 스택, 부르는 방법별 바깥 값, 한도·오류, 긴 반복과 깊은 재귀, 여러 줄 조건 |
 | [breakpoints-ui](../../tests/breakpoints-ui.test.ts) | 14 | 켜고 끄기, 줄 이동, 파일별 기억, 멈춘 순서와 바뀐 값, 줄 상태 구분과 옮기기, 저장소·백업 보존과 재시작 |
 | [model-answers](../../tests/model-answers.test.ts) | 141 | 두 언어 예시 풀이 48개의 채점과 추적, 네 답안의 작은 입력 대조, 오답 24개에서 반례 찾기, 지문 제약, 처음 달라지는 위치 |
 | [answer-compare-ui](../../tests/answer-compare-ui.test.ts) | 13 | 여는 시점, 두 코드의 분리 실행, 비교·찾기·중단·오류, 테스트 추가와 중복 방지, 별도 파일, 기록 보존과 재시작 |
@@ -199,13 +203,42 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [daily](../../tests/daily.test.ts) | 53 | 현지 달력과 윤년·날짜 이동, 목표 이력, 실습별 취소, 다섯 예측 유형, 손상된 자료 검증 |
 | [review-plan](../../tests/review-plan.test.ts) | 29 | 다섯 유형의 열 가지 개념, 여러 칸의 중복 제거, 순위와 동점, 해결·재오답·삭제, 200문제 한도 |
 | [review](../../tests/review.test.ts) | 51 | 문제 조건·버전과 입력 검증, 손상과 중복, 최대 개수, 해결·재오답 처리 |
-| [learning-dashboard](../../tests/learning-dashboard.test.ts) | 34 | 28개 주제별 실습 조합, 최근·완료 순서, 분야별 합계와 초기화, 목록에 없는 ID |
-| [learning-progress](../../tests/learning-progress.test.ts) | 58 | 주제별 완료 시각·취소·순서, 초기화, 손상 자료와 입력 검증, 단계 범위 |
-| [learning-controls](../../tests/learning-controls.test.ts) | 56 | 28개 주제, 구역과 초점 이동, 입력 취소, 한글 조합, 재생과 단축키, 터치 이벤트와 테마 전환 |
+| [learning-dashboard](../../tests/learning-dashboard.test.ts) | 40 | 28개 주제별 실습 조합, 최근·완료 순서, 분야별 합계와 초기화, 목록에 없는 ID |
+| [learning-progress](../../tests/learning-progress.test.ts) | 64 | 주제별 완료 시각·취소·순서, 초기화, 손상 자료와 입력 검증, 단계 범위 |
+| [learning-controls](../../tests/learning-controls.test.ts) | 62 | 28개 주제, 구역과 초점 이동, 입력 취소, 한글 조합, 재생과 단축키, 터치 이벤트와 테마 전환 |
 | [workflow](../../tests/workflow.test.ts) | 8 | Python·C17 각각 백업 v1·v2에서 편집·저장·실행·추적·채점과 재시작 후 결과 대조, 깊이 1·36 |
 | [deep-paths](../../tests/deep-paths.test.ts) | 31 | 전체 경로, 진단 ID, 순환·누락·충돌, 단일 및 전체 ZIP, 빈 폴더, 이름 길이와 부가 정보 구별 |
 
-총 185개 파일 7,011건이 통과했다. 117단계의 6,957건에 54건을 추가했다. [cs-content](../../tests/cs-content.test.ts)에서는 인공지능의 주제 수와 전체 문제 수를, [exam-scope](../../tests/exam-scope.test.ts)에서는 범위에만 있는 주제의 목록과 수를 고쳤다. 두 파일과 [cs-subjects-ui](../../tests/cs-subjects-ui.test.ts)는 주제를 저절로 찾아 검사하므로 건수가 늘었다. 나머지 파일의 통과 수는 117단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+총 189개 파일 7,522건이 통과했다. 121단계의 7,360건에 162건을 추가했다. 주제가 늘어 개수를 적은 검사만 고쳤다. 주제 32개를 34개로, 자료구조 13개를 14개로, 알고리즘 19개를 20개로, 전체 실습 96개를 102개로, 문제 320개를 340개로, 틀린 풀이 64개를 68개로 바꾸었다. [more-designs](../../tests/more-designs.test.ts)에서는 맨 끝 주제와 덧붙인 설명의 모양을 고쳤다. 주제를 저절로 찾아 검사하는 파일은 건수가 늘었다. 나머지 파일의 통과 수는 121단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+
+### 122단계 · 범위 빈칸 채우기
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. Chrome에서 두 주제의 설명, 그림, 효율, 코드와 문제, 배열과 해시 테이블과 선형 탐색의 덧붙인 설명을 폭 1024, 768, 390, 320과 844로 열었다. 항이 열 개인 식의 글이 잘려 줄임표를 붙였고, 좁은 화면에서 표의 첫 칸이 글자 사이에서 꺾여 한 줄로 고쳤다. 물건 네 개인 나무도 확인했다.
+3. WebKit에서 공개 중인 118단계 빌드에 기록을 만든 뒤 122단계로 업데이트하고 서버를 껐다. 이전 파일, 진도와 CS 이론 기록이 남았고, 두 주제의 단계를 끝까지 넘기고 문제 10개씩의 목록을 열었다.
+4. 첫 전체 실행에서 7,521건이 통과하고 1건이 실패했다. DS-1410의 JavaScript 풀이가 입력을 읽는 코드와 같은 변수 이름을 썼다. 이름을 바꾸고 JavaScript 풀이, 두 주제의 문제, 틀린 풀이와 시험의 검사를 다시 실행해 모두 통과했다.
+5. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
+
+### 121단계 · C 언어 더하기
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. Chrome에서 두 주제의 설명과 20문제를 폭 1024, 768, 390, 320과 844로 열어 넘치는 것이 없었다. 설명의 예제 11개를 **실제로 실행해 보기**로 돌려 적힌 출력과 같은 것을 확인했다.
+3. WebKit에서 공개 중인 118단계 빌드에 기록을 만든 뒤 121단계로 업데이트하고 서버를 껐다. 이전 파일, 진도와 CS 이론 기록이 남았고 두 주제의 설명이 열렸다. WebKit에서는 C 엔진을 내려받지 않아 코드 실행은 확인하지 않았다.
+4. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
+
+### 120단계 · 그리디와 동적 계획법 더하기
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. Chrome에서 두 주제의 설명, 그림, 효율, 코드와 문제, 그리디의 설명을 폭 1024, 768, 390, 320과 844로 열었다. 정점이 5개이고 길이 많을 때 거리의 숫자가 겹쳐, 숫자를 선보다 나중에 그리고 그래프를 세로로 늘렸다. 어두운 화면과 글자 8개인 나무도 확인했다.
+3. WebKit에서 공개 중인 118단계 빌드에 기록을 만든 뒤 120단계로 업데이트하고 서버를 껐다. 이전 파일, 진도와 CS 이론 기록이 남았고, 두 주제의 단계를 끝까지 넘기고 문제 10개씩의 목록을 열었다.
+4. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
+
+### 119단계 · 정렬 더하기
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. Chrome에서 두 주제의 설명, 그림, 효율, 코드와 문제를 폭 1024, 768, 390, 320과 844로 열었다. 폭 390과 320에서 통 그림의 오른쪽이 잘려 화면에 맞추어 줄어들게 고쳤고, 다시 확인해 통 열 개가 모두 보였다. 셸 정렬의 코드 위에 없는 비교 화면을 가리키는 글이 있어 지웠다.
+3. WebKit에서 공개 중인 118단계 빌드에 기록을 만든 뒤 119단계로 업데이트하고 서버를 껐다. 이전 파일, 진도와 CS 이론 기록이 남았고, 두 주제의 단계를 끝까지 넘기고 문제 10개씩의 목록을 열었다.
+4. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
 
 ### 118단계 · 인공지능 기계학습
 

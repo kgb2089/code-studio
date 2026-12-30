@@ -87,8 +87,8 @@ it('방법별로 살펴본 횟수를 할 일마다 더해 비교한다', () => {
   expect(table.rows).toEqual([{ mode: 'chain', values: ['3', '3', '2', '3'] }, { mode: 'linear', values: ['6', '3', '2', '3'] }, { mode: 'quadratic', values: ['6', '3', '2', '3'] }, { mode: 'double', values: ['5', '2', '2', '2'] }]);
 });
 
-it('주제 28개와 진도 기록은 그대로 두고 관련 주제에만 붙인다', () => {
-  expect(ALL_LEARNING_TOPICS).toHaveLength(28);
+it('주제 34개와 진도 기록은 그대로 두고 관련 주제에만 붙인다', () => {
+  expect(ALL_LEARNING_TOPICS).toHaveLength(34);
   expect(labsOf('ds-hash-table').map(lab => lab.id)).toEqual(['hash']);
   expect(labsOf('ds-array')).toEqual([]);
 });

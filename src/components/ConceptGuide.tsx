@@ -41,7 +41,14 @@ export function ConceptGuide({ topicId, show, open }: {
             className={`rounded-lg border px-1 text-xs font-semibold ${tab === id ? 'border-transparent bg-[var(--learning-action)] text-white' : 'border-[var(--border-strong)] bg-[var(--bg-root)] text-[var(--text-primary)]'}`}>{name}</button>)}
         </div>
         <div ref={body} tabIndex={-1} className="grid min-w-0 gap-3" style={{ outline: 'none' }}>
-          {tab === 'easy' && <><h4 className="m-0 text-sm font-bold">{guide.easy.title}</h4>{guide.easy.text.map(text => <p key={text} className={p}><Prose text={text} /></p>)}</>}
+          {tab === 'easy' && <><h4 className="m-0 text-sm font-bold">{guide.easy.title}</h4>{guide.easy.text.map(text => <p key={text} className={p}><Prose text={text} /></p>)}
+            {guide.more?.map(({ title, text, table, code }) => <section key={title} className="grid min-w-0 gap-3 border-t border-[var(--border-subtle)] pt-3">
+              <h4 className="m-0 text-sm font-bold">{title}</h4>
+              <p className={p}><Prose text={text[0]} /></p>
+              {table && <div className="overflow-x-auto"><table className="w-full border-collapse text-left text-xs break-keep"><thead><tr>{table[0].map(name => <th key={name} scope="col" className="border-b border-[var(--border-strong)] p-1.5 font-bold">{name}</th>)}</tr></thead>
+                <tbody>{table.slice(1).map(row => <tr key={row[0]}>{row.map((cell, i) => <td key={i} className={`border-b border-[var(--border-subtle)] p-1.5 align-top${i ? '' : ' whitespace-nowrap'}`}><Prose text={cell} /></td>)}</tr>)}</tbody></table></div>}
+              {code && <pre className={codeStyle + ' m-0'} tabIndex={0} aria-label={title}>{code}</pre>}
+              {text.slice(1).map(each => <p key={each} className={p}><Prose text={each} /></p>)}</section>)}</>}
           {tab === 'walk' && <>
             <p className={p}><Prose text={guide.walk.intro} /></p>
             <ol className="m-0 grid list-none gap-2 p-0" aria-label="따라가기">{guide.walk.rows.map(([step, what, state], i) => <li key={step} className="rounded-lg bg-[var(--bg-root)] p-2">

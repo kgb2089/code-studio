@@ -7,8 +7,8 @@ import { stepState } from './fixtures/stepState';
 const ids = Object.keys(guideLoaders);
 const load = async (id: string) => (await guideLoaders[id]()).default;
 
-it('자료구조 13개 주제에 모두 있고, 앱에 있는 주제만 적는다', () => {
-  expect(ids).toEqual(ALL_LEARNING_TOPICS.map(topic => topic.id).slice(0, ids.length)); expect(ids.length).toBeGreaterThanOrEqual(13);
+it('자료구조 14개 주제에 모두 있고, 앱에 있는 주제만 적는다', () => {
+  expect(ids).toEqual(ALL_LEARNING_TOPICS.map(topic => topic.id).slice(0, ids.length)); expect(ids.length).toBeGreaterThanOrEqual(14);
 });
 
 describe.each(ids)('%s', id => {

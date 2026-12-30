@@ -519,6 +519,146 @@ int main(void) {
     },
   },
   {
+    id: 'algo-shell-sort',
+    category: 'algorithm',
+    title: '셸 정렬',
+    englishTitle: 'Shell Sort',
+    summary: '멀리 떨어진 값끼리 먼저 정렬하고 간격을 줄여 가며, 마지막에 간격 1의 삽입 정렬로 끝내는 정렬',
+    concept: [
+      '간격(gap)만큼 떨어진 값들을 한 무리로 보고 무리마다 삽입 정렬을 합니다.',
+      '간격을 반씩 줄이다가 1이 되면 보통의 삽입 정렬입니다. 그때는 이미 거의 정렬되어 있어 조금만 밀면 됩니다.',
+      '추가 메모리가 거의 없는 제자리 정렬이지만, 떨어진 값끼리 옮기므로 안정 정렬이 아닙니다.',
+    ],
+    visualKind: 'bars',
+    complexity: { best: 'O(n log n)', average: '간격에 따라 다름', worst: 'O(n²)', space: 'O(1)' },
+    defaultInput: '31, 12, 27, 8, 19, 5, 24, 10',
+    inputLabel: '정렬할 정수 배열',
+    inputHint: '쉼표로 구분된 숫자',
+    pythonCode: `def shell_sort(arr):
+    n = len(arr)
+    gap = n // 2
+    while gap > 0:
+        for i in range(gap, n):
+            key = arr[i]
+            j = i
+            while j >= gap and arr[j - gap] > key:
+                arr[j] = arr[j - gap]
+                j -= gap
+            arr[j] = key
+        print("간격", gap, arr)
+        gap //= 2
+    return arr
+
+print("정렬 결과:", shell_sort([31, 12, 27, 8, 19, 5, 24, 10]))
+`,
+    cCode: `#include <stdio.h>
+
+void shell_sort(int a[], int n) {
+    for (int gap = n / 2; gap > 0; gap /= 2) {
+        for (int i = gap; i < n; i++) {
+            int key = a[i], j = i;
+            while (j >= gap && a[j - gap] > key) {
+                a[j] = a[j - gap];
+                j -= gap;
+            }
+            a[j] = key;
+        }
+        printf("간격 %d: ", gap);
+        for (int i = 0; i < n; i++) printf("%d ", a[i]);
+        printf("\\n");
+    }
+}
+
+int main(void) {
+    int a[] = {31, 12, 27, 8, 19, 5, 24, 10};
+    shell_sort(a, 8);
+    return 0;
+}
+`,
+    practice: {
+      title: '간격이 줄어드는 차례',
+      difficulty: '입문',
+      prompt: '값이 20개일 때 셸 정렬이 쓰는 간격을 차례대로 출력하세요. 간격은 길이의 절반에서 시작해 1이 될 때까지 반씩 줄이고, 소수점 아래는 버립니다.',
+      hint: '2로 나눈 몫을 되풀이해 구하고, 0이 되기 전까지 출력합니다.',
+      sampleInput: '20',
+      expectedOutput: '10 5 2 1',
+      starterPython: `n = 20\n# 간격을 차례대로 출력하세요\n`,
+      starterC: `#include <stdio.h>\nint main(void) {\n    int n = 20;\n    // 간격을 차례대로 출력하세요\n    return 0;\n}\n`,
+    },
+  },
+  {
+    id: 'algo-radix-sort',
+    category: 'algorithm',
+    title: '기수 정렬',
+    englishTitle: 'Radix Sort',
+    summary: '값끼리 견주지 않고, 일의 자리부터 차례로 열 개의 통에 나누어 담았다가 모으는 정렬',
+    concept: [
+      '일의 자리, 십의 자리, 백의 자리 순서로 자릿수마다 0번부터 9번까지의 통(큐)에 담고, 0번 통부터 다시 모읍니다.',
+      '통에서 먼저 넣은 것을 먼저 꺼내야 앞에서 맞춘 순서가 지켜집니다. 그래서 큐를 쓰고, 안정 정렬입니다.',
+      '자릿수가 정해져 있으면 값의 수에 비례하는 시간이면 됩니다. 그 대신 통을 둘 자리가 더 필요합니다.',
+    ],
+    visualKind: 'buckets',
+    complexity: { best: 'O(d·n)', average: 'O(d·n)', worst: 'O(d·n)', space: 'O(n)' },
+    defaultInput: '53, 204, 7, 431, 126, 84, 350, 62',
+    inputLabel: '정렬할 수 (0~999)',
+    inputHint: '쉼표로 구분된 0부터 999까지의 정수',
+    pythonCode: `from collections import deque
+
+def radix_sort(arr):
+    buckets = [deque() for _ in range(10)]
+    place = 1
+    while max(arr) // place > 0:
+        for value in arr:
+            buckets[value // place % 10].append(value)
+        arr = []
+        for bucket in buckets:
+            while bucket:
+                arr.append(bucket.popleft())
+        print(place, "의 자리까지:", arr)
+        place *= 10
+    return arr
+
+print("정렬 결과:", radix_sort([53, 204, 7, 431, 126, 84, 350, 62]))
+`,
+    cCode: `#include <stdio.h>
+
+#define SIZE 8
+
+void radix_sort(int a[], int digits) {
+    int bucket[10][SIZE], place = 1;
+    for (int d = 0; d < digits; d++, place *= 10) {
+        int count[10] = {0}, k = 0;
+        for (int i = 0; i < SIZE; i++) {
+            int b = a[i] / place % 10;
+            bucket[b][count[b]++] = a[i];
+        }
+        for (int b = 0; b < 10; b++) {
+            for (int i = 0; i < count[b]; i++) a[k++] = bucket[b][i];
+        }
+        printf("%d의 자리까지: ", place);
+        for (int i = 0; i < SIZE; i++) printf("%d ", a[i]);
+        printf("\\n");
+    }
+}
+
+int main(void) {
+    int a[SIZE] = {53, 204, 7, 431, 126, 84, 350, 62};
+    radix_sort(a, 3);
+    return 0;
+}
+`,
+    practice: {
+      title: '일의 자리로 한 번 모으기',
+      difficulty: '기초',
+      prompt: '일의 자리만 보고 0번부터 9번까지의 통에 차례로 담은 뒤, 0번 통부터 먼저 넣은 것을 먼저 꺼내 한 줄로 출력하세요.',
+      hint: '10으로 나눈 나머지가 통의 번호입니다. 통마다 넣은 순서를 지키세요.',
+      sampleInput: '42 17 30 25 12 7',
+      expectedOutput: '30 42 12 25 17 7',
+      starterPython: `arr = [42, 17, 30, 25, 12, 7]\n# 일의 자리로 담았다가 모으세요\n`,
+      starterC: `#include <stdio.h>\nint main(void) {\n    int a[] = {42, 17, 30, 25, 12, 7};\n    // 일의 자리로 담았다가 모으세요\n    return 0;\n}\n`,
+    },
+  },
+  {
     id: 'algo-recursion',
     category: 'algorithm',
     title: '재귀',
@@ -804,6 +944,83 @@ int main(void) {
     },
   },
   {
+    id: 'algo-floyd-warshall',
+    category: 'algorithm',
+    title: '모든 쌍 최단 경로',
+    englishTitle: 'All-Pairs Shortest Paths (Floyd-Warshall)',
+    summary: '거쳐 갈 수 있는 정점을 하나씩 늘리며 모든 정점 사이의 최단 거리를 표 하나에 구하는 동적 계획법',
+    concept: [
+      'k번 정점을 거쳐 가는 길과 지금까지의 길 가운데 짧은 쪽을 고릅니다. dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j])입니다. 플로이드-워셜 알고리즘이라고 부릅니다.',
+      '반복문은 세 겹이고, 거쳐 갈 정점 k가 반드시 가장 바깥이어야 합니다. 정점이 V개이면 언제나 V³번 견줍니다.',
+      '길의 값이 음수여도 쓸 수 있습니다. 다만 한 바퀴 돌 때마다 값이 줄어드는 음수 순환이 있으면 최단 거리가 정해지지 않습니다.',
+    ],
+    visualKind: 'matrix',
+    complexity: { best: 'O(V³)', average: 'O(V³)', worst: 'O(V³)', space: 'O(V²)' },
+    defaultInput: '0-1:9, 0-2:2, 2-1:3, 1-3:1, 3-0:4, 2-3:8',
+    inputLabel: '방향이 있는 길 (출발-도착:거리)',
+    inputHint: '예: 0-1:9, 0-2:2, 2-1:3, 1-3:1 (정점 0~4)',
+    pythonCode: `INF = 10**9
+n = 4
+roads = [(0, 1, 9), (0, 2, 2), (2, 1, 3), (1, 3, 1), (3, 0, 4), (2, 3, 8)]
+
+# 바로 가는 길만 적은 표에서 시작한다.
+dist = [[0 if i == j else INF for j in range(n)] for i in range(n)]
+for u, v, w in roads:
+    dist[u][v] = w
+
+for k in range(n):  # 거쳐 갈 정점이 가장 바깥이다.
+    for i in range(n):
+        for j in range(n):
+            if dist[i][k] + dist[k][j] < dist[i][j]:
+                dist[i][j] = dist[i][k] + dist[k][j]
+
+for i in range(n):
+    print(i, "번에서:", dist[i])
+`,
+    cCode: `#include <stdio.h>
+
+#define V 4
+#define INF 1000000
+
+int main(void) {
+    // INF는 바로 가는 길이 없다는 뜻이다. 더해도 넘치지 않을 만큼만 크게 잡는다.
+    int dist[V][V] = {
+        {  0,   9,   2, INF},
+        {INF,   0, INF,   1},
+        {INF,   3,   0,   8},
+        {  4, INF, INF,   0}
+    };
+
+    for (int k = 0; k < V; k++) {  // 거쳐 갈 정점이 가장 바깥이다.
+        for (int i = 0; i < V; i++) {
+            for (int j = 0; j < V; j++) {
+                if (dist[i][k] + dist[k][j] < dist[i][j]) {
+                    dist[i][j] = dist[i][k] + dist[k][j];
+                }
+            }
+        }
+    }
+
+    for (int i = 0; i < V; i++) {
+        printf("%d번에서:", i);
+        for (int j = 0; j < V; j++) printf(" %d", dist[i][j]);
+        printf("\\n");
+    }
+    return 0;
+}
+`,
+    practice: {
+      title: '갈 수 있는 곳 표 만들기',
+      difficulty: '기초',
+      prompt: '거리 대신 갈 수 있으면 1, 없으면 0을 적은 표에서 시작해, 다른 정점을 거쳐서라도 갈 수 있는지를 모든 쌍에 대해 구하세요. 자기 자신은 1입니다.',
+      hint: 'i에서 k로 갈 수 있고 k에서 j로 갈 수 있으면 i에서 j로도 갈 수 있습니다.',
+      sampleInput: '정점 3개, 길 0->1, 1->2',
+      expectedOutput: '1 1 1\n0 1 1\n0 0 1',
+      starterPython: `n = 3\nreach = [[1, 1, 0], [0, 1, 1], [0, 0, 1]]\n# 거쳐 갈 정점을 하나씩 늘리며 표를 고치세요\n`,
+      starterC: `#include <stdio.h>\nint main(void) {\n    int reach[3][3] = {{1, 1, 0}, {0, 1, 1}, {0, 0, 1}};\n    // 거쳐 갈 정점을 하나씩 늘리며 표를 고치세요\n    return 0;\n}\n`,
+    },
+  },
+  {
     id: 'algo-greedy',
     category: 'algorithm',
     title: '그리디 알고리즘',
@@ -811,7 +1028,7 @@ int main(void) {
     summary: '매 순간 당장 가장 좋아 보이는 국소 최적 선택을 반복하여 전체 해답을 구하는 알고리즘',
     concept: [
       '탐욕적 선택 속성(Greedy Choice Property)과 최적 부분 구조가 성립할 때 최적해를 보장합니다.',
-      '거스름돈 문제(배수 화폐 단위), 활동 선택 문제, 최소 신장 트리(Kruskal/Prim), 허프만 코딩이 대표적입니다.',
+      '거스름돈 문제(배수 화폐 단위), 활동 선택, 부분 배낭, 최소 신장 트리(Kruskal/Prim), 허프만 코드가 대표적입니다.',
       '단위가 배수 관계가 아닌 경우(예: 1, 3, 4원으로 6원 만들기)에는 그리디가 최적해를 보장하지 않으므로 DP를 써야 합니다.',
     ],
     visualKind: 'array',
@@ -859,6 +1076,118 @@ int main(void) {
       expectedOutput: '3개: (1,4), (5,7), (8,9)',
       starterPython: `meetings = [(1,4), (3,5), (0,6), (5,7), (8,9), (5,9)]\n# 종료 시간 기준 정렬 후 그리디 선택\n`,
       starterC: `#include <stdio.h>\nint main(void) {\n    // 회의실 배정 문제를 그리디로 풀어보세요\n    return 0;\n}\n`,
+    },
+  },
+  {
+    id: 'algo-huffman',
+    category: 'algorithm',
+    title: '허프만 코드',
+    englishTitle: 'Huffman Coding',
+    summary: '자주 나오는 글자에 짧은 코드를 주어 글 전체의 비트 수를 가장 적게 만드는 그리디 알고리즘',
+    concept: [
+      '글자마다 나온 횟수를 적은 나무를 만들고, 횟수가 가장 작은 두 나무를 꺼내 합친 뒤 다시 넣습니다. 나무가 하나 남을 때까지 되풀이합니다.',
+      '완성된 이진 트리에서 왼쪽으로 가면 0, 오른쪽으로 가면 1을 적습니다. 글자는 모두 잎에 있어서 어떤 코드도 다른 코드의 앞부분이 되지 않습니다. 이것을 접두 코드라고 합니다.',
+      '작은 둘을 빨리 꺼내려고 최소 힙이나 정렬된 연결 리스트를 씁니다. 힙을 쓰면 글자가 n가지일 때 O(n log n)입니다.',
+    ],
+    visualKind: 'forest',
+    complexity: { best: 'O(n log n)', average: 'O(n log n)', worst: 'O(n log n)', space: 'O(n)' },
+    defaultInput: 'A:15, B:4, C:3, D:8, E:6, F:2',
+    inputLabel: '글자와 나온 횟수 (글자:횟수)',
+    inputHint: '예: A:15, B:4, C:3, D:8 (2~8개)',
+    pythonCode: `import heapq
+
+counts = {"A": 15, "B": 4, "C": 3, "D": 8, "E": 6, "F": 2}
+
+# (횟수, 넣은 차례, 나무). 횟수가 같으면 먼저 넣은 것이 먼저 나온다.
+heap = [(count, i, letter) for i, (letter, count) in enumerate(counts.items())]
+heapq.heapify(heap)
+serial = len(heap)
+while len(heap) > 1:
+    a, _, left = heapq.heappop(heap)
+    b, _, right = heapq.heappop(heap)
+    print(a, "+", b, "=", a + b)
+    heapq.heappush(heap, (a + b, serial, (left, right)))
+    serial += 1
+
+codes = {}
+
+def walk(tree, code):
+    if isinstance(tree, str):
+        codes[tree] = code
+    else:
+        walk(tree[0], code + "0")
+        walk(tree[1], code + "1")
+
+walk(heap[0][2], "")
+for letter in sorted(codes):
+    print(letter, codes[letter])
+print("모두", sum(counts[c] * len(codes[c]) for c in counts), "비트")
+`,
+    cCode: `#include <stdio.h>
+#include <stdlib.h>
+
+struct Node {
+    int weight;
+    char letter;  // 잎에만 있다.
+    struct Node *left, *right, *next;
+};
+
+// 횟수가 작은 것부터 이어 둔다. 같으면 먼저 넣은 것 뒤에 넣는다.
+struct Node *insert(struct Node *list, struct Node *item) {
+    if (list == NULL || item->weight < list->weight) {
+        item->next = list;
+        return item;
+    }
+    struct Node *at = list;
+    while (at->next != NULL && at->next->weight <= item->weight) at = at->next;
+    item->next = at->next;
+    at->next = item;
+    return list;
+}
+
+struct Node *make(int weight, char letter, struct Node *left, struct Node *right) {
+    struct Node *node = malloc(sizeof(struct Node));
+    *node = (struct Node){weight, letter, left, right, NULL};
+    return node;
+}
+
+int walk(struct Node *node, char code[], int depth) {
+    if (node->left == NULL) {
+        code[depth] = '\\0';
+        printf("%c %s\\n", node->letter, code);
+        return node->weight * depth;
+    }
+    code[depth] = '0';
+    int bits = walk(node->left, code, depth + 1);
+    code[depth] = '1';
+    return bits + walk(node->right, code, depth + 1);
+}
+
+int main(void) {
+    char letters[] = "ABCDEF", code[8];
+    int counts[] = {15, 4, 3, 8, 6, 2};
+    struct Node *list = NULL;
+    for (int i = 0; i < 6; i++) list = insert(list, make(counts[i], letters[i], NULL, NULL));
+
+    while (list->next != NULL) {
+        struct Node *left = list, *right = list->next;
+        list = right->next;
+        printf("%d + %d = %d\\n", left->weight, right->weight, left->weight + right->weight);
+        list = insert(list, make(left->weight + right->weight, 0, left, right));
+    }
+    printf("모두 %d비트\\n", walk(list, code, 0));
+    return 0;
+}
+`,
+    practice: {
+      title: '코드를 글로 되돌리기',
+      difficulty: '기초',
+      prompt: '글자와 코드의 표가 주어집니다. 비트를 앞에서부터 읽어 원래 글을 구하세요.',
+      hint: '비트를 하나씩 붙이다가 표에 있는 코드가 되면 글자를 적고 다시 빈 글에서 시작합니다. 접두 코드라서 헷갈릴 일이 없습니다.',
+      sampleInput: 'A=0 B=10 C=11, 비트 0100110',
+      expectedOutput: 'ABACA',
+      starterPython: `codes = {"0": "A", "10": "B", "11": "C"}\nbits = "0100110"\n# 앞에서부터 읽어 글로 되돌리세요\n`,
+      starterC: `#include <stdio.h>\nint main(void) {\n    const char *bits = "0100110";\n    // A=0, B=10, C=11로 앞에서부터 읽어 글로 되돌리세요\n    return 0;\n}\n`,
     },
   },
   {
@@ -950,6 +1279,115 @@ int main(void) {
       expectedOutput: '1 2 / 1 3 / 2 1 / 2 3 / 3 1 / 3 2',
       starterPython: `n, m = 3, 2\n# 백트래킹으로 순열을 생성하세요\n`,
       starterC: `#include <stdio.h>\nint main(void) {\n    // 백트래킹 순열 생성\n    return 0;\n}\n`,
+    },
+  },
+  {
+    id: 'algo-branch-and-bound',
+    category: 'algorithm',
+    title: '한정 분기',
+    englishTitle: 'Branch and Bound (0/1 Knapsack)',
+    summary: '갈래마다 가장 좋아도 어디까지인지(한계)를 구해, 지금까지의 답보다 나아질 수 없는 갈래를 버리는 최적화 방법',
+    concept: [
+      '상태 공간 트리의 노드마다 한계를 구합니다. 값을 크게 하는 문제라면 그 아래에서 얻을 수 있는 값이 절대로 넘지 못하는 수입니다. 0/1 배낭에서는 남은 물건을 쪼개어 담을 수 있다고 본 값을 씁니다.',
+      '한계가 지금까지 찾은 가장 좋은 답보다 크지 않으면 그 노드 아래는 보지 않습니다. 남은 노드 가운데 한계가 가장 큰 것부터 펼치면 좋은 답을 일찍 찾아 더 많이 버립니다. 이것을 최고 우선 탐색이라고 하고 우선순위 큐로 만듭니다.',
+      '언제나 가장 좋은 답을 찾지만, 가장 나쁠 때는 모든 경우를 다 보게 됩니다. 0/1 배낭과 방문판매원 문제에 씁니다.',
+    ],
+    visualKind: 'bound',
+    complexity: { best: 'O(n log n)', average: '한계가 좋을수록 줄어듦', worst: 'O(2ⁿ)', space: 'O(2ⁿ)' },
+    defaultInput: 'cap 10 | 6:36, 5:25, 5:20',
+    inputLabel: '배낭 용량 | 물건 (무게:값)',
+    inputHint: '예: cap 10 | 6:36, 5:25, 5:20 (물건 2~4개)',
+    pythonCode: `import heapq
+
+cap = 10
+goods = sorted([(6, 36), (5, 25), (5, 20)], key=lambda g: g[1] / g[0], reverse=True)
+
+def bound(level, weight, value):
+    # 남은 물건을 쪼개어 담을 수 있다고 볼 때의 값
+    for w, v in goods[level:]:
+        if weight + w > cap:
+            return value + (cap - weight) * v // w
+        weight, value = weight + w, value + v
+    return value
+
+best, made = 0, 1
+heap = [(-bound(0, 0, 0), 0, 0, 0, 0)]  # 한계가 큰 것부터 꺼낸다
+while heap and -heap[0][0] > best:
+    limit, _, level, weight, value = heapq.heappop(heap)
+    print("펼침: 값", value, "무게", weight, "한계", -limit)
+    if level == len(goods):
+        continue
+    w, v = goods[level]
+    for next_weight, next_value in ((weight + w, value + v), (weight, value)):
+        if next_weight > cap:
+            continue
+        best = max(best, next_value)
+        next_limit = bound(level + 1, next_weight, next_value)
+        if next_limit > best:
+            heapq.heappush(heap, (-next_limit, made, level + 1, next_weight, next_value))
+        made += 1
+
+print("가장 큰 값:", best)
+`,
+    cCode: `#include <stdio.h>
+
+#define N 3
+#define CAP 10
+
+struct Node {
+    int level, weight, value, bound, waiting;
+};
+
+// 무게에 견준 값이 큰 것부터 적어 둔다.
+int w[N] = {6, 5, 5}, v[N] = {36, 25, 20};
+struct Node nodes[1 << (N + 1)];
+int made = 0, best = 0;
+
+int bound(int level, int weight, int value) {
+    // 남은 물건을 쪼개어 담을 수 있다고 볼 때의 값
+    for (int i = level; i < N; i++) {
+        if (weight + w[i] > CAP) return value + (CAP - weight) * v[i] / w[i];
+        weight += w[i];
+        value += v[i];
+    }
+    return value;
+}
+
+void make(int level, int weight, int value) {
+    if (weight > CAP) return;
+    if (value > best) best = value;
+    int limit = bound(level, weight, value);
+    nodes[made++] = (struct Node){level, weight, value, limit, limit > best};
+}
+
+int main(void) {
+    make(0, 0, 0);
+    while (1) {
+        int pick = -1;  // 기다리는 노드 가운데 한계가 가장 큰 것
+        for (int i = 0; i < made; i++) {
+            if (nodes[i].waiting && (pick < 0 || nodes[i].bound > nodes[pick].bound)) pick = i;
+        }
+        if (pick < 0 || nodes[pick].bound <= best) break;
+        struct Node now = nodes[pick];
+        nodes[pick].waiting = 0;
+        printf("펼침: 값 %d 무게 %d 한계 %d\\n", now.value, now.weight, now.bound);
+        if (now.level == N) continue;
+        make(now.level + 1, now.weight + w[now.level], now.value + v[now.level]);
+        make(now.level + 1, now.weight, now.value);
+    }
+    printf("가장 큰 값: %d\\n", best);
+    return 0;
+}
+`,
+    practice: {
+      title: '방문판매원의 아래 한계',
+      difficulty: '중급',
+      prompt: '모든 도시를 한 번씩 들르고 돌아오는 길의 길이는 도시마다 나가는 가장 짧은 길의 합보다 짧을 수 없습니다. 이 아래 한계를 구하세요.',
+      hint: '값을 작게 하는 문제에서는 한계가 아래쪽입니다. 도시마다 자기 자신을 뺀 가장 작은 거리를 찾아 더합니다.',
+      sampleInput: '0 4 1 / 4 0 2 / 1 2 0',
+      expectedOutput: '4',
+      starterPython: `far = [[0, 4, 1], [4, 0, 2], [1, 2, 0]]\n# 도시마다 나가는 가장 짧은 길을 더하세요\n`,
+      starterC: `#include <stdio.h>\nint main(void) {\n    int far[3][3] = {{0, 4, 1}, {4, 0, 2}, {1, 2, 0}};\n    // 도시마다 나가는 가장 짧은 길을 더하세요\n    return 0;\n}\n`,
     },
   },
 ];

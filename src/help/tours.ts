@@ -79,7 +79,7 @@ export const tours: readonly Tour[] = [
     ] },
   { id: 'learn', title: '학습 모드 둘러보기', about: '개념을 그림으로 보고, 문법과 복습이 어디 있는지 봅니다.', words: '개념 문법 복습 공부 자료구조 알고리즘 배우기 튜토리얼 연습', steps: [
       { at: 'learn', zone: 'top', title: '학습 모드 열기', text: '학습 모드를 누르세요.', done: (now, from) => now.mode === 'learning' && (now.taps > 0 || from.mode !== 'learning') },
-      { at: 'learn-topic', zone: 'right', title: '주제 고르기', text: '자료구조와 알고리즘 28개 주제가 있습니다. 여기서 언제든 바꿀 수 있습니다.' },
+      { at: 'learn-topic', zone: 'right', title: '주제 고르기', text: '자료구조와 알고리즘 34개 주제가 있습니다. 여기서 언제든 바꿀 수 있습니다.' },
       { at: 'learn-idea', zone: 'right', title: '개념 읽기', text: '이 주제가 무엇인지 짧게 설명합니다. 아래로 내리면 예와 낱말 풀이가 있습니다.' },
       { at: 'learn-play', zone: 'right', title: '그림 넘기기', text: '화살표를 두 번 눌러 보세요. 그림과 설명이 한 단계씩 바뀝니다.', done: now => now.taps >= 2 },
       { at: 'learn-hub', zone: 'right', title: '문제 풀기로 가기', text: '배운 뒤에는 위쪽의 문제 풀기를 누르세요.', done: now => now.hub === 'solve' },

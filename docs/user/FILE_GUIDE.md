@@ -264,3 +264,11 @@ CS 이론의 과목 목록, 내용, 채점과 계산은 [cs](../../src/learning/
 인공지능 논리와 추론의 설명과 문제는 [constraint](../../src/learning/cs/ai/constraint.ts), [logic](../../src/learning/cs/ai/logic.ts), [predicate](../../src/learning/cs/ai/predicate.ts)입니다. 실습 화면은 [CsAiLogic](../../src/components/CsAiLogic.tsx), 검사는 [cs-ai-logic](../../tests/cs-ai-logic.test.ts)와 [cs-ai-logic-ui](../../tests/cs-ai-logic-ui.test.ts)입니다.
 
 기계학습의 설명과 문제는 [kinds](../../src/learning/cs/ai/kinds.ts), [group](../../src/learning/cs/ai/group.ts), [neuron](../../src/learning/cs/ai/neuron.ts)입니다. 실습 화면은 [CsAiLearn](../../src/components/CsAiLearn.tsx), 검사는 [cs-ai-learn](../../tests/cs-ai-learn.test.ts)와 [cs-ai-learn-ui](../../tests/cs-ai-learn-ui.test.ts)입니다.
+
+셸 정렬과 기수 정렬의 설명은 [shellSort](../../src/learning/guides/shellSort.ts)와 [radixSort](../../src/learning/guides/radixSort.ts), 단계는 [moreSorts](../../src/learning/moreSorts.ts), 검사는 [more-sorts](../../tests/more-sorts.test.ts)입니다.
+
+모든 쌍 최단 경로와 허프만 코드의 설명은 [allPairs](../../src/learning/guides/allPairs.ts)와 [huffman](../../src/learning/guides/huffman.ts), 단계는 [moreDesigns](../../src/learning/moreDesigns.ts), 그림은 [DesignFigures](../../src/components/DesignFigures.tsx), 검사는 [more-designs](../../tests/more-designs.test.ts)입니다.
+
+비트 연산자와 파일 입출력의 설명과 문제는 [bits](../../src/learning/grammar/c/bits.ts)와 [files](../../src/learning/grammar/c/files.ts), 검사는 [grammar-c-more](../../tests/grammar-c-more.test.ts)입니다.
+
+연결 리스트 응용과 한정 분기의 설명은 [listApplication](../../src/learning/guides/listApplication.ts)과 [branchBound](../../src/learning/guides/branchBound.ts), 단계는 [polynomial](../../src/learning/polynomial.ts)과 [branchBound](../../src/learning/branchBound.ts), 그림은 [DesignFigures](../../src/components/DesignFigures.tsx), 검사는 [last-topics](../../tests/last-topics.test.ts)입니다.

@@ -8,11 +8,11 @@ import {
 } from '../src/learning';
 import { formatCode } from '../src/utils/formatter';
 
-describe('자료구조·알고리즘 학습 라이브러리 (28개 주제) 및 애니메이션 정확성', () => {
-  it('요구된 자료구조 13개와 알고리즘 15개(총 28개)가 모두 존재한다', () => {
-    expect(DATA_STRUCTURE_TOPICS.length).toBe(13);
-    expect(ALGORITHM_TOPICS.length).toBe(15);
-    expect(ALL_LEARNING_TOPICS.length).toBe(28);
+describe('자료구조·알고리즘 학습 라이브러리 (34개 주제) 및 애니메이션 정확성', () => {
+  it('요구된 자료구조 14개와 알고리즘 20개(총 34개)가 모두 존재한다', () => {
+    expect(DATA_STRUCTURE_TOPICS.length).toBe(14);
+    expect(ALGORITHM_TOPICS.length).toBe(20);
+    expect(ALL_LEARNING_TOPICS.length).toBe(34);
 
     for (const topic of ALL_LEARNING_TOPICS) {
       expect(topic.title.length).toBeGreaterThan(0);

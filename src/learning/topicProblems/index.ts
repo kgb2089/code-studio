@@ -12,6 +12,7 @@ export const topicPacks: Record<string, TopicPack> = {
   'ds-string': { code: 'DS-02', count: 7, load: () => import('./string') },
   'ds-linked-list': { code: 'DS-03', count: 10, load: () => import('./linkedList') },
   'ds-doubly-linked-list': { code: 'DS-04', count: 10, load: () => import('./doublyLinkedList') },
+  'ds-list-application': { code: 'DS-14', count: 10, load: () => import('./listApplication') },
   'ds-stack': { code: 'DS-05', count: 7, load: () => import('./stack') },
   'ds-queue': { code: 'DS-06', count: 7, load: () => import('./queue') },
   'ds-circular-queue': { code: 'DS-07', count: 10, load: () => import('./circularQueue') },
@@ -29,13 +30,18 @@ export const topicPacks: Record<string, TopicPack> = {
   'algo-merge-sort': { code: 'AL-06', count: 8, load: () => import('./mergeSort') },
   'algo-quick-sort': { code: 'AL-07', count: 10, load: () => import('./quickSort') },
   'algo-heap-sort': { code: 'AL-08', count: 10, load: () => import('./heapSort') },
+  'algo-shell-sort': { code: 'AL-16', count: 10, load: () => import('./shellSort') },
+  'algo-radix-sort': { code: 'AL-17', count: 10, load: () => import('./radixSort') },
   'algo-recursion': { code: 'AL-09', count: 10, load: () => import('./recursion') },
   'algo-dfs': { code: 'AL-10', count: 10, load: () => import('./depthFirst') },
   'algo-bfs': { code: 'AL-11', count: 9, load: () => import('./breadthFirst') },
   'algo-dijkstra': { code: 'AL-12', count: 9, load: () => import('./dijkstra') },
   'algo-dp': { code: 'AL-13', count: 7, load: () => import('./dynamic') },
+  'algo-floyd-warshall': { code: 'AL-18', count: 10, load: () => import('./allPairs') },
   'algo-greedy': { code: 'AL-14', count: 10, load: () => import('./greedy') },
+  'algo-huffman': { code: 'AL-19', count: 10, load: () => import('./huffman') },
   'algo-backtracking': { code: 'AL-15', count: 10, load: () => import('./backtracking') },
+  'algo-branch-and-bound': { code: 'AL-20', count: 10, load: () => import('./branchBound') },
 };
 
 const loaded = new Map<string, readonly CodingProblem[]>();

@@ -19,7 +19,7 @@ it.each(ALL_LEARNING_TOPICS)('$id · 방문부터 세 항목 완료, 복습과 �
     const before = JSON.stringify(state);
     const summary = learningSummary(state);
     expect(summary.recent.map(row => row.id)).toEqual([topic.id]);
-    expect(summary.remainingCount).toBe(84 - n);
+    expect(summary.remainingCount).toBe(102 - n);
     expect(summary.done).toBe(n);
     expect(summary.completed).toHaveLength(n === 3 ? 1 : 0);
     if (n < 3) {
@@ -35,7 +35,7 @@ it.each(ALL_LEARNING_TOPICS)('$id · 방문부터 세 항목 완료, 복습과 �
   }
 });
 
-it.each([['all', 28], ['data-structure', 13], ['algorithm', 15]] as const)(
+it.each([['all', 34], ['data-structure', 14], ['algorithm', 20]] as const)(
   '%s · 미방문과 전부 완료, 초기화', (scope, count) => {
     const empty = learningSummary(emptyProgress, scope);
     expect(empty).toMatchObject({ topicCount: count, remainingCount: count * 3, total: count * 3, done: 0, recent: [], completed: [] });
@@ -58,8 +58,8 @@ it('분야별 최근 3개, 주제 완료 날짜와 마지막 복습 순서를 �
   expect(summary.recent.map(r => r.id)).toEqual(['ds-array','algo-dp','ds-stack']);
   expect(summary.completed.map(r => r.id)).toEqual(['algo-recursion','ds-array']);
   expect(learningSummary(state,'algorithm').recent.map(r => r.id)).toEqual(['algo-dp','algo-recursion']);
-  expect(learningSummary(state,'data-structure').remainingCount).toBe(34);
-  expect(learningSummary(resetProgress(state,'ds-array')).remainingCount).toBe(78);
+  expect(learningSummary(state,'data-structure').remainingCount).toBe(37);
+  expect(learningSummary(resetProgress(state,'ds-array')).remainingCount).toBe(96);
 });
 
 it('같은 시각에는 마지막 선택을 우선하고 같은 주제를 중복으로 세지 않는다', () => {

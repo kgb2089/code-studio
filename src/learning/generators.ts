@@ -1,3 +1,7 @@
+import { boundSteps } from './branchBound';
+import { polySteps } from './polynomial';
+import { huffmanSteps, matrixSteps } from './moreDesigns';
+import { radixSteps, shellSteps } from './moreSorts';
 import { defaultGraph, graphInput, traverse } from './graphComparison';
 import { bagSteps, defaultKnapsack, parseBag } from './knapsack';
 import { genRecursionSteps } from './recursion';
@@ -75,7 +79,7 @@ function parseGraphEdges(
 }
 
 /**
- * 28개 자료구조·알고리즘 학습 주제에 대해 사용자 입력값을 기반으로
+ * 자료구조·알고리즘 학습 주제에 대해 사용자 입력값을 기반으로
  * 실제 단계별 애니메이션 스냅샷을 동적으로 생성합니다.
  */
 export function generateLearningSteps(topicId: string, rawInput: string): AlgoStep[] {
@@ -88,6 +92,8 @@ export function generateLearningSteps(topicId: string, rawInput: string): AlgoSt
       return genLinkedListSteps(rawInput, false);
     case 'ds-doubly-linked-list':
       return genLinkedListSteps(rawInput, true);
+    case 'ds-list-application':
+      return polySteps(rawInput);
     case 'ds-stack':
       return genLinearSteps(rawInput, 'stack');
     case 'ds-queue':
@@ -122,6 +128,10 @@ export function generateLearningSteps(topicId: string, rawInput: string): AlgoSt
       return genQuickSortSteps(rawInput);
     case 'algo-heap-sort':
       return genHeapSortSteps(rawInput);
+    case 'algo-shell-sort':
+      return shellSteps(rawInput);
+    case 'algo-radix-sort':
+      return radixSteps(rawInput);
     case 'algo-recursion':
       return genRecursionSteps(rawInput);
     case 'algo-dfs':
@@ -131,8 +141,14 @@ export function generateLearningSteps(topicId: string, rawInput: string): AlgoSt
       return genDijkstraSteps(rawInput);
     case 'algo-dp':
       return bagSteps(parseBag(rawInput) ?? parseBag(defaultKnapsack)!);
+    case 'algo-floyd-warshall':
+      return matrixSteps(rawInput);
+    case 'algo-huffman':
+      return huffmanSteps(rawInput);
     case 'algo-greedy':
       return genGreedyCoinSteps(rawInput);
+    case 'algo-branch-and-bound':
+      return boundSteps(rawInput);
     case 'algo-backtracking':
       return genNQueensSteps(rawInput);
     default:
@@ -140,7 +156,7 @@ export function generateLearningSteps(topicId: string, rawInput: string): AlgoSt
   }
 }
 
-/* ==================== 자료구조 생성기 (13개) ==================== */
+/* ==================== 자료구조 생성기 (14개) ==================== */
 
 function genArraySteps(raw: string): AlgoStep[] {
   const [arrPart, cmdPart] = raw.split('|');
@@ -607,7 +623,7 @@ function genGraphIntroSteps(raw: string): AlgoStep[] {
   return steps;
 }
 
-/* ==================== 알고리즘 생성기 (15개) ==================== */
+/* ==================== 알고리즘 생성기 ==================== */
 
 function genLinearSearchSteps(raw: string): AlgoStep[] {
   const [arrPart, targetPart] = raw.split('|');

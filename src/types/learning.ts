@@ -3,6 +3,11 @@ export type LearningCategory = 'data-structure' | 'algorithm';
 export type VisualKind =
   | 'array'
   | 'bars'
+  | 'buckets'
+  | 'forest'
+  | 'polynomial'
+  | 'bound'
+  | 'matrix'
   | 'string'
   | 'linked-list'
   | 'doubly-linked-list'

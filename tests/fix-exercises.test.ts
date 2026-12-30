@@ -23,8 +23,8 @@ async function run(language: Language, code: string, stdin: string) {
 const same = (stdout: string, expected: string) => !firstDifference(stdout, expected);
 
 describe('틀린 풀이 자료', () => {
-  it('28개 주제에 둘씩 있고 문제은행의 이름, 난이도와 주제가 같다', async () => {
-    expect(fixExercises).toHaveLength(56); expect(new Set(fixExercises.map(fix => fix.id)).size).toBe(56);
+  it('34개 주제에 둘씩 있고 문제은행의 이름, 난이도와 주제가 같다', async () => {
+    expect(fixExercises).toHaveLength(68); expect(new Set(fixExercises.map(fix => fix.id)).size).toBe(68);
     for (const topicId of Object.keys(topicPacks)) expect(fixesOfTopic(topicId), topicId).toHaveLength(2);
     for (const fix of fixExercises) expect(await find(fix), fix.id).toMatchObject({ id: fix.id, title: fix.title, level: fix.level, topicId: fix.topicId });
     expect(new Set(fixExercises.map(fix => fix.mistake))).toEqual(new Set(mistakes)); expect(fixOf('CS-101')?.title).toBe('옥상 정원의 첫 서리'); expect(fixOf('CS-999')).toBeUndefined();

@@ -133,6 +133,35 @@ export const fixExercises: readonly FixExercise[] = [
     },
   },
   {
+    id: 'DS-1404', topicId: 'ds-list-application', level: '기초', title: '두 식을 하나로 더하기', mistake: '빠진 경우',
+    look: '두 식의 계수가 서로 지워지는 항을 넣어 보세요.',
+    causes: ['합이 0이 된 항도 적는다', '한 식이 끝난 뒤에 남은 항을 버린다', '지수가 같은 항을 따로 적는다'],
+    why: '지수가 같은 두 항의 계수를 더하면 0이 될 수 있습니다. 0인 항은 없는 항이므로 적지 말아야 하는데, 더한 결과를 살펴보지 않고 모두 적었습니다.',
+    edits: {
+      python: [[code`    if coef != 0:
+        result.append((coef, exp))`, code`    result.append((coef, exp))`]],
+      c: [[code`        if (coef != 0) {
+            printf("%d %d\n", coef, exp);
+            count++;
+        }
+    }`, code`        printf("%d %d\n", coef, exp);
+        count++;
+    }`]],
+      javascript: [[code`  if (coef !== 0) result.push(`, code`  result.push(`]],
+    },
+  },
+  {
+    id: 'DS-1407', topicId: 'ds-list-application', level: '기초', title: '사람이 읽는 식으로', mistake: '빠진 경우',
+    look: '계수가 1인 상수항이 있는 식을 넣어 보세요.',
+    causes: ['상수항이 1일 때도 1을 적지 않는다', '지수가 1인 항에 ^1을 붙인다', '맨 앞에도 더하기를 붙인다'],
+    why: 'x 앞에 있는 1은 적지 않지만, 상수항 1은 적어야 합니다. 지수를 보지 않고 계수가 1이면 모두 빼서 아무것도 남지 않습니다.',
+    edits: {
+      python: [[code`abs(coef) == 1 and exp > 0 else`, code`abs(coef) == 1 else`]],
+      c: [[code`if (abs(coef) != 1 || exp == 0) {`, code`if (abs(coef) != 1) {`]],
+      javascript: [[code`Math.abs(coef) === 1 && exp > 0 ?`, code`Math.abs(coef) === 1 ?`]],
+    },
+  },
+  {
     id: 'DS-0503', topicId: 'ds-stack', level: '기초', title: '처음으로 어긋난 단추', mistake: '빠진 경우',
     look: '열기만 하고 닫지 않은 단추를 남겨 보세요.',
     causes: ['마치지 않은 단추가 남은 경우를 확인하지 않는다', '닫는 단추로 시작하면 멈추지 않는다', '모양이 달라도 맞는 것으로 본다'],
@@ -639,6 +668,64 @@ while (ropes.size > 0) {
     },
   },
   {
+    id: 'AL-1602', topicId: 'algo-shell-sort', level: '입문', title: '나와 한 무리인 자리', mistake: '처음과 끝',
+    look: '자리 번호가 간격으로 나누어떨어지게 해 보세요.',
+    causes: ['나머지가 0일 때 0번 자리를 적는다', '자기 왼쪽의 자리를 적지 않는다', '마지막 자리 N을 빠뜨린다'],
+    why: '자리는 1번부터 셉니다. 나머지를 그대로 맨 앞자리로 쓰면 간격으로 나누어떨어지는 자리에서 없는 0번이 나옵니다. 1을 빼고 나머지를 구한 뒤 다시 1을 더해야 합니다.',
+    edits: {
+      python: [[code`first = (p - 1) % k + 1 `, code`first = p % k `]],
+      c: [[code`int first = (p - 1) % k + 1;`, code`int first = p % k;`]],
+      javascript: [[code`const first = (p - 1) % k + 1;`, code`const first = p % k;`]],
+    },
+  },
+  {
+    id: 'AL-1607', topicId: 'algo-shell-sort', level: '기초', title: '세 배씩 커지는 간격', mistake: '빠진 경우',
+    look: '이미 정렬된 값을 넣어 보세요.',
+    causes: ['밀지 않고 멈춘 비교를 세지 않는다', '값의 수와 같은 간격도 쓴다', '간격 1을 하지 않고 끝낸다'],
+    why: '왼쪽 값이 크지 않다는 것도 견주어 보아야 압니다. 세는 줄이 멈추는 줄보다 뒤에 있어서 민 횟수만 셉니다. 견주기 바로 앞에서 세어야 합니다.',
+    edits: {
+      python: [[code`            count += 1  # 견줄 때마다 센다
+            if a[at - gap] <= value:
+                break`, code`            if a[at - gap] <= value:
+                break
+            count += 1`]],
+      c: [[code`                count++;  // 견줄 때마다 센다
+                if (a[at - gap] <= value) {
+                    break;
+                }`, code`                if (a[at - gap] <= value) {
+                    break;
+                }
+                count++;`]],
+      javascript: [[code`      count++; // 견줄 때마다 센다
+      if (a[at - gap] <= value) break;`, code`      if (a[at - gap] <= value) break;
+      count++;`]],
+    },
+  },
+  {
+    id: 'AL-1705', topicId: 'algo-radix-sort', level: '기초', title: 'D번째 자리까지 맞춘 줄', mistake: '일의 순서',
+    look: '십의 자리가 같은 값을 두 개 넣어 보세요.',
+    causes: ['통에서 나중에 넣은 값부터 꺼낸다', '자리가 없는 짧은 값을 맨 뒤에 놓는다', '바퀴마다 처음 줄에서 다시 시작한다'],
+    why: '같은 통의 값은 먼저 넣은 것이 먼저 나와야 앞 바퀴에서 맞춘 순서가 남습니다. 거꾸로 꺼내서 자리를 옮길 때마다 순서가 뒤집힙니다.',
+    edits: {
+      python: [[code`for value in bucket]`, code`for value in reversed(bucket)]`]],
+      c: [[code`    for (int i = 0; i < n; i++) {
+        temp[`, code`    for (int i = n - 1; i >= 0; i--) {
+        temp[`]],
+      javascript: [[code`  return buckets.flat();`, code`  return buckets.flatMap(bucket => bucket.reverse());`]],
+    },
+  },
+  {
+    id: 'AL-1707', topicId: 'algo-radix-sort', level: '기초', title: '점수대마다 몇 명', mistake: '처음과 끝',
+    look: '점수가 꼭 L점인 사람을 넣어 보세요.',
+    causes: ['점수가 L점인 사람을 빠뜨린다', '점수가 R점인 사람을 빠뜨린다', '점수가 같은 사람을 한 명으로 센다'],
+    why: 'L점인 사람까지 센 수를 빼면 L점인 사람도 함께 사라집니다. L점보다 낮은 사람의 수만 빼야 합니다.',
+    edits: {
+      python: [[code`- below[low])`, code`- below[low + 1])`]],
+      c: [[code`- below[asks[i][0]]);`, code`- below[asks[i][0] + 1]);`]],
+      javascript: [[code`- below[low])`, code`- below[low + 1])`]],
+    },
+  },
+  {
     id: 'AL-0906', topicId: 'algo-recursion', level: '기초', title: '접힌 글의 펼친 길이', mistake: '빠진 경우',
     look: '0번 되풀이하는 부분을 넣어 보세요.',
     causes: ['숫자 0을 글자로 본다', '겹친 괄호의 안쪽만 펼친다', '괄호 뒤에 있는 글자를 세지 않는다'],
@@ -778,6 +865,48 @@ for (let i = 0; i < n; i++) {
     },
   },
   {
+    id: 'AL-1804', topicId: 'algo-floyd-warshall', level: '기초', title: '어디서 어디로 가든', mistake: '일의 순서',
+    look: '번호가 큰 섬을 먼저 거친 다음 작은 섬을 거치는 뱃길을 만들어 보세요.',
+    causes: ['거쳐 갈 섬을 가장 안쪽 반복문에 두었다', '자기 자신까지의 시간을 0으로 두지 않는다', '갈 수 없는 칸을 출력할 때 바꾸지 않는다'],
+    why: '거쳐 갈 섬이 바뀔 때마다 모든 짝을 다시 보아야 합니다. 짝마다 한 번만 보고 넘어가면, 아직 구하지 못한 길이 있을 때 그 짝을 다시 고칠 기회가 없습니다.',
+    edits: {
+      python: [[code`def shorten(dist, n):  # 거쳐 갈 곳 k가 가장 바깥이다
+    for k in range(1, n + 1):
+        for i in range(1, n + 1):
+            if dist[i][k] == INF:
+                continue
+            for j in range(1, n + 1):`, code`def shorten(dist, n):
+    for i in range(1, n + 1):
+        for j in range(1, n + 1):
+            for k in range(1, n + 1):`]],
+      c: [[code`void shorten(int n) {  // 거쳐 갈 곳 k가 가장 바깥이다
+    for (int k = 1; k <= n; k++) {
+        for (int i = 1; i <= n; i++) {
+            for (int j = 1; j <= n; j++) {`, code`void shorten(int n) {
+    for (int i = 1; i <= n; i++) {
+        for (int j = 1; j <= n; j++) {
+            for (int k = 1; k <= n; k++) {`]],
+      javascript: [[code`function shorten(dist, n) { // 거쳐 갈 곳 k가 가장 바깥이다
+  for (let k = 1; k <= n; k++)
+    for (let i = 1; i <= n; i++)
+      for (let j = 1; j <= n; j++)`, code`function shorten(dist, n) {
+  for (let i = 1; i <= n; i++)
+    for (let j = 1; j <= n; j++)
+      for (let k = 1; k <= n; k++)`]],
+    },
+  },
+  {
+    id: 'AL-1808', topicId: 'algo-floyd-warshall', level: '중급', title: '새 다리가 놓이면', mistake: '빠진 경우',
+    look: '다리의 두 끝 가운데 번호가 큰 쪽을 먼저 적어 보세요.',
+    causes: ['다리를 한쪽 방향으로만 건넌다', '거리가 같아진 짝도 센다', '같은 짝을 두 번 센다'],
+    why: '다리는 양쪽으로 다닙니다. A로 들어가 B로 나오는 길만 보아서, B로 들어가 A로 나와야 가까워지는 짝을 놓칩니다. 두 방향을 모두 견주어야 합니다.',
+    edits: {
+      python: [[code`crossed = l + min(dist[i][a] + dist[b][j], dist[i][b] + dist[a][j])`, code`crossed = l + dist[i][a] + dist[b][j]`]],
+      c: [[code`int one = dist[i][a] + l + dist[b][j], other = dist[i][b] + l + dist[a][j];`, code`int crossed = dist[i][a] + l + dist[b][j];`], [code`if (one < dist[i][j] || other < dist[i][j]) {`, code`if (crossed < dist[i][j]) {`]],
+      javascript: [[code`const crossed = l + Math.min(dist[i][a] + dist[b][j], dist[i][b] + dist[a][j]);`, code`const crossed = l + dist[i][a] + dist[b][j];`]],
+    },
+  },
+  {
     id: 'AL-1404', topicId: 'algo-greedy', level: '기초', title: '강당에 공연 많이 올리기', mistake: '잘못된 기준',
     look: '가장 먼저 시작해 아주 늦게 끝나는 공연을 넣어 보세요.',
     causes: ['일찍 시작하는 공연부터 고른다', '끝나자마자 시작하는 공연을 올리지 않는다', '첫 공연을 세지 않는다'],
@@ -797,6 +926,31 @@ for (let i = 0; i < n; i++) {
       python: [[code`big = sorted((v for v in a if v > 1), reverse=True)`, code`big = sorted((v for v in a if v > 0), reverse=True)`], [code`total = a.count(1)`, code`total = 0`]],
       c: [[code`    while (high > low && a[high - 1] > 1) {  // 2 이상은 큰 것끼리`, code`    while (high > low && a[high - 1] > 0) {  // 양수는 큰 것끼리`]],
       javascript: [[code`const big = a.filter(value => value > 1).sort((x, y) => y - x);`, code`const big = a.filter(value => value > 0).sort((x, y) => y - x);`], [code`let total = a.filter(value => value === 1).length;`, code`let total = 0;`]],
+    },
+  },
+  {
+    id: 'AL-1904', topicId: 'algo-huffman', level: '기초', title: '편지를 줄이면 몇 비트', mistake: '빠진 경우',
+    look: '한 가지 글자로만 된 편지를 넣어 보세요.',
+    causes: ['글자가 한 가지뿐일 때 0비트라고 한다', '마지막에 합친 값을 더하지 않는다', '한 번만 나온 글자를 세지 않는다'],
+    why: '글자가 한 가지면 합칠 것이 없어 되풀이가 한 번도 돌지 않습니다. 그래도 글자마다 한 비트는 있어야 하므로 편지의 길이가 답입니다.',
+    edits: {
+      python: [[code`bits = len(s) if len(heap) == 1 else 0`, code`bits = 0`]],
+      c: [[code`    if (kinds == 1) {
+        bits = count[0];
+    }
+    while (kinds > 1) {`, code`    while (kinds > 1) {`]],
+      javascript: [[code`let bits = trees.length === 1 ? s.length : 0;`, code`let bits = 0;`]],
+    },
+  },
+  {
+    id: 'AL-1906', topicId: 'algo-huffman', level: '기초', title: '이 길이로 코드를 만들 수 있을까', mistake: '잘못된 기준',
+    look: '길이가 모두 2인 글자를 넷 넣어 보세요.',
+    causes: ['자리가 꼭 맞게 차면 안 된다고 한다', '길이가 같은 글자를 하나만 센다', '가장 긴 코드의 자리를 세지 않는다'],
+    why: '코드가 전체 자리를 남김없이 써도 서로 앞부분이 겹치지 않습니다. 합이 전체와 같을 때도 만들 수 있으므로 작거나 같은지 보아야 합니다.',
+    edits: {
+      python: [[code`if used <= 2 ** 30 else`, code`if used < 2 ** 30 else`]],
+      c: [[code`used <= 1LL << 30`, code`used < 1LL << 30`]],
+      javascript: [[code`used <= 2 ** 30 ?`, code`used < 2 ** 30 ?`]],
     },
   },
   {
@@ -838,6 +992,30 @@ for (let i = 0; i < n; i++) {
   if (i - count < half) best = Math.min(best, split(i + 1, count, gap - a[i]));
   return best;`, code`  const best = split(i + 1, count + 1, gap + a[i]);
   return Math.min(best, split(i + 1, count, gap - a[i]));`]],
+    },
+  },
+  {
+    id: 'AL-2004', topicId: 'algo-branch-and-bound', level: '기초', title: '갈래 중간에서 구한 한계', mistake: '같은 값',
+    look: '담은 물건의 무게가 한도와 꼭 같게 해 보세요.',
+    causes: ['담은 무게가 한도와 같아도 넘었다고 본다', '담지 않기로 한 물건을 다시 넣는다', '소수점 아래를 너무 일찍 버린다'],
+    why: '무게의 합은 K를 넘지만 않으면 되므로 K와 같아도 됩니다. 같을 때도 넘었다고 보아 쓸 수 있는 갈래를 버렸습니다.',
+    edits: {
+      python: [[code`if weight > k:`, code`if weight >= k:`]],
+      c: [[code`weight > k ? -1`, code`weight >= k ? -1`]],
+      javascript: [[code`weight > k ? -1`, code`weight >= k ? -1`]],
+    },
+  },
+  {
+    id: 'AL-2009', topicId: 'algo-branch-and-bound', level: '중급', title: '표를 만들 수 없는 배낭', mistake: '잘못된 기준',
+    look: '가볍지만 값이 아주 작은 물건을 넣어 보세요.',
+    causes: ['가벼운 물건부터 놓고 한계를 구한다', '담지 않는 갈래로 내려가지 않는다', '한도에 꼭 맞는 물건을 담지 않는다'],
+    why: '한계는 무게에 견준 값이 큰 것부터 담아야 맞습니다. 가벼운 것부터 담으면 한계가 실제보다 작게 나와 답이 있는 갈래를 버릴 수 있습니다.',
+    edits: {
+      python: [[code`items.sort(key=lambda item: -item[1] / item[0])
+`, code`items.sort(key=lambda item: item[0])
+`]],
+      c: [[code`while (at > 0 && (long long)items[i][1] * goods[at - 1][0] > (long long)goods[at - 1][1] * items[i][0]) {`, code`while (at > 0 && items[i][0] < goods[at - 1][0]) {`]],
+      javascript: [[code`items.sort((x, y) => y[1] / y[0] - x[1] / x[0]);`, code`items.sort((x, y) => x[0] - y[0]);`]],
     },
   },
 ];

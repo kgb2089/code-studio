@@ -51,8 +51,8 @@ async function both(language: Language, code: string, opts?: Options) {
   return { run, trace };
 }
 
-it('기대 출력 목록과 학습 주제 28개의 ID가 정확히 일치한다', () => {
-  expect(ALL_LEARNING_TOPICS).toHaveLength(28);
+it('기대 출력 목록과 학습 주제 34개의 ID가 정확히 일치한다', () => {
+  expect(ALL_LEARNING_TOPICS).toHaveLength(34);
   expect(ALL_LEARNING_TOPICS.map(t => t.id).sort()).toEqual(Object.keys(outputs).sort());
 });
 

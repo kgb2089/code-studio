@@ -668,12 +668,12 @@ it('빈 진도를 열고 분야·검색을 바꾼 뒤 닫아도 사용자 작업
   const before = read();
   await openBoard();
   expect(board().open).toBe(true);
-  expect(summaryBar().max).toBe(84);
+  expect(summaryBar().max).toBe(102);
   expect(summaryBar().value).toBe(0);
   expect(sectionOf('최근 학습').textContent).toContain('실습을 시작하면');
   expect(sectionOf('완료한 주제').textContent).toContain('모두 완료하면');
   await click(button('알고리즘'));
-  expect(summaryBar().max).toBe(45);
+  expect(summaryBar().max).toBe(60);
   const search = board().querySelector('input')!;
   for (const query of ['없는 주제', ' dfs ']) {
     await act(async () => {
@@ -681,10 +681,10 @@ it('빈 진도를 열고 분야·검색을 바꾼 뒤 닫아도 사용자 작업
       search.dispatchEvent(new Event('input', { bubbles: true }));
     });
     expect(sectionOf('남은 실습').querySelectorAll('button')).toHaveLength(query === ' dfs ' ? 3 : 0);
-    expect(summaryBar().max).toBe(45);
+    expect(summaryBar().max).toBe(60);
   }
   await click(button('자료구조'));
-  expect(summaryBar().max).toBe(39);
+  expect(summaryBar().max).toBe(42);
   expect(search.value).toBe('');
   await escapeBoard();
   expect(board()).toBeNull();
@@ -697,9 +697,9 @@ it('한 주제의 완료 세 건과 다른 주제의 한 건을 집계하고 복
   for (const label of ['단계 실습 완료','예제 코드 완료','연습 문제 완료']) await click(learningButton(label));
   await openBoard();
   expect(summaryBar().value).toBe(4);
-  expect(sectionOf('학습 요약').textContent).toContain('남은 실습80개');
+  expect(sectionOf('학습 요약').textContent).toContain('남은 실습98개');
   expect(sectionOf('완료한 주제').querySelectorAll('time')).toHaveLength(1);
-  expect(sectionOf('남은 실습').querySelectorAll('button')).toHaveLength(80);
+  expect(sectionOf('남은 실습').querySelectorAll('button')).toHaveLength(98);
   expect(sectionOf('최근 학습').textContent).toContain('C17 · 2단계');
   await click(learningButton('재귀 이어보기'));
   expect(topic().value).toBe('algo-recursion');
@@ -739,7 +739,7 @@ it('같은 주제 이동은 입력 초안을 유지하고 다른 주제로 갈 �
   expect(board().textContent).toContain('아직 적용하지 않은 입력');
   await escapeBoard();
   expect(document.activeElement).toBe(learningButton('배열 · 예제 코드'));
-  expect(summaryBar().max).toBe(84);
+  expect(summaryBar().max).toBe(102);
   await click(learningButton('배열 · 예제 코드'));
   await click(button('돌아가기'));
   await click(learningButton('대시보드 닫기'));
@@ -800,7 +800,7 @@ it.each(['v1','v2','기록 포함 v2','빈 기록 v2'])('%s 복원과 재시작 
   await openBoard();
   const expected = version === '빈 기록 v2' ? 0 : version === '기록 포함 v2' ? 1 : 2;
   expect(summaryBar().value).toBe(expected);
-  expect(sectionOf('남은 실습').querySelectorAll('button')).toHaveLength(84 - expected);
+  expect(sectionOf('남은 실습').querySelectorAll('button')).toHaveLength(102 - expected);
   expect(sectionOf('최근 학습').querySelectorAll('button')).toHaveLength(expected ? 1 : 0);
   expect(read().files).toEqual(data.files);
 });
@@ -833,12 +833,12 @@ it('모두 완료한 v2에서 남은 실습과 진행률이 일치하고 완료 
   await replace();
   await click(button('학습 모드'));
   await openBoard();
-  expect(summaryBar().value).toBe(84);
+  expect(summaryBar().value).toBe(102);
   expect(sectionOf('학습 요약').textContent).toContain('100%');
   expect(sectionOf('남은 실습').textContent).toContain('모두 마쳤습니다');
   expect(sectionOf('완료한 주제').querySelectorAll('time')).toHaveLength(3);
-  await click(button('완료한 주제 28개 모두 보기'));
-  expect(sectionOf('완료한 주제').querySelectorAll('time')).toHaveLength(28);
+  await click(button('완료한 주제 34개 모두 보기'));
+  expect(sectionOf('완료한 주제').querySelectorAll('time')).toHaveLength(34);
   await click(button('목록 접기'));
   expect(sectionOf('완료한 주제').querySelectorAll('time')).toHaveLength(3);
 });
@@ -858,7 +858,7 @@ it('좁은 화면의 터치 조작과 오프라인 상태에서도 분야를 바
   }
   await tap([...host.querySelectorAll<HTMLElement>('[data-help=learn-hub] button')][2]); await tap(host.querySelector<HTMLElement>('[data-help=learn-dashboard]')!);
   await tap(button('알고리즘'));
-  expect(summaryBar().max).toBe(45);
+  expect(summaryBar().max).toBe(60);
   await tap(learningButton('재귀 · 단계 실습'));
   expect(topic().value).toBe('algo-recursion');
   expect(document.activeElement?.getAttribute('aria-label')).toBe('학습 단계 그림');

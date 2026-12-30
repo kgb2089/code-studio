@@ -1,4 +1,5 @@
 import { generateLearningSteps, getLearningTopicById } from '../../src/learning';
+import type { HuffNode } from '../../src/learning/moreDesigns';
 import type { AlgoStep } from '../../src/types/learning';
 
 const cells = (list: readonly unknown[]) => `[${list.map(value => value ?? '-').join(', ')}]`;
@@ -10,6 +11,14 @@ export function stateText(topicId: string, { state, pointers = {} }: AlgoStep): 
   switch (getLearningTopicById(topicId)!.visualKind) {
     case 'string': return (s.chars as string[]).join(' ');
     case 'bars': return (s.values as number[]).join(' ');
+    case 'buckets': return (s.buckets as number[][]).flatMap((list, i) => (list as number[]).length ? [`${i}:${(list as number[]).join(',')}`] : []).join(' ') || (s.values as number[]).join(' ');
+    case 'forest': {
+      const word = (node: HuffNode): string => node.name ? node.name + node.weight : `${node.weight}(${word(node.left!)} ${word(node.right!)})`;
+      return s.codes ? (s.codes as [string, string][]).map(([name, code]) => `${name}=${code}`).join(' ') : (s.trees as HuffNode[]).map(word).join(' · ');
+    }
+    case 'polynomial': return `${(s.c as { coef: number; exp: number }[]).map(({ coef, exp }) => `${coef}:${exp}`).join(' ') || '빈 식'} · 가용 ${s.free} · 새로 ${s.made}`;
+    case 'bound': return `답 ${s.best} · 기다림 ${(s.queue as number[]).map(id => (s.nodes as { bound: number }[])[id].bound).join(' ') || '없음'}`;
+    case 'matrix': return (s.dist as (number | null)[][]).map(row => row.map(value => value ?? '∞').join(' ')).join(' / ');
     case 'array': {
       const items = s.items as unknown[];
       if ('remain' in state) return `남은 ${s.remain} · ` + (items as string[]).map(item => item.replace(/원: (\d+)개/, '×$1')).join(' ');

@@ -9,7 +9,7 @@ import { runCode, useLabEngines } from './fixtures/labRunner';
 useLabEngines();
 const entries = efficiencies.map(item => [item.title, item] as const);
 
-it('알고리즘 15개 주제가 하나씩 갖춰져 있다', () => {
+it('알고리즘 20개 주제가 하나씩 갖춰져 있다', () => {
   expect(efficiencies.map(item => item.topicId).sort()).toEqual(ALL_LEARNING_TOPICS.filter(topic => topic.category === 'algorithm').map(topic => topic.id).sort());
   expect(efficiencyOf('ds-array')).toBeUndefined();
 });
@@ -52,7 +52,7 @@ it('정렬의 비교 횟수가 앞서 만든 정렬 비교 실습과 같다', ()
   }
 });
 it('같은 입력을 쓰는 주제끼리만 견준다', () => {
-  expect(rivalsOf(efficiencyOf('algo-merge-sort')!)).toHaveLength(5);
+  expect(rivalsOf(efficiencyOf('algo-merge-sort')!)).toHaveLength(7);
   expect(rivalsOf(efficiencyOf('algo-linear-search')!).map(item => item.title)).toEqual(['이진 탐색']);
   expect(rivalsOf(efficiencyOf('algo-dfs')!).map(item => item.title)).toEqual(['BFS']);
   expect(rivalsOf(efficiencyOf('algo-dp')!)).toEqual([]);

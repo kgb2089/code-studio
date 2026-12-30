@@ -7,7 +7,7 @@ import { matrixLab } from './matrix';
 import { mstLab } from './mst';
 import type { DeepLab } from './types';
 
-/** 관련 주제의 화면에 붙이는 심화 실습. 주제 목록과 진도 기록의 28개는 바꾸지 않는다. */
+/** 관련 주제의 화면에 붙이는 심화 실습. 주제 목록과 진도 기록에는 더하지 않는다. */
 const labs: Record<string, DeepLab[]> = {
   'ds-hash-table': [hashLab],
   'ds-heap': [heapLab],

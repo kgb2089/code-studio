@@ -10,12 +10,16 @@ export interface ConceptGuide {
     rows: [step: number, what: string, state: string][];
     result: string;
   };
+  /** 쉬운 예의 아래에 덧붙이는 이야기 */
+  more?: Story[];
   terms: { word: string; means: string }[];
   /** topic이 있으면 그 주제로 갈 수 있다. */
   compare: { other: string; topic?: string; text: string }[];
   mistakes: { wrong: string; why: string }[];
   checks: Check[];
 }
+/** 첫 글, 표와 코드, 나머지 글의 차례로 보인다. 표는 첫 줄이 이름이다. */
+export interface Story { title: string; text: string[]; table?: string[][]; code?: string }
 export interface Check {
   ask: string;
   choices: string[];

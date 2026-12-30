@@ -1,3 +1,4 @@
+import { inputRules } from './moreDesigns';
 import type { StudyLanguage as Language } from '../types/ide';
 import { getLearningTopicById, generateLearningSteps } from './index';
 import { graphInput, isTraversal } from './graphComparison';
@@ -91,6 +92,8 @@ function readTopic(id: string, value: unknown): TopicProgress | undefined {
       item.goal = goal;
     }
   } else if (goal !== undefined || descending !== undefined) return;
+  const rule = inputRules[topic.visualKind];
+  if (rule && !rule.read(input)) return;
   if (topic.visualKind === 'recursion' && !recursionInput(input)) return;
   if (topic.visualKind === 'dp-table' && !parseBag(input)) return;
   try {

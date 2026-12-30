@@ -3,7 +3,7 @@ import type { EfficiencyProps } from './EfficiencyLab';
 
 let ready: ComponentType<EfficiencyProps> | undefined;
 
-/** 열었을 때만 분석 화면과 열다섯 주제의 자료를 받는다. */
+/** 열었을 때만 분석 화면과 주제마다의 자료를 받는다. */
 export function EfficiencySection({ open, setOpen, anchor, ...props }: EfficiencyProps & { open: boolean; setOpen(open: boolean): void; anchor: RefObject<HTMLDetailsElement | null> }) {
   const [, arrived] = useState(0);
   const [failed, setFailed] = useState(false);

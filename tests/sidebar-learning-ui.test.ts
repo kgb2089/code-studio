@@ -17,7 +17,7 @@ afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi
 
 it('오른쪽 학습 화면과 같은 세 분야가 있고 모든 주제를 고를 수 있다', async () => {
   expect([...host.querySelectorAll('[data-help=topic-field] button')].map(text)).toEqual(['자료구조·알고리즘', '문법', 'CS 이론']); expect(rows()).toHaveLength(ALL_LEARNING_TOPICS.length);
-  await click(button('문법')); expect(heads()).toEqual(['Python 문법 (12)', 'C17 문법 (12)']); expect(rows()).toHaveLength(grammarTopics.length); expect(button('기출만')).toBeUndefined(); await click(button('C17')); expect(rows()).toHaveLength(12);
+  await click(button('문법')); expect(heads()).toEqual(['Python 문법 (12)', 'C17 문법 (14)']); expect(rows()).toHaveLength(grammarTopics.length); expect(button('기출만')).toBeUndefined(); await click(button('C17')); expect(rows()).toHaveLength(14);
   await click(button('CS 이론')); let count = 0; for (const subject of csSubjects) { await click(button(subject.title)); expect(heads()).toEqual([`${subject.title} (${subject.topics.length})`]); count += rows().length; } expect(count).toBe(csTopics.length);
 });
 it('고른 주제를 분야와 함께 알린다', async () => {
@@ -28,9 +28,9 @@ it('보던 과목에서 시작하고 지금 주제와 맞힌 수를 표시한다
   await click(button('기출만')); expect(rows()).toHaveLength(7); await click(button('컴퓨터 구조')); expect(rows()).toHaveLength(11);
 });
 it('한 번에 세 분야에서 찾고 없으면 알린다', async () => {
-  await find('트리'); expect(heads().map(head => head.replace(/ \(.*/, ''))).toEqual(['자료구조', '데이터베이스']); expect(host.querySelector('[data-help=topic-field]')).toBeNull(); await find('배열'); expect(heads()).toEqual(expect.arrayContaining(['자료구조 (1)', 'C17 문법 (2)'])); await find('heap'); expect(rows().map(text).join()).toContain('힙 정렬'); await find('없는말'); expect(text(host)).toContain('찾는 주제가 없습니다.'); await find(''); expect(rows()).toHaveLength(28);
+  await find('트리'); expect(heads().map(head => head.replace(/ \(.*/, ''))).toEqual(['자료구조', '데이터베이스']); expect(host.querySelector('[data-help=topic-field]')).toBeNull(); await find('배열'); expect(heads()).toEqual(expect.arrayContaining(['자료구조 (1)', 'C17 문법 (2)'])); await find('heap'); expect(rows().map(text).join()).toContain('힙 정렬'); await find('없는말'); expect(text(host)).toContain('찾는 주제가 없습니다.'); await find(''); expect(rows()).toHaveLength(34);
 });
 it('오른쪽에서 분야를 바꾸면 따라가고, 숨긴 CS 이론은 나오지 않는다', async () => {
   await show({ field: 'grammar' }); expect(button('문법').getAttribute('aria-pressed')).toBe('true'); await show({ field: 'cs' }); expect(button('CS 이론').getAttribute('aria-pressed')).toBe('true');
-  await show({ showTheory: false }); expect(button('CS 이론')).toBeUndefined(); expect(rows()).toHaveLength(28); await find('스케줄링'); expect(rows()).toHaveLength(0);
+  await show({ showTheory: false }); expect(button('CS 이론')).toBeUndefined(); expect(rows()).toHaveLength(34); await find('스케줄링'); expect(rows()).toHaveLength(0);
 });

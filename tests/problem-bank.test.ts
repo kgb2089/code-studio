@@ -100,8 +100,8 @@ function checkSample(id: string, input: string): string {
   }
 }
 
-it('기존 28개 주제의 연습과 새 문제를 구분하고 번호와 제목이 겹치지 않는다',()=>{
-  expect(ALL_LEARNING_TOPICS).toHaveLength(28);
+it('기존 34개 주제의 연습과 새 문제를 구분하고 번호와 제목이 겹치지 않는다',()=>{
+  expect(ALL_LEARNING_TOPICS).toHaveLength(34);
   expect(problemBank).toHaveLength(24);
   expect(new Set(problemBank.map(p=>p.id)).size).toBe(24);
   expect(new Set(problemBank.map(p=>p.title)).size).toBe(24);

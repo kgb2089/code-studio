@@ -36,7 +36,7 @@ describe('시험의 시간과 답', () => {
 });
 
 describe('문제 고르기', () => {
-  it('코드를 쓰는 문제는 빼고 168문제를 쓴다', async () => { const pool = await all; expect(pool).toHaveLength(168); expect(new Set(pool.map(question => question.form))).toEqual(new Set(readForms)); expect(topicsFor('both')).toHaveLength(24); expect(topicsFor('c').every(topic => topic.id.startsWith('C-'))).toBe(true); });
+  it('코드를 쓰는 문제는 빼고 182문제를 쓴다', async () => { const pool = await all; expect(pool).toHaveLength(182); expect(new Set(pool.map(question => question.form))).toEqual(new Set(readForms)); expect(topicsFor('both')).toHaveLength(26); expect(topicsFor('c').every(topic => topic.id.startsWith('C-'))).toBe(true); });
   it('주제, 유형과 언어를 고루 섞고 쉬운 문제부터 놓는다', async () => {
     const chosen = drawQuestions(await all, 24, readForms, new Set())!, levels = chosen.map(question => ['입문', '기초', '중급'].indexOf(question.level));
     expect(new Set(chosen.map(question => question.id.slice(0, -2))).size).toBe(24); for (const form of readForms) expect(chosen.filter(question => question.form === form).length).toBe(8); expect(levels).toEqual([...levels].sort());
@@ -49,7 +49,7 @@ describe('문제 고르기', () => {
 });
 
 describe('채점', () => {
-  it('적어 둔 정답은 168문제 모두 실행하지 않고 맞힌 것으로 본다', async () => {
+  it('적어 둔 정답은 182문제 모두 실행하지 않고 맞힌 것으로 본다', async () => {
     const run = vi.fn(), key = (question: ReadQuestion) => question.form === 'output' ? [question.output] : question.form === 'bug' ? [String(question.lines[0])] : question.answers.map(list => list[0]);
     for (const question of await all) expect((await gradeReading(question, key(question), run))!.right, question.id).toBe(true); expect(run).not.toHaveBeenCalled();
   });

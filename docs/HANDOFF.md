@@ -1,14 +1,14 @@
 # Code Studio 인수인계
 
-2026-12-30 한국 시간 기준 · 소스 v1.0.0 · 5차 개발 118단계 완료 · 115단계까지 배포 완료 · 116~118단계는 배포 전
+2026-12-30 한국 시간 기준 · 소스 v1.0.0 · 5차 개발 122단계 완료 · 118단계까지 배포 완료 · 119~122단계는 배포 전
 
-> **이 ZIP이 118단계 기준본이다.** 직전 전달본 CodeStudio-Stage117.zip을 기준으로 작업했다. 공개 main은 115단계 커밋 [0418c57](https://github.com/kgb2089/code-studio/commit/0418c5790958f1ca09125696e3c32efeec2c7972)이다. 116~118단계 변경은 공개 저장소에 없으므로 GitHub의 파일로 덮어쓰지 않는다. 실제 iPad 검증은 보류 중이다.
+> **이 ZIP이 122단계 기준본이다.** 직전 전달본 CodeStudio-Stage121.zip을 기준으로 작업했다. 공개 main은 118단계 커밋 [e4c99cd](https://github.com/kgb2089/code-studio/commit/e4c99cdf0068a2603e63f1158549deeb4caf4531)이다. 119~122단계 변경은 공개 저장소에 없으므로 GitHub의 파일로 덮어쓰지 않는다. 실제 iPad 검증은 보류 중이다.
 
 [전체 문서 26개](../README.md) · [공통 작업 지침](../AGENTS.md) · [Claude Code 지침](../CLAUDE.md) · [할 일](../TODO.md) · [검증 기록](developer/TESTING.md)
 
 ## 1. 새 대화에서 바로 사용할 요청문
 
-> Code Studio 1차 개발 1~37단계와 2차 개발 38~58단계, 3차 개발 59~79단계, 4차 개발 80~88단계, 5차 개발 89~118단계를 완료했어. 115단계까지 커밋 0418c57로 GitHub 반영과 배포를 마쳤고 116~118단계는 배포 전이야. CodeStudio-Stage118.zip을 최신 개발본으로 사용하고 README.md, AGENTS.md, CLAUDE.md, docs/HANDOFF.md, docs/DEVELOPMENT_LOG.md, TODO.md, ROADMAP.md를 먼저 읽어 줘. 3차 개발은 79단계까지, 4차 개발은 80~88단계 계획이야. 119단계 다음 후보 고르기 개발을 진행해 줘. 편집 중인 파일과 풀이 파일, 표준 입력과 내 테스트 케이스, 학습 데이터, 진도, 대시보드, 오답 노트, 복습 추천, 목표와 일별 기록, 문제은행 24문제와 숨겨진 테스트, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 심화 실습, 실행 중 입력, 문법 학습 기록, 백업 v1·v2 호환성을 유지해 줘. 기존 185개 파일 7,011건을 유지하고 새 테스트를 추가해 전체 자동 테스트와 빌드를 검증해 줘. 개발 기록과 인수인계, 로드맵을 갱신하고 전체 소스 ZIP을 제공해 줘. GitHub 추가 배포는 별도로 요청할 때 진행해 줘.
+> Code Studio 1차 개발 1~37단계와 2차 개발 38~58단계, 3차 개발 59~79단계, 4차 개발 80~88단계, 5차 개발 89~122단계를 완료했어. 118단계까지 커밋 e4c99cd로 GitHub 반영과 배포를 마쳤고 119~122단계는 배포 전이야. CodeStudio-Stage122.zip을 최신 개발본으로 사용하고 README.md, AGENTS.md, CLAUDE.md, docs/HANDOFF.md, docs/DEVELOPMENT_LOG.md, TODO.md, ROADMAP.md를 먼저 읽어 줘. 3차 개발은 79단계까지, 4차 개발은 80~88단계 계획이야. 123단계 이어서 할 일 정하기 개발을 진행해 줘. 편집 중인 파일과 풀이 파일, 표준 입력과 내 테스트 케이스, 학습 데이터, 진도, 대시보드, 오답 노트, 복습 추천, 목표와 일별 기록, 문제은행 24문제와 숨겨진 테스트, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 심화 실습, 실행 중 입력, 문법 학습 기록, 백업 v1·v2 호환성을 유지해 줘. 기존 189개 파일 7,522건을 유지하고 새 테스트를 추가해 전체 자동 테스트와 빌드를 검증해 줘. 개발 기록과 인수인계, 로드맵을 갱신하고 전체 소스 ZIP을 제공해 줘. GitHub 추가 배포는 별도로 요청할 때 진행해 줘.
 
 새 대화에는 이 문서와 최신 소스 ZIP을 함께 첨부한다. 아래 공개 저장소에는 미배포 변경이 없을 수 있다. ZIP의 경우 압축을 풀어 package.json이 있는 폴더에서 작업한다. GitHub 다운로드 ZIP에는 보통 Git 이력이 없으므로 변경 이력이 필요하면 저장소를 복제한다.
 
@@ -34,7 +34,7 @@
 | Python | src/workers/python.worker.ts, src/engines/pythonTracer.ts | Pyodide로 실행한다. sys.settrace로 줄과 호출, 변수 상태를 기록한다. |
 | C17 | src/workers/c.worker.ts, src/engines/cInstrumenter.ts | YoWASP Clang으로 컴파일 후 WASI에서 실행한다. 추적 시 소스에 기록 코드를 넣고 로그를 읽는다. wasm32 환경의 포인터는 4바이트다. |
 | 시각화 | src/components/TraceVisualizer.tsx, src/types/trace.ts | 기록을 바탕으로 변수, 배열, 호출 스택, 포인터 등을 그린다. 복잡한 매크로·함수 포인터·다차원 가변 배열 등은 추적에 한계가 있다. |
-| 학습 | src/components/LearningPanel.tsx, src/learning/ | 자료구조 13개와 알고리즘 15개에 설명, 입력 변경, 애니메이션, Python·C 예제와 연습 문제가 있다. |
+| 학습 | src/components/LearningPanel.tsx, src/learning/ | 자료구조 14개와 알고리즘 20개에 설명, 입력 변경, 애니메이션, Python·C 예제와 연습 문제가 있다. |
 | 저장 | src/storage/useWorkspace.ts, useFileSaves.ts, useSaveStatus.ts, db.ts, recovery.ts | localStorage에 동기 사본을 두고 IndexedDB에도 쓴다. 시작할 때 저장 시각과 프로젝트 존재 여부로 복구 대상을 정한다. |
 | 백업 | src/storage/backup.ts, backupState.ts, src/components/RestoreDialog.tsx | 단일 프로젝트 가져오기와 작업 공간 전체 교체가 다르다. 전체 ZIP의 핵심 파일은 code-studio-workspace.json이다. |
 | 오프라인과 업데이트 | src/utils/pwa.ts, public/sw.js, src/engines/engineManager.ts | 앱 화면과 언어별 엔진 캐시를 분리한다. 최신 버전 새로고침은 새 워커가 있으면 활성화를 기다린 뒤 다시 연다. |
@@ -58,7 +58,7 @@
 
 ## 4. 검증 기준과 한계
 
-118단계 검증 환경은 Linux, Node.js 22.24.0, npm 10.9.9다. 배포 환경도 Node.js 22다. 새 환경에서는 잠금 파일을 유지하고 다음 순서로 재검증한다.
+122단계 검증 환경은 Linux, Node.js 22.24.0, npm 10.9.9다. 배포 환경도 Node.js 22다. 새 환경에서는 잠금 파일을 유지하고 다음 순서로 재검증한다.
 
 ```sh
 npm ci
@@ -70,14 +70,14 @@ npm run preview
 
 Node.js 24와 26에서는 내장 저장소와 jsdom 충돌을 피하기 위해 테스트 명령 앞에 `NODE_OPTIONS=--no-experimental-webstorage`를 붙인다. 빌드가 엔진 복사와 오프라인 목록 생성을 포함한다. `npm run preview`는 브라우저 확인용이다. [자동 테스트와 재현 절차](developer/TESTING.md)에서 각 단계의 기록을 확인할 수 있다.
 
-| 구분 | 118단계 완료 시점의 근거와 남은 범위 |
+| 구분 | 122단계 완료 시점의 근거와 남은 범위 |
 |---|---|
-| 자동 검증 | 185개 파일 7,011건 통과. TypeScript와 Vite 빌드, 모의 오프라인 응답 31개와 두 언어의 실행·추적 확인 |
+| 자동 검증 | 189개 파일 7,522건 통과. TypeScript와 Vite 빌드, 모의 오프라인 응답 31개와 두 언어의 실행·추적 확인 |
 | 사용한 환경 | Linux 개발 환경, jsdom과 모의 IndexedDB, CodeMirror와 실제 Pyodide·Clang/WASM. 워커 메시지와 다운로드를 모의함 |
 | 미해결·한계 | 다중 창의 같은 파일 편집, 복잡한 C 구문 추적, 기기별 경로·저장 용량 한계. [알려진 문제](developer/KNOWN_ISSUES.md) 참고 |
 | 추가 검증 | 로컬 Chromium의 1024px, 390px, 320px 창에서 풀이 시작, 예시와 숨겨진 테스트 채점, 힌트와 해설, 예시 풀이 비교, 조건부 중단점, 변수 집중 관찰, 기록 찾기와 비교, 수정 전후 비교, 43단계 빌드에서 업데이트한 뒤 데이터 유지와 오프라인 채점 확인. 확대, 실기기 입력과 실제 ZIP 다운로드는 추가 확인 필요 |
-| 보류 | iPad Safari·홈 화면 앱의 장시간 사용, 비행기 모드, 업데이트와 저장 유지 검증. 116단계 이후의 GitHub 반영과 배포는 별도 요청 시 진행 |
-| 다음 개발 | 119단계 다음 후보 고르기. 써 본 의견을 먼저 반영하고, 로드맵의 후보 가운데 다음에 만들 것을 고른다. 계수·기수 정렬, 비트 연산자처럼 기출이 있는데 모자란 자료구조·알고리즘·C 보충이 첫 후보다. |
+| 보류 | iPad Safari·홈 화면 앱의 장시간 사용, 비행기 모드, 업데이트와 저장 유지 검증. 119단계 이후의 GitHub 반영과 배포는 별도 요청 시 진행 |
+| 다음 개발 | 123단계 이어서 할 일 정하기. 자료구조·알고리즘·C 보충을 마쳤다. 소프트웨어공학, 정보통신윤리, 이산구조, 2027학년도 시험지 반영, 주간 보고서 가운데 사용자가 고른 것을 진행한다. iPad에서 써 본 의견이 있으면 먼저 반영한다. |
 
 ## 5. 3단계 완료 · S1과 S2
 
@@ -107,7 +107,7 @@ Node.js 24와 26에서는 내장 저장소와 jsdom 충돌을 피하기 위해 �
 - 엔진 준비와 실행 제한을 나눴다. 선택한 언어의 캐시가 준비됐으면 한 개만 미리 초기화한다. 전체 전송량이나 기기별 초기화 속도가 개선됐다고 단정하지 않는다.
 - [오프라인 설계](developer/PWA.md)에 따라 이전 엔진을 검증해 옮기고 앱 필수 파일을 함께 설치한다. 실기기 검사는 보류했다.
 
-## 6. 6~118단계 완료와 다음 후보
+## 6. 6~122단계 완료와 다음 후보
 
 | 항목 | 변경 전 | 현재 확인 기준 |
 |---|---|---|
@@ -854,7 +854,40 @@ Python에서 `print([7][1])`, C17에서 `int main(void){ return missing; }`을 �
 - 계단 함수는 어디에서나 **0보다 크면 1, 아니면 0**으로 정했다. 2025학년도 문제의 분류기와 같다. 0일 때 1로 정한 책도 있으므로 새 문제에도 기준을 적는다.
 - k-평균의 임의 값은 중심이 정수나 0.5 단위가 되고 거리가 비기지 않는 것만 쓴다. 손으로 구할 수 있어야 한다.
 - 인공지능 주제는 AI-01부터 AI-10까지 모두 있다. 합성곱 신경망과 생성형 AI의 구조는 넣지 않았다.
-- [다음 작업](../TODO.md)은 119단계 다음 후보 고르기다.
+
+### 119단계 · E360~E363 · 정렬 더하기
+
+- 단계 그림의 계산은 [moreSorts](../src/learning/moreSorts.ts), 통 그림은 [LearningPanel](../src/components/LearningPanel.tsx)의 `BucketFigure`다. 그림의 종류 `buckets`를 새로 만들었다.
+- 문제는 [shellSort](../src/learning/topicProblems/shellSort.ts)의 AL-1601~1610과 [radixSort](../src/learning/topicProblems/radixSort.ts)의 AL-1701~1710이다. 검사의 느린 계산은 `tests/fixtures/topicProblems/stage119.ts`에 있다.
+- **여섯 정렬 연산 비교**에는 두 주제를 넣지 않았다. 고정된 출력 형식과 저장된 실행 판정을 그대로 두기 위해서다. 다른 정렬과는 효율 분석에서 견준다.
+- 주제를 더하면 이 단계에서 고친 검사의 개수(주제 30, 알고리즘 17, 실습 90, 문제 300, 틀린 풀이 60)를 함께 고친다. 120단계에서도 같은 곳을 고친다.
+- 평가 요소의 정렬은 버블, 선택, 삽입, 합병, 퀵, 힙, 계수, 기수다. 셸 정렬은 이름이 없지만 2023학년도에 나왔다.
+
+### 120단계 · E364~E367 · 그리디와 동적 계획법 더하기
+
+- 단계와 입력 확인은 [moreDesigns](../src/learning/moreDesigns.ts), 그림은 [DesignFigures](../src/components/DesignFigures.tsx)다. 그림의 종류 `forest`와 `matrix`를 새로 만들었다.
+- 그림마다 받을 수 있는 입력은 `inputRules`에 모았다. 화면의 오류 문구와 진도 읽기가 함께 쓴다. 새 그림을 더할 때 여기에 한 줄만 적는다.
+- 문제는 [allPairs](../src/learning/topicProblems/allPairs.ts)의 AL-1801~1810과 [huffman](../src/learning/topicProblems/huffman.ts)의 AL-1901~1910이다.
+- 허프만 트리의 규칙은 **작은 둘 가운데 먼저 고른 것이 왼쪽, 값이 같으면 먼저 만든 것이 먼저**다. 2021학년도 문제의 삽입 함수는 값이 같으면 새 나무를 앞에 놓으므로 규칙이 다르다. 새 문제를 낼 때도 규칙을 적는다.
+- 쉽게 배우기의 `more`는 쉬운 예의 아래에 붙는 한 가지 이야기다. 122단계의 추상 자료형, 알고리즘의 요건과 동적 해싱도 여기에 넣을 수 있다.
+- 주제를 더하면 고칠 검사의 개수는 이제 주제 32, 알고리즘 19, 실습 96, 문제 320, 틀린 풀이 64다.
+
+### 121단계 · E368~E371 · C 언어 더하기
+
+- 내용은 [bits](../src/learning/grammar/c/bits.ts)와 [files](../src/learning/grammar/c/files.ts)이고 번호는 C-13, C-14다. 문법 주제는 [topics](../src/learning/grammar/topics.ts)의 맨 뒤에만 더한다. 번호가 순서에서 정해지므로 가운데에 끼우면 기록이 어긋난다.
+- C 실행기는 실행할 때마다 메모리에 새 폴더를 만든다. `fopen`, `fseek`, `fread`가 모두 되고 실행 추적에서도 같다. 엔진은 고치지 않았다.
+- 파일 입출력의 읽을 수 있는 범위는 [grammar-c-more](../tests/grammar-c-more.test.ts)가 지킨다. 프로젝트의 폴더 밖 `.txt`만 넘긴다.
+- 기록 형식은 아직 없는 주제도 잃지 않으므로, 새 문법 기록이 든 백업은 이전 앱에서도 열린다.
+
+### 122단계 · E372~E375 · 범위 빈칸 채우기
+
+- 단계와 입력 확인은 [polynomial](../src/learning/polynomial.ts)과 [branchBound](../src/learning/branchBound.ts), 그림은 [DesignFigures](../src/components/DesignFigures.tsx)다. 그림의 종류는 `polynomial`과 `bound`다.
+- 문제는 [listApplication](../src/learning/topicProblems/listApplication.ts)의 DS-1401~1410과 [branchBound](../src/learning/topicProblems/branchBound.ts)의 AL-2001~2010이다. 검사의 느린 계산은 `tests/fixtures/topicProblems/stage122.ts`에 있다.
+- 한정 분기의 규칙은 **한계가 큰 것부터, 같으면 먼저 만든 것부터 꺼내고, 한계가 답보다 크지 않으면 버린다**이다. 단계 그림과 AL-2008이 같은 규칙을 쓴다. 답이 하나로 정해져야 하는 문제에는 규칙을 모두 적는다.
+- 쉽게 배우기의 `more`는 이제 여러 이야기를 담는 배열이고 표와 코드를 함께 넣을 수 있다.
+- 주제를 더하면 고칠 검사의 개수는 이제 주제 34, 자료구조 14, 알고리즘 20, 실습 102, 문제 340, 틀린 풀이 68이다.
+- 동적 해싱은 설명과 표만 있고 직접 해 보기는 없다. 2011학년도에 나왔고 앱이 읽은 2018~2026학년도에는 없다.
+- [다음 작업](../TODO.md)은 123단계 이어서 할 일 정하기다.
 
 ## 7. 기존 앱을 유지하면서 업데이트하는 법
 
@@ -872,4 +905,4 @@ Python에서 `print([7][1])`, C17에서 `int main(void){ return missing; }`을 �
 - 실기기에서 확인한 범위와 남은 위험
 - 커밋·배포 여부와 다음 작업 한 가지
 
-**현재 기록** — 118단계 전체 소스 ZIP이며 앱 버전은 v1.0.0이다. 공개 앱은 115단계이며 배포 커밋은 [0418c57](https://github.com/kgb2089/code-studio/commit/0418c5790958f1ca09125696e3c32efeec2c7972)이다. 116~118단계는 배포하지 않았다. 다음 작업은 119단계 다음 후보 고르기다.
+**현재 기록** — 122단계 전체 소스 ZIP이며 앱 버전은 v1.0.0이다. 공개 앱은 118단계이며 배포 커밋은 [e4c99cd](https://github.com/kgb2089/code-studio/commit/e4c99cdf0068a2603e63f1158549deeb4caf4531)이다. 119~122단계는 배포하지 않았다. 다음 작업은 123단계 이어서 할 일 정하기다.

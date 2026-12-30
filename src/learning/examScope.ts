@@ -23,7 +23,7 @@ const scope = (element: string, lines = '', note?: string): Scope => ({ ...(elem
   asked: lines.trim().split('\n').filter(Boolean).map(line => { const [, year, shapes, what] = /^\s*(\d{4}) ([covw]+) (.+)$/.exec(line)!; return { year: Number(year), what, shapes: [...shapes].map(each => letters[each]) }; }) });
 
 export const examScopes: Readonly<Record<string, Scope>> = {
-  'ds-array': scope('배열의 연산과 응용', `
+  'ds-array': scope('배열의 연산과 응용, 기본 자료형과 추상 자료형', `
 2024 c 2차원 배열에 담은 그림의 밝기 바꾸기
 2026 co 두 행렬의 부울곱
 2026 co 배열을 훑으며 값이 크게 바뀌는 곳 찾기`),
@@ -40,15 +40,16 @@ export const examScopes: Readonly<Record<string, Scope>> = {
 2025 c 노드를 만들어 잇고 처음부터 훑기`),
   'ds-doubly-linked-list': scope('연결 리스트의 개념과 연산', `
 2026 co 머리 노드가 있는 원형 이중 연결 리스트에 넣기`),
+  'ds-list-application': scope('선형 리스트 응용(다항식, 가용 공간)'),
   'ds-stack': scope('스택의 표현, 연산과 응용', '', '2016학년도에 연결 리스트로 만든 스택의 push가 나왔습니다. 2023학년도에는 스택으로 계산하는 명령어가 컴퓨터 구조에서 나왔습니다.'),
   'ds-queue': scope('큐의 표현과 연산', `
 2019 cv 배열로 만든 큐의 삽입과 삭제`, '2018학년도와 2024학년도의 기수 정렬 문제에서 큐를 썼습니다.'),
   'ds-circular-queue': scope('스택과 큐의 응용(환형 큐)', `
 2019 cv 원형 큐의 가득 참과 front, rear의 마지막 값`),
   'ds-deque': scope(''),
-  'ds-hash-table': scope('해싱의 개념, 정적 해싱의 연산', `
+  'ds-hash-table': scope('정적 해싱과 동적 해싱의 개념과 연산', `
 2018 ow 선형 조사로 넣고 찾기
-2026 v 선형 조사와 이차 조사의 충돌 횟수`),
+2026 v 선형 조사와 이차 조사의 충돌 횟수`, '2011학년도에 디렉터리를 쓰는 동적 해싱이 나왔습니다.'),
   'ds-heap': scope('트리의 응용(우선순위 큐)', `
 2020 co 최대 힙에 넣기
 2026 co 최소 힙 다시 만들기`),
@@ -61,15 +62,14 @@ export const examScopes: Readonly<Record<string, Scope>> = {
 2022 v 프림 알고리즘으로 만든 최소 신장 트리
 2023 vw 크루스칼 알고리즘과 부모 배열
 2025 v 동형 그래프와 평면 그래프(이산구조)`),
-  'algo-linear-search': scope('탐색 알고리즘(순차 탐색)'),
+  'algo-linear-search': scope('탐색 알고리즘(순차 탐색), 알고리즘의 정의와 요건'),
   'algo-binary-search': scope('탐색 알고리즘(이진 탐색), 분할 정복', `
 2023 cv 반씩 나누어 검사하는 횟수`),
   'algo-bubble-sort': scope('정렬 알고리즘(버블)', `
 2026 v 설명을 읽고 정렬의 이름 쓰기`),
   'algo-selection-sort': scope('정렬 알고리즘(선택)', `
 2026 c 가장 작은 값과 바꾸는 코드`),
-  'algo-insertion-sort': scope('정렬 알고리즘(삽입)', `
-2023 vo 간격을 두고 삽입 정렬을 하는 셸 정렬`),
+  'algo-insertion-sort': scope('정렬 알고리즘(삽입)', '', '2023학년도에 간격을 두고 삽입 정렬을 하는 셸 정렬이 나왔습니다.'),
   'algo-merge-sort': scope('정렬 알고리즘(합병)', `
 2022 c 정렬된 두 리스트를 합치는 부분`),
   'algo-quick-sort': scope('정렬 알고리즘(퀵)', `
@@ -77,6 +77,11 @@ export const examScopes: Readonly<Record<string, Scope>> = {
 2021 o 분할할 때마다 바뀌는 배열`),
   'algo-heap-sort': scope('정렬 알고리즘(힙)', `
 2026 co 최소 힙으로 내림차순 정렬하기`),
+  'algo-shell-sort': scope('정렬 알고리즘', `
+2023 vo 간격을 두고 삽입 정렬을 하는 셸 정렬`),
+  'algo-radix-sort': scope('정렬 알고리즘(기수)', `
+2018 vo 자릿수마다 통에 담긴 값과 모은 배열
+2024 cow 되풀이하는 조건과 모은 뒤의 출력, 자리를 올리는 까닭`),
   'algo-recursion': scope('재귀 알고리즘, 복잡도', `
 2018 c 문자열을 거꾸로 뒤집는 재귀 함수
 2019 cv 피보나치 재귀의 호출 순서와 횟수
@@ -94,11 +99,14 @@ export const examScopes: Readonly<Record<string, Scope>> = {
 2021 cwv 표에 저장해 다시 계산하지 않기
 2024 cv 0/1 배낭의 표와 고른 물건
 2025 cv 두 염기 서열의 유사도`),
-  'algo-greedy': scope('그리디 알고리즘(최소 신장 트리, 허프만 코드)', `
-2021 cv 허프만 트리 만들기
+  'algo-floyd-warshall': scope('동적 프로그래밍(모든 쌍 간 최단 경로)'),
+  'algo-greedy': scope('그리디 알고리즘(동전 거스름돈, 부분 배낭 채우기, 최소 신장 트리)', `
 2022 v 프림 알고리즘이 간선을 고르는 순서
-2023 vw 크루스칼 알고리즘에서 묶음을 확인하는 까닭`),
+2023 vw 크루스칼 알고리즘에서 묶음을 확인하는 까닭`, '2021학년도에는 허프만 트리가 나왔습니다. 허프만 코드 주제에서 다룹니다.'),
+  'algo-huffman': scope('그리디 알고리즘(허프만 코드)', `
+2021 cv 정렬된 리스트로 허프만 트리 만들기`),
   'algo-backtracking': scope('되추적(그래프 채색, 여왕말, 미로 찾기)'),
+  'algo-branch-and-bound': scope('한정 분기(0/1 배낭 채우기, 방문판매원)'),
 
   'OS-01': scope('프로세스와 스레드, 프로세스 상태', `
 2019 v 상태 전이를 모두 거치는 프로세스

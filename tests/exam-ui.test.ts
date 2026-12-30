@@ -62,7 +62,7 @@ it('길이, 범위와 언어를 골라 새 시험을 시작한다', async () => 
   await click(button('학습 모드')); await openFromHub(host, 'exam'); await until(dialog);
   await click(button('중급 문제 줄이기', dialog())); await click(button('입문 문제 늘리기', dialog())); await choose('시험 시간', '20');
   await click(button('직접 고르기', dialog())); expect(button('3문제 20분 시험 시작', dialog()).disabled).toBe(true);
-  const boxes = [...dialog().querySelectorAll<HTMLInputElement>('input[type=checkbox]')]; expect(boxes).toHaveLength(28); await click(boxes[0]);
+  const boxes = [...dialog().querySelectorAll<HTMLInputElement>('input[type=checkbox]')]; expect(boxes).toHaveLength(34); await click(boxes[0]);
   await click(button('C17', dialog())); await click(button('3문제 20분 시험 시작', dialog()));
   await until(() => dialog().querySelector('.bank-title'));
   const { current, count } = saved(); expect(count).toBe(1); expect(current).toMatchObject({ minutes: 20, language: 'c', pauses: 0 }); expect(current!.problems).toHaveLength(3); expect(current!.problems.every(id => /^(DS-01|CS-)/.test(id))).toBe(true);

@@ -312,3 +312,89 @@ void sort(int a[], int n) {
         down(a, 0, end);
     }
 }`);
+
+export const shell = sorting('shell', '셸 정렬', [[undefined, undefined, 'one'], ['nlog', 'one', 'one'], ['nlog', 'nlog', 'one']],
+  ['큰 간격에서 멀리 옮겨 두어, 간격 1에서 미는 일이 적습니다.', '간격마다 한 번씩만 견주고 하나도 밀지 않습니다.', '첫 간격에서 앞뒤 절반이 자리를 바꾸어 금방 정리됩니다.'],
+  ['삽입 정렬과 견주어 보세요. 거꾸로 된 입력에서 선이 훨씬 낮습니다. 한 번에 여러 칸을 옮기기 때문입니다.', '걸리는 시간은 간격을 어떻게 줄이는지에 따라 달라지고, 섞인 입력을 정확히 나타내는 식은 알려져 있지 않습니다. 절반씩 줄이면 아주 나쁜 입력에서 n²까지 늘 수 있습니다.'],
+  (a, c) => { for (let gap = a.length >> 1; gap > 0; gap >>= 1) for (let i = gap; i < a.length; i++) { const key = a[i]; let j = i; while (j >= gap) { c.compare++; if (a[j - gap] <= key) break; a[j] = a[j - gap]; c.write++; j -= gap; } if (j !== i) { a[j] = key; c.write++; } } },
+  `def sort(a):
+    global compare, write
+    gap = len(a) // 2
+    while gap > 0:
+        for i in range(gap, len(a)):
+            key = a[i]
+            j = i
+            while j >= gap:
+                compare += 1
+                if a[j - gap] <= key:
+                    break
+                a[j] = a[j - gap]
+                write += 1
+                j -= gap
+            if j != i:
+                a[j] = key
+                write += 1
+        gap //= 2`,
+  `void sort(int a[], int n) {
+    for (int gap = n / 2; gap > 0; gap /= 2) {
+        for (int i = gap; i < n; i++) {
+            int key = a[i], j = i;
+            while (j >= gap) {
+                compare++;
+                if (a[j - gap] <= key) break;
+                a[j] = a[j - gap];
+                write++;
+                j -= gap;
+            }
+            if (j != i) {
+                a[j] = key;
+                write++;
+            }
+        }
+    }
+}`);
+
+export const radix = sorting('radix', '기수 정렬', [['one', 'line', 'line'], ['one', 'line', 'line'], ['one', 'line', 'line']],
+  ['값이 어떻게 섞여 있어도 하는 일이 같습니다.', '이미 정렬되어 있어도 자릿수만큼 담고 모읍니다.', '거꾸로 되어 있어도 하는 일이 같습니다.'],
+  ['비교는 언제나 0번입니다. 값끼리 견주지 않고 자릿수로 통을 고르기 때문입니다.', '대입의 선은 자릿수가 늘어나는 곳에서만 조금 꺾입니다. 자릿수가 같으면 N이 두 배일 때 꼭 두 배입니다.', '추가 공간은 통에 담은 값의 수입니다. 빠른 대신 배열만큼의 자리가 더 필요합니다.'],
+  (a, c) => { for (let place = 1, more = true; more; place *= 10) { more = false; const buckets = Array.from({ length: 10 }, (): number[] => []); for (const v of a) { buckets[Math.floor(v / place) % 10].push(v); c.write++; if (v >= place * 10) more = true; } let k = 0; for (const v of buckets.flat()) { a[k++] = v; c.write++; } c.space = Math.max(c.space, k); } },
+  `def sort(a):
+    global write, space
+    place, more = 1, True
+    while more:
+        more = False
+        buckets = [[] for _ in range(10)]
+        for value in a:
+            buckets[value // place % 10].append(value)
+            write += 1
+            if value >= place * 10:  # 볼 자리가 더 남았다
+                more = True
+        k = 0
+        for bucket in buckets:
+            for value in bucket:
+                a[k] = value
+                write += 1
+                k += 1
+        space = max(space, k)
+        place *= 10`,
+  `void sort(int a[], int n) {
+    static int buckets[10][256];
+    int more = 1;
+    for (int place = 1; more; place *= 10) {
+        int size[10] = {0}, k = 0;
+        more = 0;
+        for (int i = 0; i < n; i++) {
+            int digit = a[i] / place % 10;
+            buckets[digit][size[digit]++] = a[i];
+            write++;
+            if (a[i] >= place * 10) more = 1;  // 볼 자리가 더 남았다
+        }
+        for (int digit = 0; digit < 10; digit++) {
+            for (int i = 0; i < size[digit]; i++) {
+                a[k++] = buckets[digit][i];
+                write++;
+            }
+        }
+        if (k > space) space = k;
+    }
+}`);
