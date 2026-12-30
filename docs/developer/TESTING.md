@@ -1,6 +1,6 @@
 # 검증 절차와 기준 결과
 
-2026-12-29 · 앱 v1.0.0 · 5차 개발 105단계 완료 · 99단계까지 배포 완료 [0668c75](https://github.com/kgb2089/code-studio/commit/0668c75aa6a2c2568abf04e56a87d6655a9cafe1) · 100~105단계는 배포 전
+2026-12-30 · 앱 v1.0.0 · 5차 개발 108단계 완료 · 105단계까지 배포 완료 [a6a37ea](https://github.com/kgb2089/code-studio/commit/a6a37eae5eb76e6699b5f572826ac415e1f1bec5) · 106~108단계는 배포 전
 
 ## 재현 순서
 
@@ -120,7 +120,7 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [merge-ui](../../tests/merge-ui.test.ts) | 5 | 다른 파일 비교와 고르기, 되돌리기, 그만두기, 저장과 읽기 실패 |
 | [help](../../tests/help.test.ts) | 10 | 단추 표시와 설명의 짝, 번호와 카드의 자리, 무작위 배치 400가지 |
 | [help-ui](../../tests/help-ui.test.ts) | 6 | 번호와 구역 넘기기, 접힌 구역 펴기와 되돌리기, 숨긴 단추, 직접 누르기, 앱을 바꾸지 않음 |
-| [help-windows](../../tests/help-windows.test.ts) | 21 | 창마다 표시와 설명의 짝, 글의 길이, 본 화면과 섞이지 않음 |
+| [help-windows](../../tests/help-windows.test.ts) | 22 | 창마다 표시와 설명의 짝, 글의 길이, 본 화면과 섞이지 않음 |
 | [help-windows-ui](../../tests/help-windows-ui.test.ts) | 5 | 창에서 열고 닫기, 화면마다 다른 설명, 창의 단추가 눌리지 않음, 되풀이되는 단추와 접힌 칸 |
 | [today](../../tests/today.test.ts) | 19 | 틀린 문제 모으기, 다시 낼 날, 하루 몫, 손상된 기록과 합치기 |
 | [today-storage](../../tests/today-storage.test.ts) | 5 | 저장, 백업, 이전 백업, 손상된 백업과 합치기 안내 |
@@ -145,7 +145,7 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [fix-ui](../../tests/fix-ui.test.ts) | 4 | 목록과 파일 만들기, 입력 찾기부터 채점까지, 되돌리기, 주제별 보기 |
 | [ask](../../tests/ask.test.ts) | 30 | 요청문, 붙여넣은 글 읽기, 세 언어의 실제 실행과 비교, 받지 않는 까닭, 저장과 문제 파일 |
 | [ask-ui](../../tests/ask-ui.test.ts) | 5 | 요청문 복사부터 받아서 채점까지, 답이 다른 문제, 막힌 클립보드, 자주 틀린 주제 |
-| [cs-content](../../tests/cs-content.test.ts) | 253 | 과목과 번호, 모든 과목의 문제마다 답과 힌트, 계산 문제의 검산, 숫자와 용어 읽기 |
+| [cs-content](../../tests/cs-content.test.ts) | 271 | 과목과 번호, 모든 과목의 문제마다 답과 힌트, 계산 문제의 검산, 숫자와 용어 읽기 |
 | [cs-engine](../../tests/cs-engine.test.ts) | 12 | 여섯 가지 계산을 정해 둔 값과 새 값 200가지로 확인, 두 스레드의 모든 차례 |
 | [cs-ui](../../tests/cs-ui.test.ts) | 12 | 설명부터 채점까지, 다섯 종류의 문제, 실습 여섯 가지, 숨기기, 복습, 백업과 합치기 |
 | [cs-arch](../../tests/cs-arch.test.ts) | 13 | 여섯 가지 계산을 정해 둔 값과 새 값으로 확인, 60문제 가운데 계산 문제의 검산 |
@@ -153,6 +153,12 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [cs-net](../../tests/cs-net.test.ts) | 14 | 여섯 가지 계산을 비트 계산, 플로이드-워셜과 견주어 확인, 60문제 가운데 계산 문제의 검산, 고를 것 만들기 |
 | [cs-data](../../tests/cs-data.test.ts) | 16 | 여섯 가지 계산을 모든 경우와 견주어 확인, 정규화한 표를 다시 이어 원래 표와 비교, 계산 문제의 검산, 서술형의 기준과 점수 |
 | [cs-essay-ui](../../tests/cs-essay-ui.test.ts) | 3 | 쓰기 전에 막기, 힌트, 스스로 채점하기, 고쳐 쓰기, 쓰던 글 남기기 |
+| [hand-exercises](../../tests/hand-exercises.test.ts) | 75 | 30문제의 60개 코드를 실제로 추적해 정답 표와 대조, 두 언어의 뜻과 표의 크기 |
+| [hand-records](../../tests/hand-records.test.ts) | 36 | 값이 바뀐 줄 고르기, 처음 틀린 줄과 값의 비교, 기록, 백업과 합치기 |
+| [hand-ui](../../tests/hand-ui.test.ts) | 4 | 적고 채점하기, 줄 번호 스스로 적기, 답 보기, 내 코드로 연습하기 |
+| [exam-scope](../../tests/exam-scope.test.ts) | 57 | 주제마다 표시가 하나씩 있는지, 학년도와 나온 모양의 형식, 기출이 없는 주제의 목록 |
+| [exam-scope-ui](../../tests/exam-scope-ui.test.ts) | 3 | 목록의 표시와 기출만 보기, 주제 맨 위의 안내, CS 이론에서 돌아오기 |
+| [cs-essays](../../tests/cs-essays.test.ts) | 27 | 18문제의 만점과 기준, 모범 답안의 값을 앱의 계산기로 다시 구해 견주기, 보강한 설명 |
 | [run-diff](../../tests/run-diff.test.ts) | 137 | 예제 28개와 예시 풀이 24개에 뜻이 바뀌지 않는 수정을 해도 차이 없음, 틀린 풀이 24개를 고친 경우, 갈라진 줄과 값, 이름 변경, 주소와 초기화하지 않은 값, 한도와 오류 |
 | [run-diff-ui](../../tests/run-diff-ui.test.ts) | 8 | 자동 기억과 고정, 같은 입력으로 이어서 실행, 달라진 곳 이동, 중단, 결과 비우기, 파일별 기억, 저장소 보존과 재시작 |
 | [record-search](../../tests/record-search.test.ts) | 112 | 예제 28개와 예시 풀이 24개에서 조건부 중단점의 실제 결과와 기록 검색 대조, 큰 수·문자열·중첩 자료, 기록에 없는 값, 두 시점의 차이 |
@@ -181,7 +187,30 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [workflow](../../tests/workflow.test.ts) | 8 | Python·C17 각각 백업 v1·v2에서 편집·저장·실행·추적·채점과 재시작 후 결과 대조, 깊이 1·36 |
 | [deep-paths](../../tests/deep-paths.test.ts) | 31 | 전체 경로, 진단 ID, 순환·누락·충돌, 단일 및 전체 ZIP, 빈 폴더, 이름 길이와 부가 정보 구별 |
 
-총 161개 파일 6,296건이 통과했다. 104단계의 6,211건에 85건을 추가했다. 기존 테스트 파일은 [cs-content](../../tests/cs-content.test.ts) 말고는 수정하지 않았다. 이 파일에서 문제 종류의 수, 없는 과목의 예와 서술형의 바른 답을 만드는 줄을 고쳤고, 문제마다 한 건이라 193건에서 253건으로 늘었다. [cs-subjects-ui](../../tests/cs-subjects-ui.test.ts)는 주제마다 한 건이라 14건에서 20건으로 늘었다. 나머지 파일의 통과 수는 104단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+총 167개 파일 6,517건이 통과했다. 107단계의 6,472건에 45건을 추가했다. 기존 테스트 파일 셋에서 주제마다 10문제라고 적은 곳을 고쳤다. [cs-content](../../tests/cs-content.test.ts)는 문제 수를 확인하는 한 줄, [cs-subjects-ui](../../tests/cs-subjects-ui.test.ts)는 문제 수를 과목 자료에서 읽게 한 두 곳, [cs-ui](../../tests/cs-ui.test.ts)는 화면에 나오는 수(10에서 11, 60에서 66)다. 확인하는 내용은 줄이지 않았다. cs-content는 문제마다 한 건이라 253건에서 271건으로 늘었다. 나머지 파일의 통과 수는 107단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+
+### 108단계 · 세 과목의 서술형
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. 계산이 있는 아홉 문제의 답은 앱의 계산기나 직접 계산으로 다시 구해 모범 답안과 견주었다. 공유 변수는 두 스레드가 섞이는 여섯 가지 차례를 모두 돌렸다. 글로 쓴 답은 외부 전문가의 감수를 받지 않았다.
+3. Chrome에서 18문제를 폭 1024, 768, 390, 320과 844로 열어 쓰기, 모범 답안 보기와 채점까지 했다. 넘치거나 44px보다 낮은 단추가 없었다. 보강한 두 설명도 보았다.
+4. WebKit에서 106단계 앱에 자료를 복원하고 문제 하나를 틀린 뒤 이 단계로 업데이트하고 서버를 껐다. 이전 자료와 틀린 기록이 남았고, 임용 표시와 서술형 채점이 오프라인에서 되었다.
+5. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
+
+### 107단계 · 임용 표시
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. 시험지를 문항마다 읽고 자료를 적은 뒤, 나온 모양이 분명하지 않은 22문항은 작성 방법을 다시 읽어 확인했다. 외부 전문가의 감수는 받지 않았다.
+3. Chrome에서 폭 1024, 768, 390, 320과 844로 두 목록을 열고, 28개 주제와 네 과목의 안내를 확인했다. 넘치는 화면이 없었다. 어두운 화면도 보았다. WebKit은 108단계에서 함께 확인한다.
+4. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
+
+### 106단계 · 손으로 추적하기
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. 60개 코드를 실제 엔진으로 추적해 넣어 둔 정답 표와 견주었다. 모두 같았다. 따로 gcc와 Python으로 실행한 출력도 정답 표와 같았고, C 코드는 주소·미정의 동작 검사와 경고 없이 지났다.
+3. Chrome에서 폭 1024, 768, 390, 320과 844로 30문제를 두 언어로 모두 열었다. 화면이 가로로 넘치지 않고 단추 높이는 44px 이상이었다. 변수가 많은 표만 안에서 옆으로 민다. 틀린 답과 바른 답의 채점, 표준 입력이 있는 내 Python 파일과 어두운 화면도 보았다.
+4. WebKit에서 105단계 빌드를 106단계로 업데이트한 뒤 서버를 끄고 HT-06을 틀렸다가 고쳐 맞혔다. 기록이 기기에 남았고 업데이트 전에 쓴 파일과 기록이 그대로였다.
+5. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
 
 ### 105단계 · 데이터베이스
 

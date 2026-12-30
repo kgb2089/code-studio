@@ -16,7 +16,7 @@ beforeEach(async () => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); host =
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 
 it('과목을 바꾸면 그 과목의 주제와 점수가 나오고, 주제에서 돌아와도 그 과목이 그대로다', async () => {
-  for (const subject of csSubjects) { await click(button(subject.title)); expect(button(subject.title).getAttribute('aria-pressed')).toBe('true'); expect(text(host)).toContain(`맞힌 문제 0 / ${subject.topics.length * 10}`); for (const topic of subject.topics) expect(has(topic.title)).toBeTruthy(); }
+  for (const subject of csSubjects) { await click(button(subject.title)); expect(button(subject.title).getAttribute('aria-pressed')).toBe('true'); expect(text(host)).toContain(`맞힌 문제 0 / ${subject.topics.reduce((sum, topic) => sum + topic.count, 0)}`); for (const topic of subject.topics) expect(has(topic.title)).toBeTruthy(); }
   const last = csSubjects.at(-1)!; await click(has(last.topics[0].title)); await until(() => button('쉬운 설명')); await click(button('목록')); expect(button(last.title).getAttribute('aria-pressed')).toBe('true');
 });
 const topics = csSubjects.filter(subject => subject.id !== 'OS').flatMap(subject => subject.topics.map(topic => [topic.title, topic.id, subject.title] as const));
@@ -24,7 +24,7 @@ it.each(topics)('%s: 설명과 실습을 끝까지 넘기고 모든 문제를 �
   await click(button(subject)); await click(has(title)); await until(() => button('쉬운 설명') && host.querySelector('.cs-terms')); await click(button('직접 해 보기')); await until(() => host.querySelector('.cs-draw')); const clean = () => expect(text(host), id).not.toMatch(id === 'CA-02' ? /undefined|\[object/ : /undefined|NaN|\[object/);
   const play = async () => { for (let i = 0; i < 60 && button('답 보고 넘기기'); i++) { clean(); await click(button('답 보고 넘기기')); } clean(); };
   await play(); if (host.querySelector('.cs-walk progress')) { expect(text(host), id).toContain('모두 끝남'); for (const mode of [...host.querySelectorAll<HTMLElement>('.cs-pick button')].slice(1)) { await click(mode); await play(); expect(text(host)).toContain('모두 끝남'); } await click(button('다른 값으로')); await play(); expect(text(host)).toContain('모두 끝남'); }
-  await click(has('문제 0/10')); await click(host.querySelector<HTMLElement>('.sql-line')!); for (let i = 1; i <= 10; i++) { expect(text(host.querySelector('header'))).toContain(`${i} / 10`); clean(); expect(host.querySelector('.cs-question')).toBeTruthy(); await click(button('문제')); if (i < 10) await click(host.querySelectorAll<HTMLElement>('.sql-line')[i]); }
+  const count = csSubjects.find(item => item.title === subject)!.topics.find(topic => topic.id === id)!.count; await click(has(`문제 0/${count}`)); await click(host.querySelector<HTMLElement>('.sql-line')!); for (let i = 1; i <= count; i++) { expect(text(host.querySelector('header'))).toContain(`${i} / ${count}`); clean(); expect(host.querySelector('.cs-question')).toBeTruthy(); await click(button('문제')); if (i < count) await click(host.querySelectorAll<HTMLElement>('.sql-line')[i]); }
 }, 30000);
 it('비트를 눌러 −45를 만들면 다음 수로 간다', async () => {
   await click(button('컴퓨터 구조')); await click(has('진법과 보수')); await until(() => button('직접 해 보기')); await click(button('직접 해 보기')); await until(() => host.querySelector('.cs-bits')); expect(text(host)).toContain('32 + 8 + 4 + 1 = 45'); expect(text(host)).toContain('90만큼 작아져야 합니다.');

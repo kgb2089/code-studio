@@ -105,6 +105,9 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge 
         {all && extras?.session.fixes && <p className="text-[var(--text-secondary)]">
           {'틀린 풀이 고치기 기록을 백업의 ' + Object.keys(extras.session.fixes.items).length + '문제로 교체합니다.'}
         </p>}
+        {all && extras?.session.hands && <p className="text-[var(--text-secondary)]">
+          {'손으로 추적하기 기록을 백업의 ' + Object.keys(extras.session.hands.items).length + '문제로 교체합니다.'}
+        </p>}
         {all && extras?.session.review && <p className="text-[var(--text-secondary)]">
           {'오늘의 복습 기록을 백업의 ' + Object.keys(extras.session.review.cards).length + '문제로 교체합니다.'}
         </p>}

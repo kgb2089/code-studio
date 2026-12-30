@@ -1,7 +1,7 @@
 import type { HelpItem, HelpZone } from './topics';
 
 /** 따로 열리는 창의 설명. 창에는 data-guide-zone, 단추에는 data-guide를 단다. 한 창의 여러 화면을 모두 적어 두고 지금 보이는 것만 설명한다. */
-export type WindowId = 'cs' | 'ask' | 'reading' | 'fix' | 'today' | 'settings' | 'package' | 'save' | 'restore' | 'merge' | 'dashboard' | 'bank' | 'notes' | 'exam' | 'own' | 'history' | 'book' | 'sql';
+export type WindowId = 'hand' | 'cs' | 'ask' | 'reading' | 'fix' | 'today' | 'settings' | 'package' | 'save' | 'restore' | 'merge' | 'dashboard' | 'bank' | 'notes' | 'exam' | 'own' | 'history' | 'book' | 'sql';
 export interface HelpWindow extends HelpZone<WindowId> { guide: true }
 const item = (id: string, name: string, what: string, when: string): HelpItem => ({ id, name, what, when });
 const win = (id: WindowId, name: string, ...items: HelpItem[]): HelpWindow => ({ id, name, items, guide: true });
@@ -151,6 +151,18 @@ export const helpWindows: readonly HelpWindow[] = [
     item('fix-language', '고칠 언어', '같은 실수가 있는 Python, C17, JavaScript 풀이 가운데 하나를 고릅니다.', '다른 언어로도 고쳐 볼 때'),
     item('fix-code', '틀린 풀이', '예시는 통과하지만 다른 입력에서 틀리는 코드입니다.', '파일을 열기 전에 먼저 읽어 볼 때'),
     item('fix-start', '고치기 시작', '틀린 풀이를 새 파일로 엽니다. 아래쪽 테스트 케이스에 고치는 차례가 나옵니다.', '틀린 곳을 찾기 시작할 때')),
+  win('hand', '손으로 추적하기',
+    item('hand-score', '맞힌 수', '표를 다 맞힌 문제의 수와, 줄 번호까지 스스로 적은 문제의 수입니다.', '얼마나 했는지 볼 때'),
+    item('hand-own', '내 코드로 연습', '지금 열린 파일을 한 번 실행해 표를 만듭니다. 답은 채점할 때까지 보이지 않습니다.', '직접 쓴 코드를 따라가 볼 때'),
+    item('hand-view', '보기', '전체, 남은 것과 마친 것 가운데 하나만 봅니다.', '아직 풀지 않은 것을 찾을 때'),
+    item('hand-find', '난이도와 종류', '난이도나 종류를 골라 목록을 추립니다.', '재귀처럼 약한 것만 연습할 때'),
+    item('hand-row', '문제 목록', '누르면 코드와 빈 표가 나옵니다. 맞힌 언어도 함께 보입니다.', '풀 문제를 고를 때'),
+    item('hand-language', '추적할 언어', '같은 문제를 Python과 C17 가운데 하나로 풉니다. 표는 언어마다 따로 남습니다.', '다른 언어로도 풀어 볼 때'),
+    item('hand-mode', '적는 방법', '줄 번호를 보고 값만 적거나, 어느 줄에서 바뀌는지까지 스스로 찾아 적습니다.', '쉬워져서 더 어렵게 할 때'),
+    item('hand-code', '코드', '적고 있는 줄이 표시됩니다. 실행하지 않고 눈으로 읽습니다.', '다음에 갈 줄을 찾을 때'),
+    item('hand-table', '추적표', '한 줄은 값이 한 번 바뀐 때입니다. 바뀐 칸에만 새 값을 적고 나머지는 비웁니다.', '값을 적을 때'),
+    item('hand-check', '채점하기', '실제 실행 기록과 견주어 처음 틀린 줄을 알려 줍니다. 그 뒤의 줄은 판정하지 않습니다.', '몇 줄이라도 적었을 때'),
+    item('hand-peek', '이 줄 답 보기', '처음 틀린 한 줄만 바른 값으로 채웁니다. 다음 줄부터 이어서 적습니다.', '한 줄에서 막혔을 때')),
   win('own', '내 문제',
     item('own-new', '새 문제 만들기', '제목, 설명과 예시를 적어 내 문제를 만듭니다. 만든 문제도 채점됩니다.', '학교 과제를 옮겨 적어 풀 때'),
     item('own-get', '파일에서 받기', '다른 사람이 내보낸 문제 파일을 엽니다. 있던 문제는 바뀌지 않습니다.', '친구가 만든 문제를 풀어 볼 때'),
@@ -172,7 +184,9 @@ export const helpWindows: readonly HelpWindow[] = [
     item('cs-subject', '과목', '볼 과목을 고릅니다. 다음에 열 때는 마지막에 본 과목이 나옵니다.', '다른 과목을 공부할 때'),
     item('cs-score', '맞힌 문제', '지금 고른 과목의 문제 가운데 맞힌 수입니다.', '얼마나 풀었는지 볼 때'),
     item('cs-again', '다시 풀 문제', '마지막에 틀린 문제입니다. 누르면 바로 열립니다.', '틀린 것부터 다시 볼 때'),
-    item('cs-topic', '주제', '누르면 쉬운 설명이 열립니다. 위에서부터 차례로 하면 됩니다.', '배울 것을 고를 때'),
+    item('cs-asked', '임용 기출만', '중등임용 1차 시험에 나온 적이 있는 주제만 남깁니다.', '시험이 가까워 급한 것부터 볼 때'),
+    item('cs-topic', '주제', '누르면 쉬운 설명이 열립니다. 기출 옆의 수는 임용에 나온 문항 수입니다.', '배울 것을 고를 때'),
+    item('cs-scope', '임용 표시', '평가 요소와 나온 학년도입니다. 나온 모양을 누르면 어떤 문제였는지 보여 줍니다.', '무엇을 연습해야 할지 정할 때'),
     item('cs-view', '학습 방법', '설명 읽기, 그림을 움직여 보기와 시험 문제를 오갑니다.', '설명을 다 읽었을 때'),
     item('cs-mode', '방법 바꾸기', '같은 값을 다른 규칙으로 다시 해 봅니다. 마치면 결과를 막대로 견줍니다.', '규칙의 차이가 궁금할 때'),
     item('cs-draw', '그림', '지금까지 일어난 일을 그립니다. 답을 고를 때마다 한 걸음씩 나아갑니다.', '어떻게 움직이는지 볼 때'),

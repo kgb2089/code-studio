@@ -185,6 +185,15 @@ export function useExecution({
     practiceJob(lang, code, (runtime, params) => runtime.traceCode({...params, maxSteps: settings.maxTraceSteps})),
     [practiceJob, settings.maxTraceSteps]);
 
+  /** 지금 파일을 추적하되 결과를 화면에 띄우지 않는다. 손으로 추적하는 동안 답이 보이지 않게 한다. */
+  const traceQuietly = useCallback(async () => {
+    const lang = activeFile && runnableLanguage(activeFile.name);
+    if (!activeFile || !lang) return;
+    const project = buildProjectFiles(activeFile, files);
+    if (project.conflict) return void showToast('같은 경로가 겹칩니다. 이름이나 위치를 변경하세요.');
+    return practiceJob(lang, activeFile.content, (runtime, params) => runtime.traceCode({ ...params, filename: project.filename, files: project.contents, stdin, maxSteps: settings.maxTraceSteps }));
+  }, [practiceJob, activeFile, files, stdin, settings.maxTraceSteps, showToast]);
+
   // 여섯 정렬의 집계 출력은 전체 추적을 만들지 않고 일반 실행으로 확인한다.
   const runPracticeOutput = useCallback((lang: Language, code: string) =>
     practiceJob(lang, code, (runtime, params) => runtime.runCode(params)), [practiceJob]);
@@ -419,7 +428,7 @@ export function useExecution({
   return {
     pythonEngine, cEngine, jsEngine: JS_ENGINE_STATUS, isOnline, jobKind, getJobKind, isRunning, isTracing, isRunningTests,
     execResult, traceResult, traceStepIdx, setTraceStepIdx,
-    runPractice, runPracticeOutput, runSnippets, handleRun, handleTrace, handleBreakRun, handleVersusRun, versus, handleRunAllTestCases, gradeWith, handleStop, handleResetWorker,
+    runPractice, traceQuietly, runPracticeOutput, runSnippets, handleRun, handleTrace, handleBreakRun, handleVersusRun, versus, handleRunAllTestCases, gradeWith, handleStop, handleResetWorker,
     handleDownloadEngine, handleClearReinstallEngine, clearTrace, clearOutput,
     live, sendInput, canAsk: canWaitForInput(),
   };

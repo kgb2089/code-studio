@@ -2,7 +2,7 @@
 
 [저장소](https://github.com/kgb2089/code-studio)는 공개 소스와 변경 이력이 있는 곳입니다. [앱 주소](https://kgb2089.github.io/code-studio/)는 빌드한 결과를 사용자가 여는 곳입니다. 기존 저장소를 계속 사용하면 됩니다.
 
-**99단계까지 [0668c75](https://github.com/kgb2089/code-studio/commit/0668c75aa6a2c2568abf04e56a87d6655a9cafe1) 커밋으로 배포했습니다.** 다음 배포 대상은 100~105단계를 담은 CodeStudio-Stage105.zip입니다. 배포하려면 GitHub에 쓰기 권한이 있는 연결이 필요합니다. 이미 반영된 경우 같은 변경을 다시 올리지 마세요.
+**105단계까지 [a6a37ea](https://github.com/kgb2089/code-studio/commit/a6a37eae5eb76e6699b5f572826ac415e1f1bec5) 커밋으로 배포했습니다.** 다음 배포 대상은 106~108단계를 담은 CodeStudio-Stage108.zip입니다. 배포하려면 GitHub에 쓰기 권한이 있는 연결이 필요합니다. 이미 반영된 경우 같은 변경을 다시 올리지 마세요.
 
 ## 처음 한 번
 

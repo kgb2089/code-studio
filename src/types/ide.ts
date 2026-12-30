@@ -157,6 +157,8 @@ export interface WorkspaceSession {
   theory?: import('../learning/grammar/records').GrammarBook;
   /** 틀린 풀이 고치기. 까닭을 처음 고르거나 처음 고칠 때부터 생긴다. */
   fixes?: import('../learning/fix/records').FixBook;
+  /** 손으로 추적하기. 처음 채점하거나 답을 열 때부터 생긴다. */
+  hands?: import('../learning/hand/records').HandBook;
   learningProgress?: import('../learning/progress').LearningProgress;
   activeProjectId: string;
   activeFileId: string | null;

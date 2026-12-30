@@ -1,4 +1,5 @@
 import { extensionOf, isSupportedName } from '../engines/languages';
+import { isAsked } from '../learning/examScope';
 import { progressLabel, type LearningProgress } from '../learning/progress';
 import { moveTargets, nameError, nameTaken } from '../storage/projectPaths';
 import {
@@ -30,6 +31,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ALGORITHM_TOPICS, DATA_STRUCTURE_TOPICS } from '../learning';
 import type { FileNode, Language, Project, SidebarTab } from '../types/ide';
 import type { DialogRequest } from './DialogModal';
+import { ScopeTag } from './ExamScope';
 
 interface SidebarProps {
   tab: SidebarTab;
@@ -100,6 +102,7 @@ export function Sidebar({
   const [selection, setSelectedFolderId] = useState<string | null>(null);
   const [learningQuery, setLearningQuery] = useState('');
   const [learningFilter, setLearningFilter] = useState<'all' | 'ds' | 'algo'>('all');
+  const [askedOnly, setAskedOnly] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const zipInputRef = useRef<HTMLInputElement | null>(null);
@@ -327,15 +330,15 @@ export function Sidebar({
 
   const filteredDS = DATA_STRUCTURE_TOPICS.filter(
     (t) =>
-      !learningQuery.trim() ||
+      (!askedOnly || isAsked(t.id)) && (!learningQuery.trim() ||
       t.title.includes(learningQuery) ||
-      t.englishTitle.toLowerCase().includes(learningQuery.toLowerCase())
+      t.englishTitle.toLowerCase().includes(learningQuery.toLowerCase()))
   );
   const filteredAlgo = ALGORITHM_TOPICS.filter(
     (t) =>
-      !learningQuery.trim() ||
+      (!askedOnly || isAsked(t.id)) && (!learningQuery.trim() ||
       t.title.includes(learningQuery) ||
-      t.englishTitle.toLowerCase().includes(learningQuery.toLowerCase())
+      t.englishTitle.toLowerCase().includes(learningQuery.toLowerCase()))
   );
 
   return (
@@ -769,6 +772,10 @@ export function Sidebar({
                 </button>
               ))}
             </div>
+            <button data-help="topic-asked" type="button" aria-pressed={askedOnly} onClick={() => setAskedOnly(!askedOnly)}
+              className={`w-full min-h-11 rounded-lg border px-2.5 text-left text-xs font-semibold ${askedOnly ? 'bg-indigo-500/20 text-[var(--text-primary)] border-indigo-400/40' : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'}`}>
+              {askedOnly ? '임용 기출이 있는 주제만 보는 중' : '임용 기출이 있는 주제만 보기'}
+            </button>
           </div>
 
           <div data-help="topic-list" className="scroll-pane flex-1 p-2 space-y-3">
@@ -789,7 +796,7 @@ export function Sidebar({
                           : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      <span className="truncate">{t.title}</span>
+                      <span className="truncate">{t.title}</span><span className="mr-auto shrink-0"><ScopeTag topicId={t.id} /></span>
                       {learningProgress?.topics[t.id] && <span className="shrink-0 font-semibold text-[11px]">
                         {progressLabel(learningProgress.topics[t.id])}
                       </span>}
@@ -819,7 +826,7 @@ export function Sidebar({
                           : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      <span className="truncate">{t.title}</span>
+                      <span className="truncate">{t.title}</span><span className="mr-auto shrink-0"><ScopeTag topicId={t.id} /></span>
                       {learningProgress?.topics[t.id] && <span className="shrink-0 font-semibold text-[11px]">
                         {progressLabel(learningProgress.topics[t.id])}
                       </span>}

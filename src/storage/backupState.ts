@@ -5,6 +5,7 @@ import { readGrammar } from '../learning/grammar/records';
 import { portableOwn, readOwn } from '../learning/own/records';
 import { portableReading, readReading } from '../learning/reading/records';
 import { readFixes } from '../learning/fix/records';
+import { readHands } from '../learning/hand/records';
 import { readToday } from '../learning/today';
 import { readNotebook } from '../learning/review';
 import { readProgress } from '../learning/progress';
@@ -85,9 +86,10 @@ export function readExtras(data: RecordValue, projects: Set<string>, files: Map<
   const review = session.review === undefined ? {} : { review: readToday(session.review, true) };
   const readings = session.readings === undefined ? {} : { readings: readReading(session.readings, true) };
   const fixes = session.fixes === undefined ? {} : { fixes: readFixes(session.fixes, true) };
+  const hands = session.hands === undefined ? {} : { hands: readHands(session.hands, true) };
   const books = data.textbooks === undefined ? {} : { textbooks: readBooks(data.textbooks) };
   const bases = data.databases === undefined ? {} : { databases: readBases(data.databases) };
-  return { settings, layout, ...books, ...bases, session: { ...daily, ...notes, ...grammar, ...sql, ...theory, ...exams, ...own, ...review, ...readings, ...fixes, activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, ...progress } };
+  return { settings, layout, ...books, ...bases, session: { ...daily, ...notes, ...grammar, ...sql, ...theory, ...exams, ...own, ...review, ...readings, ...fixes, ...hands, activeProjectId, activeFileId, openFileIds, recentFileIds, language, stdin, testCases, ...progress } };
 }
 
 // 기존 세션에는 삭제한 파일이 최근 목록에 남을 수 있다. 내보낼 사본에서만 정리한다.
@@ -110,6 +112,7 @@ export function portableSession(session: WorkspaceSession, projects: Project[], 
     ...(session.readings === undefined ? {} : { readings: portableReading(session.readings) }),
     ...(session.review === undefined ? {} : { review: session.review }),
     ...(session.fixes === undefined ? {} : { fixes: session.fixes }),
+    ...(session.hands === undefined ? {} : { hands: session.hands }),
     ...(session.learningProgress === undefined ? {} : { learningProgress: session.learningProgress }),
     language: session.language, stdin: session.stdin, testCases: session.testCases ?? [],
   };

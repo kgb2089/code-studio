@@ -43,6 +43,9 @@ import type { HintState } from './components/ProblemHints';
 import { useGrading } from './grading/useGrading';
 import { useSampleGrading } from './grading/useSampleGrading';
 import { toProblem } from './learning/own/records';
+import { tracedAt } from './learning/hand/records';
+import { localDay } from './learning/daily';
+import type { HandMemory } from './components/HandDialog';
 import { fixFileName, fixIdOf, markFixed, markShown, pickCause } from './learning/fix/records';
 import { problemBank, type CodingProblem } from './learning/problemBank';
 import { loadedProblems } from './learning/topicProblems';
@@ -84,6 +87,8 @@ const AskDialog = lazy(() => import('./components/AskDialog').then(module => ({ 
   <LoadFailed name="AI에게 문제 받기" close={close}>화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요.</LoadFailed> })));
 const FixDialog = lazy(() => import('./components/FixDialog').then(module => ({ default: module.FixDialog }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="틀린 풀이 고치기" close={close}>고칠 풀이를 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 고치던 파일은 그대로 있습니다.</LoadFailed> })));
+const HandDialog = lazy(() => import('./components/HandDialog').then(module => ({ default: module.HandDialog }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="손으로 추적하기" close={close}>화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 푼 기록은 그대로 있습니다.</LoadFailed> })));
 const PackageDialog = lazy(() => import('./components/PackageDialog').then(module => ({ default: module.PackageDialog }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="Python 패키지" close={close}>패키지 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 받은 패키지는 그대로 있습니다.</LoadFailed> })));
 const BookDialog = lazy(() => import('./components/BookDialog').then(module => ({ default: module.BookDialog }), () => ({ default: ({ close }: { close(): void }) =>
@@ -131,7 +136,7 @@ export function App() {
   }, [clearToastTimer]);
 
   const {
-    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, sql, setSql, theory, setTheory, exams, setExams, review, setReview, readings, setReadings, fixes, setFixes, ownProblems, setOwnProblems, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
+    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, sql, setSql, theory, setTheory, exams, setExams, review, setReview, readings, setReadings, fixes, setFixes, hands, setHands, ownProblems, setOwnProblems, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
     recoverCopy, captureVersion, restoreFile, openVersion, saveStatus, hydrated, restoring, restoreLock, editorKey, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject, beginPractice, endPractice,
@@ -179,6 +184,7 @@ export function App() {
   const [ownView, setOwnView] = useState<{ id?: string }>();
   const [askView, setAskView] = useState<{ topicId?: string }>();
   const [fixView, setFixView] = useState<{ id?: string; topicId?: string }>();
+  const [handOpen, setHandOpen] = useState(false), handMemory = useRef<HandMemory | undefined>(undefined);
   const [packageView, setPackageView] = useState<{ id?: string }>();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [todayOpen, setTodayOpen] = useState(false), todayMemory = useRef<TodayMemory | undefined>(undefined), reviewed = useRef<(id: string, right: boolean) => void>(() => {});
@@ -223,7 +229,7 @@ export function App() {
   const {
     pythonEngine, cEngine, jsEngine, isOnline, jobKind, getJobKind, isRunning, isTracing, isRunningTests,
     execResult, traceResult, traceStepIdx, setTraceStepIdx,
-    runPractice, runPracticeOutput, runSnippets, handleRun, handleTrace, handleBreakRun, handleVersusRun, versus, handleRunAllTestCases, gradeWith, handleStop, handleResetWorker,
+    runPractice, traceQuietly, runPracticeOutput, runSnippets, handleRun, handleTrace, handleBreakRun, handleVersusRun, versus, handleRunAllTestCases, gradeWith, handleStop, handleResetWorker,
     handleDownloadEngine, handleClearReinstallEngine, clearTrace, clearOutput: clearExecution, live, sendInput, canAsk,
   } = useExecution({
     activeFile, files, language, stdin, askInput, settings, grade, hydrated, restoreLock,
@@ -422,12 +428,13 @@ export function App() {
     if (draft) next[id] = draft; else delete next[id];
     return next;
   }), []);
-  // 문법, SQL 실습과 CS 이론에서 처음 맞힌 문제를 날마다 함께 센다.
+  // 문법, SQL 실습, CS 이론과 손으로 추적하기에서 처음 맞힌 문제를 날마다 함께 센다.
   const solvedDays = useMemo(() => {
     const days = { ...solvedByDay(grammar) };
     for (const book of [sql, theory]) for (const [day, count] of Object.entries(solvedByDay(book))) days[day] = (days[day] ?? 0) + count;
+    for (const at of tracedAt(hands)) { const day = localDay(new Date(at)); days[day] = (days[day] ?? 0) + 1; }
     return days;
-  }, [grammar, sql, theory]);
+  }, [grammar, sql, theory, hands]);
   const openGrammarFile = useCallback(async (name: string, lang: Language, code: string) => {
     if (getJobKind()) {
       showToast('실행이나 채점이 끝난 뒤 파일을 열어 주세요.');
@@ -515,6 +522,7 @@ export function App() {
     exam: { show: () => showExam(), locked: examLocked },
     own: { show: () => setOwnView({}) },
     fix: { show: topicId => setFixView({ topicId }) },
+    hand: { show: () => setHandOpen(true) },
     ask: { show: topicId => setAskView({ topicId }) },
     book: { show: () => setBookView({}), write: (blocks, what) => setBookView({ pending: { blocks, what, ink: true } }) },
     today: { show: () => setTodayOpen(true) },
@@ -653,7 +661,7 @@ export function App() {
       const window: WindowId = chooseFile ? 'settings' : testing ?? at.window;
       const open: Partial<Record<WindowId, () => void>> = {
         settings: () => setSettingsOpen(true), package: () => setPackageView({}), save: () => setSaveOpen(true), history: () => setHistoryOpen(true), book: () => setBookView({}), sql: () => setSqlOpen(true), cs: () => setCsOpen(true),
-        today: () => setTodayOpen(true), own: () => setOwnView({}), ask: () => setAskView({}), fix: () => setFixView({}), exam: () => showCodeExam(), reading: () => showReading(),
+        today: () => setTodayOpen(true), own: () => setOwnView({}), ask: () => setAskView({}), fix: () => setFixView({}), hand: () => setHandOpen(true), exam: () => showCodeExam(), reading: () => showReading(),
         bank: () => { openLearning('learning'); setEntering('bank'); }, notes: () => { openLearning('learning'); setEntering('notes'); }, dashboard: () => { openLearning('learning'); setEntering('dashboard'); },
       };
       open[window]!();
@@ -1313,6 +1321,11 @@ export function App() {
       {fixView && <div className="learning-panel"><Suspense fallback={null}>
         <FixDialog close={() => setFixView(undefined)} initial={fixView} language={language} book={fixes} locked={examLocked}
           written={(id, lang) => !!findNamed(files, activeProjectId, fixFileName(id, lang))} open={openFixFile} />
+      </Suspense></div>}
+      {handOpen && <div className="learning-panel"><Suspense fallback={null}>
+        <HandDialog close={() => setHandOpen(false)} memory={handMemory} language={language} book={hands} setBook={hydrated && !restoring ? setHands : undefined}
+          current={activeFile?.type === 'file' && runnableLanguage(activeFile.name) ? { name: activeFile.name, language: runnableLanguage(activeFile.name)!, code: activeFile.content, stdin } : undefined}
+          trace={traceQuietly} busy={jobKind !== null} stop={jobKind === 'practice' ? handleStop : undefined} openCode={(id, lang, code) => openGrammarFile(`${id}_추적${extensionOf(lang)}`, lang, code)} />
       </Suspense></div>}
       {ownView && <div className="learning-panel"><Suspense fallback={null}>
         <OwnDialog key={ownView.id ?? ''} close={() => setOwnView(undefined)} initial={ownView.id} book={ownProblems} setBook={setOwnProblems} problems={own} solver={solver}

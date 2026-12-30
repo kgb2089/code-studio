@@ -238,3 +238,9 @@ CS 이론의 과목 목록, 내용, 채점과 계산은 [cs](../../src/learning/
 네트워크의 내용과 계산은 [net](../../src/learning/cs/net/layers.ts) 폴더, 직접 해 보기는 [CsNet](../../src/components/CsNet.tsx)에 있습니다. 검사는 [cs-net](../../tests/cs-net.test.ts)에 있습니다.
 
 데이터베이스의 내용과 계산은 [data](../../src/learning/cs/data/keys.ts) 폴더, 직접 해 보기는 [CsData](../../src/components/CsData.tsx), 서술형 화면은 [CsQuestion](../../src/components/CsQuestion.tsx)에 있습니다. 검사는 [cs-data](../../tests/cs-data.test.ts)와 [cs-essay-ui](../../tests/cs-essay-ui.test.ts)에 있습니다.
+
+손으로 추적하기의 표와 채점은 [sheet](../../src/learning/hand/sheet.ts), 문제는 [exercises](../../src/learning/hand/exercises.ts), 창은 [HandDialog](../../src/components/HandDialog.tsx), 표를 적는 화면은 [HandTable](../../src/components/HandTable.tsx)에 있습니다. 검사는 [hand-exercises](../../tests/hand-exercises.test.ts), [hand-records](../../tests/hand-records.test.ts)와 [hand-ui](../../tests/hand-ui.test.ts)에 있습니다.
+
+임용 표시의 자료는 [examScope](../../src/learning/examScope.ts), 화면은 [ExamScope](../../src/components/ExamScope.tsx)에 있습니다. 검사는 [exam-scope](../../tests/exam-scope.test.ts)와 [exam-scope-ui](../../tests/exam-scope-ui.test.ts)에 있습니다.
+
+세 과목의 서술형은 [os](../../src/learning/cs/os), [arch](../../src/learning/cs/arch)와 [net](../../src/learning/cs/net) 폴더의 주제 파일마다 마지막에 있습니다. 검사는 [cs-essays](../../tests/cs-essays.test.ts)에 있습니다.

@@ -56,7 +56,8 @@ export const windowNeeds: Partial<Record<WindowId, ReadonlyMap<string, string>>>
   exam: needs([['ex-length ex-count ex-range ex-language ex-rules ex-start', '치르는 시험이 없을 때 나옵니다.'], ['ex-own', '시험 범위에서 내 문제를 고르면 나옵니다. 내 문제가 있어야 합니다.'], ['ex-past', '시험을 한 번 보면 나옵니다.'], ['ex-time ex-pause ex-hand ex-number work-text work-sample ex-open ex-quit', examOn], ['ex-grade', '시험을 제출하면 채점하는 동안 나옵니다.'], ['ex-score ex-review ex-weak', examDone]]),
   reading: needs([['rd-kind rd-length rd-count rd-language rd-form rd-range rd-rules rd-start', '치르는 시험이 없을 때 나옵니다.'], ['rd-past', '시험을 한 번 보면 나옵니다.'], ['rd-time rd-pause rd-hand rd-number rd-answer rd-move rd-quit', examOn], ['rd-grade', '시험을 제출하면 채점하는 동안 나옵니다.'], ['rd-score rd-forms rd-review rd-weak', examDone], ['rd-look', '시험 결과에서 해설 보기를 누르면 나옵니다.']]),
   fix: needs([['fix-language fix-code fix-start', '목록에서 풀이를 하나 열면 나옵니다.'], ['fix-row', '조건에 맞는 풀이가 있으면 나옵니다.'], ['fix-score fix-view fix-find', '풀이 목록에서 나옵니다.']]),
-  cs: needs([['cs-subject cs-score cs-topic', '주제 목록에서 나옵니다.'], ['cs-again', '마지막에 틀린 문제가 있으면 나옵니다.'], ['cs-view', '주제를 하나 열면 나옵니다.'], ['cs-mode', '주제에서 직접 해 보기를 누르면 나옵니다. 규칙이 여럿인 주제에만 있습니다.'], ['cs-draw cs-guess cs-fresh', '주제에서 직접 해 보기를 누르면 나옵니다.'], ['cs-list', '주제에서 문제를 누르면 나옵니다.'], ['cs-ask cs-answer cs-check', '문제를 하나 열면 나옵니다.'], ['cs-give', '문제를 한 번 틀리면 나옵니다.']]),
+  hand: needs([['hand-score hand-own hand-view hand-find', '문제 목록에서 나옵니다.'], ['hand-row', '조건에 맞는 문제가 있으면 나옵니다.'], ['hand-language', '목록에서 문제를 하나 열면 나옵니다.'], ['hand-mode hand-code hand-table hand-check', '문제를 하나 열거나 내 코드로 표를 만들면 나옵니다.'], ['hand-peek', '채점해서 틀린 줄이 있으면 나옵니다.']]),
+  cs: needs([['cs-subject cs-score cs-topic cs-asked', '주제 목록에서 나옵니다.'], ['cs-again', '마지막에 틀린 문제가 있으면 나옵니다.'], ['cs-view', '주제를 하나 열면 나옵니다.'], ['cs-scope', '주제를 열고 쉬운 설명을 고르면 나옵니다.'], ['cs-mode', '주제에서 직접 해 보기를 누르면 나옵니다. 규칙이 여럿인 주제에만 있습니다.'], ['cs-draw cs-guess cs-fresh', '주제에서 직접 해 보기를 누르면 나옵니다.'], ['cs-list', '주제에서 문제를 누르면 나옵니다.'], ['cs-ask cs-answer cs-check', '문제를 하나 열면 나옵니다.'], ['cs-give', '문제를 한 번 틀리면 나옵니다.']]),
   ask: needs([['ask-answer ask-check', '검사를 마친 뒤에는 다른 답 넣기를 누르면 다시 나옵니다.'], ['ask-pick ask-take', 'AI의 답을 붙여넣고 문제 검사하기를 누르면 나옵니다.'], ['ask-repair', '검사에서 떨어진 문제가 있으면 나옵니다.']]),
   own: needs([['own-row', '문제를 하나 만들거나 받으면 나옵니다.'], [work + ' own-manage own-send', problemOpen], ['own-pick own-take', '파일에서 받기로 문제 파일을 고르면 나옵니다.'], ['own-basic own-sample own-hidden own-answer own-save', writing], ['own-check own-fill', writing + ' 정답 코드를 적어야 쓸 수 있습니다.']]),
   history: needs([['his-row', '버전이 하나라도 있으면 나옵니다.'], ['his-keep his-open his-drop his-other his-change', versionOpen], ['his-back his-pin', versionOpen + ' 바뀐 파일을 펼치세요.']]),
@@ -66,7 +67,7 @@ export const windowNeeds: Partial<Record<WindowId, ReadonlyMap<string, string>>>
 
 const places: Record<WindowId, readonly string[]> = {
   settings: ['위쪽 막대', '설정'], package: ['설정', '패키지 관리'], save: ['아래쪽 줄', '저장 상태'], restore: ['설정', '백업 불러오기'], merge: ['설정', '백업 불러오기', '합치기'],
-  dashboard: ['학습 모드', '대시보드'], today: ['학습 모드', '복습'], bank: ['학습 모드', '문제은행'], notes: ['학습 모드', '오답 노트'], exam: ['학습 모드', '이동', '모의시험'], reading: ['학습 모드', '이동', '모의시험', '코드 읽기'], fix: ['학습 모드', '이동', '틀린 풀이 고치기'], own: ['학습 모드', '이동', '내 문제'], ask: ['학습 모드', '이동', 'AI에게 문제 받기'], cs: ['학습 모드', 'CS 이론'],
+  dashboard: ['학습 모드', '대시보드'], today: ['학습 모드', '복습'], bank: ['학습 모드', '문제은행'], notes: ['학습 모드', '오답 노트'], exam: ['학습 모드', '이동', '모의시험'], reading: ['학습 모드', '이동', '모의시험', '코드 읽기'], fix: ['학습 모드', '이동', '틀린 풀이 고치기'], own: ['학습 모드', '이동', '내 문제'], hand: ['학습 모드', '이동', '손으로 추적하기'], ask: ['학습 모드', '이동', 'AI에게 문제 받기'], cs: ['학습 모드', 'CS 이론'],
   history: ['왼쪽 목록', '변경 이력'], book: ['왼쪽 목록', '내 교재'], sql: ['왼쪽 목록', 'SQL 실습'],
 };
 const tabs: Record<string, [SidebarTab, string]> = { file: ['explorer', '탐색기'], project: ['projects', '프로젝트'], topic: ['learning', '학습'] };
@@ -106,11 +107,13 @@ export const tasks: readonly Task[] = [
   task('concept', '자료구조와 알고리즘을 그림으로 배우기', 'learn-topic', ['학습 모드를 누릅니다.', '위쪽에서 배울 주제를 고릅니다.', '단계 그림의 재생 단추로 한 단계씩 넘깁니다.'], '개념 정렬 스택 큐 트리 그래프 탐색 재귀 시각화 애니메이션 원리 공부'),
   task('solve', '문제를 골라 풀고 채점하기', 'learn-bank', ['학습 모드에서 문제은행을 누르고 문제를 고릅니다.', '풀 언어를 고르고 풀기를 누른 뒤 코드를 씁니다.', '테스트 케이스 탭에서 예시와 숨겨진 테스트로 채점합니다.'], '코딩테스트 연습 백준 문제풀이 정답 확인 제출 채점하는'),
   task('mend', '틀린 코드를 고치며 연습하기', 'fix/fix-row', ['학습 모드의 이동에서 틀린 풀이 고치기를 고릅니다.', '풀이를 하나 열고 고치기 시작을 누릅니다.', '틀리는 입력과 까닭을 찾고, 고친 뒤 채점합니다.'], '디버깅 연습 버그 찾기 잘못된 코드 수정 오답 훈련'),
+  task('hand', '코드를 눈으로 따라가는 연습하기', 'hand/hand-row', ['학습 모드의 이동에서 손으로 추적하기를 고릅니다.', '문제를 열고 줄마다 바뀌는 값만 표에 적습니다.', '채점하기를 누르면 처음 틀린 줄을 알려 줍니다.'], '추적표 트레이스 변수 값 변화 실행 결과 예측 출력 맞히기 손코딩 필기 시험 디버깅'),
   task('hint', '문제가 막혔을 때 힌트 보기', 'learn-bank', ['문제은행에서 그 문제를 다시 엽니다.', '아래로 내려 힌트를 하나씩 엽니다.', '세 개를 모두 본 다음에는 해설과 예시 풀이가 나옵니다.'], '정답 해설 풀이 답안 모르겠어 어려워 도움'),
   task('again', '틀린 문제 다시 풀기', 'learn-today', ['학습 모드의 위쪽에서 복습을 누릅니다.', '복습 시작을 누르고 차례대로 풉니다.', '맞히면 며칠 뒤에 한 번 더 나옵니다.'], '복습 오답 틀렸던 재도전 반복'),
   task('exam', '시간을 재고 시험 보기', 'exam/ex-start', ['학습 모드의 이동에서 모의시험을 고릅니다.', '코드 쓰기와 코드 읽기 가운데 고르고 길이와 범위를 정합니다.', '시험 시작을 누릅니다.'], '모의고사 테스트 타이머 실전 정보처리기사 기출 시험 연습'),
   task('own', '내가 만든 문제로 시험 보기', 'exam/ex-range', ['학습 모드의 이동에서 내 문제를 열어 문제를 만듭니다.', '이동에서 모의시험을 고릅니다.', '시험 범위에서 내 문제를 누르고 낼 문제를 체크합니다.'], '직접 만든 과제 학교 선생님'),
   task('cs', '운영체제 같은 CS 이론 공부하기', 'cs/cs-topic', ['학습 모드의 위쪽에서 CS 이론을 누릅니다.', '주제를 고르고 쉬운 설명을 읽습니다.', '직접 해 보기에서 다음을 맞혀 본 뒤 문제를 풉니다.'], '전공 이론 시험 스케줄링 교착 페이징 정보처리기사 임용 면접'),
+  task('asked', '임용에 나온 주제만 골라 공부하기', 'topic-asked', ['왼쪽 목록의 학습을 누릅니다.', '임용 기출이 있는 주제만 보기를 누릅니다.', '주제를 열고 맨 위에서 나온 학년도와 모양을 봅니다.'], '임용고시 중등임용 기출 시험 범위 정보컴퓨터 전공 연도'),
   task('ask', 'AI에게 새 문제 받아 풀기', 'ask/ask-copy', ['학습 모드의 이동에서 AI에게 문제 받기를 고릅니다.', '주제를 고르고 요청문을 복사해 쓰고 있는 AI에게 붙여넣습니다.', '받은 답을 붙여넣고 문제 검사하기를 누른 뒤 받습니다.'], '클로드 챗지피티 GPT 제미나이 인공지능 문제 생성 더 풀기'),
   task('share', '만든 문제를 친구에게 보내기', 'own/own-row', ['학습 모드의 이동에서 내 문제를 엽니다.', '보낼 문제를 열고 파일로 내보내기를 누릅니다.', '받은 사람은 내 문제에서 파일에서 받기를 누릅니다.'], '공유 전달 카톡 내보내기 받은 문제'),
   task('note', '배운 것을 모아 인쇄하기', 'book/book-new', ['코드를 실행하고 결과 아래의 교재에 담기를 누릅니다.', '내 교재에서 설명을 덧붙입니다.', '내보내기로 받은 파일을 열어 인쇄합니다.'], '정리 노트 프린트 종이 출력물 pdf 필기 교재'),

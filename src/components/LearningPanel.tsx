@@ -27,6 +27,7 @@ import { RecursionPrediction } from './RecursionPrediction';
 import type { PracticeRunner } from '../learning/prediction';
 import { MemoryLab } from './MemoryLab';
 import { DeepLabPanel } from './DeepLabPanel';
+import { ScopeNote } from './ExamScope';
 import { labsOf } from '../learning/labs';
 import { recursionInput, recursionCode, recursionHint, type DemoFrame } from '../learning/recursion';
 import { TreeDiagram } from './TreeDiagram';
@@ -1078,6 +1079,7 @@ export function LearningPanel({
             else if (section === 'cs') { setPlaying(false); solver!.cs!.show(); }
             else if (section === 'ask') { setPlaying(false); solver!.ask!.show(); }
             else if (section === 'fix') { setPlaying(false); solver!.fix!.show(); }
+            else if (section === 'hand') { setPlaying(false); solver!.hand!.show(); }
             else if (section === 'exam') { setPlaying(false); solver!.exam!.show(); }
             else if (section === 'dashboard') openDashboard();
             else if (section === 'notes') openNotes();
@@ -1092,6 +1094,7 @@ export function LearningPanel({
           {solver?.cs && <option value="cs">CS 이론</option>}
           {solver?.ask && <option value="ask">AI에게 문제 받기</option>}
           {solver?.fix && <option value="fix">틀린 풀이 고치기</option>}
+          {solver?.hand && <option value="hand">손으로 추적하기</option>}
           {solver?.own && <option value="own">내 문제</option>}
           {solver?.book && <option value="book">내 교재</option>}
           {solver?.sql && <option value="sql">SQL 실습</option>}
@@ -1141,6 +1144,7 @@ export function LearningPanel({
             </h3>
             <p className="text-xs text-[var(--text-secondary)] mt-1 mb-0">{topic.summary}</p>
           </div>
+          <div data-help="learn-scope"><ScopeNote topicId={topic.id} /></div>
           <ul className="m-0 pl-4 space-y-1 text-xs text-[var(--text-secondary)]">
             {topic.concept.map((c, i) => (
               <li key={i}>{c}</li>

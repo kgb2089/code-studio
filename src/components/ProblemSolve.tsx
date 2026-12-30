@@ -19,6 +19,8 @@ export interface ProblemSolver {
   own?: { show(): void };
   /** 틀린 풀이 고치기를 연다. 주제를 주면 그 주제만 보여 준다. */
   fix?: { show(topicId?: string): void };
+  /** 손으로 추적하기를 연다. */
+  hand?: { show(): void };
   /** CS 이론. 설정에서 숨기면 없다. */
   cs?: { show(): void };
   /** AI에게 문제 받기를 연다. 주제를 주면 그 주제를 골라 둔다. */
