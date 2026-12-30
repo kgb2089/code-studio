@@ -18,7 +18,7 @@ import './cs.css';
 /** 직접 해 보기는 과목마다 따로 불러온다. */
 const simOf = (load: () => Promise<{ csSims: Record<string, ComponentType> }>) => lazy(() => load().then(({ csSims }) => ({ default: ({ topicId }: { topicId: string }) => { const Found = csSims[topicId]; return Found ? <Found /> : <p>이 주제에는 직접 해 보기가 없습니다.</p>; } }),
   () => ({ default: () => <p role="alert" className="exam-alert">화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요.</p> })));
-const sims: Record<string, ReturnType<typeof simOf>> = { OS: simOf(() => import('./CsSims')), CA: simOf(() => import('./CsArch')), NW: simOf(() => import('./CsNet')), DB: simOf(() => import('./CsData')) };
+const sims: Record<string, ReturnType<typeof simOf>> = { OS: simOf(() => import('./CsSims')), CA: simOf(() => import('./CsArch')), NW: simOf(() => import('./CsNet')), DB: simOf(() => import('./CsData')), AI: simOf(() => import('./CsAi')) };
 type Tab = 'read' | 'try' | 'ask';
 export interface CsView { /** 목록에서 고른 과목 */ subjectId?: string; /** 임용 기출이 있는 주제만 본다. */ askedOnly?: boolean; topicId?: string; questionId?: string; tab: Tab }
 /** 닫았다가 다시 열어도 이어지게 앱이 기억하고 저장하지 않는다. */

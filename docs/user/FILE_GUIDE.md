@@ -258,3 +258,9 @@ CS 이론의 과목 목록, 내용, 채점과 계산은 [cs](../../src/learning/
 왼쪽의 학습 목록은 [SidebarLearning](../../src/components/SidebarLearning.tsx)입니다. 검사는 [sidebar-learning-ui](../../tests/sidebar-learning-ui.test.ts)에 있습니다.
 
 세 묶음의 내용은 [hub](../../src/learning/hub.ts), 화면은 [StudyHub](../../src/components/StudyHub.tsx)입니다. 검사는 [study-hub-ui](../../tests/study-hub-ui.test.ts)에 있고, 여러 검사가 함께 쓰는 도구는 [hub-tools](../../tests/hub-tools.ts)입니다.
+
+인공지능의 설명과 문제는 [agent](../../src/learning/cs/ai/agent.ts), [blind](../../src/learning/cs/ai/blind.ts), [informed](../../src/learning/cs/ai/informed.ts), [game](../../src/learning/cs/ai/game.ts)입니다. 실습 화면은 [CsAi](../../src/components/CsAi.tsx), 검사는 [cs-ai](../../tests/cs-ai.test.ts)와 [cs-ai-ui](../../tests/cs-ai-ui.test.ts)입니다.
+
+인공지능 논리와 추론의 설명과 문제는 [constraint](../../src/learning/cs/ai/constraint.ts), [logic](../../src/learning/cs/ai/logic.ts), [predicate](../../src/learning/cs/ai/predicate.ts)입니다. 실습 화면은 [CsAiLogic](../../src/components/CsAiLogic.tsx), 검사는 [cs-ai-logic](../../tests/cs-ai-logic.test.ts)와 [cs-ai-logic-ui](../../tests/cs-ai-logic-ui.test.ts)입니다.
+
+기계학습의 설명과 문제는 [kinds](../../src/learning/cs/ai/kinds.ts), [group](../../src/learning/cs/ai/group.ts), [neuron](../../src/learning/cs/ai/neuron.ts)입니다. 실습 화면은 [CsAiLearn](../../src/components/CsAiLearn.tsx), 검사는 [cs-ai-learn](../../tests/cs-ai-learn.test.ts)와 [cs-ai-learn-ui](../../tests/cs-ai-learn-ui.test.ts)입니다.

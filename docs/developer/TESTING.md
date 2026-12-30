@@ -1,6 +1,6 @@
 # 검증 절차와 기준 결과
 
-2026-12-30 · 앱 v1.0.0 · 5차 개발 115단계 완료 · 113단계까지 배포 완료 [2951887](https://github.com/kgb2089/code-studio/commit/29518870bce4c050e344af9c65b103ded2de03d5) · 114~115단계는 배포 전
+2026-12-30 · 앱 v1.0.0 · 5차 개발 118단계 완료 · 115단계까지 배포 완료 [0418c57](https://github.com/kgb2089/code-studio/commit/0418c5790958f1ca09125696e3c32efeec2c7972) · 116~118단계는 배포 전
 
 ## 재현 순서
 
@@ -145,18 +145,18 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [fix-ui](../../tests/fix-ui.test.ts) | 4 | 목록과 파일 만들기, 입력 찾기부터 채점까지, 되돌리기, 주제별 보기 |
 | [ask](../../tests/ask.test.ts) | 30 | 요청문, 붙여넣은 글 읽기, 세 언어의 실제 실행과 비교, 받지 않는 까닭, 저장과 문제 파일 |
 | [ask-ui](../../tests/ask-ui.test.ts) | 5 | 요청문 복사부터 받아서 채점까지, 답이 다른 문제, 막힌 클립보드, 자주 틀린 주제 |
-| [cs-content](../../tests/cs-content.test.ts) | 431 | 과목과 번호, 모든 과목의 문제마다 답과 힌트, 계산 문제의 검산, 숫자와 용어 읽기 |
+| [cs-content](../../tests/cs-content.test.ts) | 531 | 과목과 번호, 모든 과목의 문제마다 답과 힌트, 계산 문제의 검산, 숫자와 용어 읽기 |
 | [cs-engine](../../tests/cs-engine.test.ts) | 12 | 여섯 가지 계산을 정해 둔 값과 새 값 200가지로 확인, 두 스레드의 모든 차례 |
 | [cs-ui](../../tests/cs-ui.test.ts) | 13 | 설명부터 채점까지, 다섯 종류의 문제, 실습 여섯 가지, 숨기기, 복습, 백업과 합치기 |
 | [cs-arch](../../tests/cs-arch.test.ts) | 13 | 여섯 가지 계산을 정해 둔 값과 새 값으로 확인, 60문제 가운데 계산 문제의 검산 |
-| [cs-subjects-ui](../../tests/cs-subjects-ui.test.ts) | 32 | 과목 고르기, 과목마다 실습을 끝까지 하기, 새 값, 비트 만들기 |
+| [cs-subjects-ui](../../tests/cs-subjects-ui.test.ts) | 42 | 과목 고르기, 과목마다 실습을 끝까지 하기, 새 값, 비트 만들기 |
 | [cs-net](../../tests/cs-net.test.ts) | 14 | 여섯 가지 계산을 비트 계산, 플로이드-워셜과 견주어 확인, 60문제 가운데 계산 문제의 검산, 고를 것 만들기 |
 | [cs-data](../../tests/cs-data.test.ts) | 16 | 여섯 가지 계산을 모든 경우와 견주어 확인, 정규화한 표를 다시 이어 원래 표와 비교, 계산 문제의 검산, 서술형의 기준과 점수 |
 | [cs-essay-ui](../../tests/cs-essay-ui.test.ts) | 3 | 쓰기 전에 막기, 힌트, 스스로 채점하기, 고쳐 쓰기, 쓰던 글 남기기 |
 | [hand-exercises](../../tests/hand-exercises.test.ts) | 75 | 30문제의 60개 코드를 실제로 추적해 정답 표와 대조, 두 언어의 뜻과 표의 크기 |
 | [hand-records](../../tests/hand-records.test.ts) | 36 | 값이 바뀐 줄 고르기, 처음 틀린 줄과 값의 비교, 기록, 백업과 합치기 |
 | [hand-ui](../../tests/hand-ui.test.ts) | 4 | 적고 채점하기, 줄 번호 스스로 적기, 답 보기, 내 코드로 연습하기 |
-| [exam-scope](../../tests/exam-scope.test.ts) | 73 | 주제마다 표시가 하나씩 있는지, 학년도와 나온 모양의 형식, 기출이 없는 주제의 목록 |
+| [exam-scope](../../tests/exam-scope.test.ts) | 83 | 주제마다 표시가 하나씩 있는지, 학년도와 나온 모양의 형식, 기출이 없는 주제의 목록 |
 | [exam-scope-ui](../../tests/exam-scope-ui.test.ts) | 3 | 목록의 표시와 기출만 보기, 주제 맨 위의 안내, CS 이론에서 돌아오기 |
 | [cs-essays](../../tests/cs-essays.test.ts) | 27 | 18문제의 만점과 기준, 모범 답안의 값을 앱의 계산기로 다시 구해 견주기, 보강한 설명 |
 | [cs-os-more](../../tests/cs-os-more.test.ts) | 19 | 실습 여덟 가지 계산을 새 값 150벌로 확인, 세마포어의 모든 실행 차례, 계산 문제의 검산 |
@@ -171,6 +171,12 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [cs-design-ui](../../tests/cs-design-ui.test.ts) | 5 | 두 주제의 실습을 새 값으로 되풀이, 표로 바꾸기, 실행 차례, 권한 거두기 |
 | [sidebar-learning-ui](../../tests/sidebar-learning-ui.test.ts) | 5 | 세 분야의 모든 주제, 고른 주제 알리기, 지금 주제와 맞힌 수, 함께 찾기, 오른쪽 따라가기와 숨긴 CS 이론 |
 | [study-hub-ui](../../tests/study-hub-ui.test.ts) | 18 | 묶음마다 기능 한 번씩, 창 11개를 열고 닫기, 다녀와도 남는 단계와 문법, 대시보드에서 돌아오기, 주제 안의 이동 단추, 목록을 여는 단추, 남은 문제 수 |
+| [cs-ai](../../tests/cs-ai.test.ts) | 13 | 네 가지 계산과 40문제의 답 다시 구하기, 알려진 상태 수와 걸음 수, 전부 뒤진 결과와 A*·알파베타 견주기, 임의 값의 조건 |
+| [cs-ai-ui](../../tests/cs-ai-ui.test.ts) | 5 | 실습 12가지를 새 값으로 끝까지, 틀린 선택의 까닭, 세 방법의 방문 차례, 값 가리기와 자른 가지 표시 |
+| [cs-ai-logic](../../tests/cs-ai-logic.test.ts) | 12 | 되추적과 가장 앞선 답, 영역을 줄여도 남는 답, 진리표와 논법을 모든 경우로 확인, 전향과 후향의 같은 목표, 문장과 식의 뜻, 단일화, 30문제의 답 |
+| [cs-ai-logic-ui](../../tests/cs-ai-logic-ui.test.ts) | 5 | 되돌아가기와 지운 값, 가린 칸, 전제와 오류의 이름, 늘어나는 사실과 줄어드는 목표, 반례와 단일화 |
+| [cs-ai-learn](../../tests/cs-ai-learn.test.ts) | 13 | 학습의 종류와 표의 레이블, 오차 곡선, 가까운 차례와 다수결, k-평균이 멈추는 조건, 혼동 행렬, 퍼셉트론 학습, 하나로는 안 되는 XOR, 30문제의 답 |
+| [cs-ai-learn-ui](../../tests/cs-ai-learn-ui.test.ts) | 5 | 열의 구실, 고른 모델 표시, 이웃과 중심의 그림, 행렬과 비율, 가린 값과 바뀌는 가중치 |
 | [run-diff](../../tests/run-diff.test.ts) | 137 | 예제 28개와 예시 풀이 24개에 뜻이 바뀌지 않는 수정을 해도 차이 없음, 틀린 풀이 24개를 고친 경우, 갈라진 줄과 값, 이름 변경, 주소와 초기화하지 않은 값, 한도와 오류 |
 | [run-diff-ui](../../tests/run-diff-ui.test.ts) | 8 | 자동 기억과 고정, 같은 입력으로 이어서 실행, 달라진 곳 이동, 중단, 결과 비우기, 파일별 기억, 저장소 보존과 재시작 |
 | [record-search](../../tests/record-search.test.ts) | 112 | 예제 28개와 예시 풀이 24개에서 조건부 중단점의 실제 결과와 기록 검색 대조, 큰 수·문자열·중첩 자료, 기록에 없는 값, 두 시점의 차이 |
@@ -199,7 +205,28 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [workflow](../../tests/workflow.test.ts) | 8 | Python·C17 각각 백업 v1·v2에서 편집·저장·실행·추적·채점과 재시작 후 결과 대조, 깊이 1·36 |
 | [deep-paths](../../tests/deep-paths.test.ts) | 31 | 전체 경로, 진단 ID, 순환·누락·충돌, 단일 및 전체 ZIP, 빈 폴더, 이름 길이와 부가 정보 구별 |
 
-총 179개 파일 6,838건이 통과했다. 114단계의 6,820건에 18건을 추가했다. 메뉴의 자리가 바뀌어 화면을 여는 줄을 고쳤다. 대부분 [hub-tools](../../tests/hub-tools.ts)의 도구를 쓰게 한 것이고 확인하는 내용은 그대로다. [learning-controls](../../tests/learning-controls.test.ts)에서는 없어진 이동 목록의 입력과 재생 제어 두 건을 효율 분석으로 이동하기, 다른 묶음으로 가면 재생 멈추기로 바꾸었다. 나머지 파일의 통과 수는 114단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+총 185개 파일 7,011건이 통과했다. 117단계의 6,957건에 54건을 추가했다. [cs-content](../../tests/cs-content.test.ts)에서는 인공지능의 주제 수와 전체 문제 수를, [exam-scope](../../tests/exam-scope.test.ts)에서는 범위에만 있는 주제의 목록과 수를 고쳤다. 두 파일과 [cs-subjects-ui](../../tests/cs-subjects-ui.test.ts)는 주제를 저절로 찾아 검사하므로 건수가 늘었다. 나머지 파일의 통과 수는 117단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+
+### 118단계 · 인공지능 기계학습
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. Chrome에서 새 주제의 직접 해 보기 9가지의 중간과 끝, 문제 화면을 폭 1024, 768, 390, 320과 844로 열었다. 폭 320에서 **과적합 찾기**의 표가 넘쳐 칸의 여백을 줄였고, 다시 확인해 넘치는 것이 없었다.
+3. WebKit에서 공개 중인 115단계 빌드에 기록을 만든 뒤 118단계로 업데이트하고 서버를 껐다. 이전 파일과 CS 이론 기록이 남았고, 인공지능의 실습 31가지를 끝까지 하고 새 문제의 답을 기록했다.
+4. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
+
+### 117단계 · 인공지능 논리와 추론
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. Chrome에서 새 주제의 직접 해 보기 10가지의 중간과 끝, 문제 화면을 폭 1024, 768, 390, 320과 844로 열었다. 폭 320에서 **거꾸로 따지기**의 단추 글이 넘쳐 글을 줄였고, 다시 확인해 넘치는 것이 없었다.
+3. WebKit에서 공개 중인 115단계 빌드에 기록을 만든 뒤 117단계로 업데이트하고 서버를 껐다. 이전 파일과 CS 이론 기록이 남았고, 인공지능의 실습 22가지를 끝까지 하고 새 문제의 답을 기록했다.
+4. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
+
+### 116단계 · 인공지능 탐색
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. Chrome에서 인공지능 목록, 직접 해 보기 12가지의 중간과 끝, 문제 화면을 폭 1024, 768, 390, 320과 844로 열었다. 넘치거나 44px보다 낮은 단추가 없었다.
+3. WebKit에서 공개 중인 115단계 빌드에 기록을 만든 뒤 116단계로 업데이트하고 서버를 껐다. 이전 파일과 CS 이론 기록이 남았고, 실습 12가지를 끝까지 하고 새 문제의 답을 기록했다.
+4. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
 
 ### 115단계 · 메뉴 정리
 

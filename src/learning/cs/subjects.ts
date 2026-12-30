@@ -53,6 +53,18 @@ export const csSubjects: readonly CsSubject[] = [
     { id: 'DB-07', title: 'ER 모델과 설계', summary: '요구 사항을 그림으로 그리고 표로 바꾸는 방법', count: 10 },
     { id: 'DB-08', title: 'SQL 언어와 뷰', summary: '질의를 실행하는 차례와 뷰, 권한을 다루는 말', count: 10 },
   ] },
+  { id: 'AI', title: '인공지능', summary: '길을 찾고, 추론하고, 자료에서 배우는 프로그램', topics: [
+    { id: 'AI-01', title: '인공지능 개요와 상태 공간', summary: '인공지능의 역사와 에이전트, 문제를 상태로 나누는 방법', count: 10 },
+    { id: 'AI-02', title: '기본 탐색', summary: '아무 정보 없이 빠짐없이 찾는 세 가지 차례', count: 10 },
+    { id: 'AI-03', title: '휴리스틱 탐색과 A*', summary: '남은 길을 어림해 덜 뒤지고 찾는 방법', count: 10 },
+    { id: 'AI-04', title: '게임 탐색', summary: '상대의 수까지 내다보고 볼 필요 없는 가지를 자르는 방법', count: 10 },
+    { id: 'AI-05', title: '제약 조건 만족', summary: '조건을 모두 지키도록 값을 채우고, 막히면 되돌아가는 방법', count: 10 },
+    { id: 'AI-06', title: '명제 논리와 규칙 추론', summary: '참과 거짓을 따지고 규칙에서 새 사실을 끌어내는 방법', count: 10 },
+    { id: 'AI-07', title: '술어 논리', summary: '모든 것과 어떤 것에 대한 문장을 식으로 쓰는 방법', count: 10 },
+    { id: 'AI-08', title: '기계학습의 종류와 자료', summary: '분류와 회귀, 특성과 레이블, 과적합을 가려내는 방법', count: 10 },
+    { id: 'AI-09', title: '분류와 군집, 평가', summary: '가까운 이웃과 k-평균으로 나누고 점수를 매기는 방법', count: 10 },
+    { id: 'AI-10', title: '선형 모델과 퍼셉트론', summary: '가중치를 곱해 더하고, 층을 쌓아 XOR를 푸는 방법', count: 10 },
+  ] },
 ];
 export const csTopics: readonly CsTopic[] = csSubjects.flatMap(subject => subject.topics);
 export const csLoaders: Record<string, () => Promise<{ default: CsContent }>> = {
@@ -96,6 +108,16 @@ export const csLoaders: Record<string, () => Promise<{ default: CsContent }>> = 
   'DB-06': () => import('./data/indexing'),
   'DB-07': () => import('./data/design'),
   'DB-08': () => import('./data/language'),
+  'AI-01': () => import('./ai/agent'),
+  'AI-02': () => import('./ai/blind'),
+  'AI-03': () => import('./ai/informed'),
+  'AI-04': () => import('./ai/game'),
+  'AI-05': () => import('./ai/constraint'),
+  'AI-06': () => import('./ai/logic'),
+  'AI-07': () => import('./ai/predicate'),
+  'AI-08': () => import('./ai/kinds'),
+  'AI-09': () => import('./ai/group'),
+  'AI-10': () => import('./ai/neuron'),
 };
 
 export const subjectOf = (id: string) => csSubjects.find(subject => id.startsWith(subject.id + '-'));
