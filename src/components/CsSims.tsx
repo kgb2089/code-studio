@@ -6,6 +6,7 @@ import { firstRefs, pageSteps, randomRefs, replacePages, type Swap } from '../le
 import { firstJobs, randomJobs, schedule, scheduleSteps, type Rule } from '../learning/cs/os/engine/schedule';
 import { firstStory, moments, randomStory, stateSteps, tell } from '../learning/cs/os/engine/states';
 import { ability, ending, setups, startThreads, stepThread, type Threads } from '../learning/cs/os/engine/threads';
+import { ControlSim, MemorySim, SemaphoreSim, StorageSim } from './CsOsMore';
 import { CsBars, CsPick, CsWalk, useFresh } from './CsWalk';
 
 const short = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -95,4 +96,4 @@ function DiskSim() {
 }
 
 /** 주제마다 직접 해 보는 화면. 없으면 설명과 문제만 나온다. */
-export const csSims: Record<string, ComponentType> = { 'OS-01': StatesSim, 'OS-02': ScheduleSim, 'OS-03': ThreadsSim, 'OS-04': AddressSim, 'OS-05': PagesSim, 'OS-06': DiskSim };
+export const csSims: Record<string, ComponentType> = { 'OS-01': StatesSim, 'OS-02': ScheduleSim, 'OS-03': ThreadsSim, 'OS-04': AddressSim, 'OS-05': PagesSim, 'OS-06': DiskSim, 'OS-07': ControlSim, 'OS-08': SemaphoreSim, 'OS-09': MemorySim, 'OS-10': StorageSim };

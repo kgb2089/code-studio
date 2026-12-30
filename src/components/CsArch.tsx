@@ -5,6 +5,8 @@ import { floatSteps } from '../learning/cs/arch/engine/floating';
 import { firstProgram, machineSteps, randomProgram, runProgram } from '../learning/cs/arch/engine/machine';
 import { bitsOf, firstFloats, firstGoals, floatOf, minus, randomFloats, randomGoals, signedOf, weights } from '../learning/cs/arch/engine/number';
 import { firstCode, pipeline, pipeSteps, randomCode, stages } from '../learning/cs/arch/engine/pipe';
+import { CodeSim, FlopSim, GateSim } from './CsLogic';
+import { DeviceSim, InstructionSim, MicroSim } from './CsMachine';
 import { CsBars, CsPick, CsWalk, useFresh } from './CsWalk';
 
 const plain = 'exam-button', main = 'study-action px-4 font-semibold';
@@ -84,4 +86,4 @@ function CacheSim() {
           <tr className="cs-verdicts"><th scope="row">결과</th>{turns.map((item, i) => <td key={i}>{i < done ? item.hit ? '적중' : '실패' : ''}</td>)}</tr></tbody></table></div>; }} /></>;
 }
 
-export const csSims: Record<string, ComponentType> = { 'CA-01': BitsSim, 'CA-02': FloatSim, 'CA-03': CircuitSim, 'CA-04': MachineSim, 'CA-05': PipeSim, 'CA-06': CacheSim };
+export const csSims: Record<string, ComponentType> = { 'CA-01': BitsSim, 'CA-02': FloatSim, 'CA-03': CircuitSim, 'CA-04': MachineSim, 'CA-05': PipeSim, 'CA-06': CacheSim, 'CA-07': CodeSim, 'CA-08': GateSim, 'CA-09': FlopSim, 'CA-10': InstructionSim, 'CA-11': MicroSim, 'CA-12': DeviceSim };

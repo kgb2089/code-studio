@@ -36,7 +36,7 @@ it('주제의 맨 위에 평가 요소, 학년도와 나온 모양을 보인다'
 it('CS 이론에서도 기출만 남기고, 주제를 보고 돌아와도 그대로다', async () => {
   const memory: { current: CsMemory | undefined } = { current: undefined }, rows = () => host.querySelectorAll('.cs-topics li').length;
   await show(React.createElement(CsDialog, { close() {}, memory }));
-  await click(has('네트워크')); expect(rows()).toBe(6); await click(has('임용 기출이 있는 주제만')); expect(rows()).toBe(5); expect(has('계층 모델')).toBeUndefined();
+  await click(has('네트워크')); expect(rows()).toBe(10); await click(has('임용 기출이 있는 주제만')); expect(rows()).toBe(9); expect(has('계층 모델')).toBeUndefined();
   await click(has('TCP 연결')); await until(() => host.querySelector('.scope-note')); expect(text(host.querySelector('[data-guide=cs-scope]'))).toContain('2022, 2023, 2025, 2026');
-  await click(has('목록')); expect(rows()).toBe(5); await click(has('임용 기출이 있는 주제만')); expect(rows()).toBe(6);
+  await click(has('목록')); expect(rows()).toBe(9); await click(has('임용 기출이 있는 주제만')); expect(rows()).toBe(10);
 });

@@ -6,6 +6,7 @@ import { firstPair, operations, randomPair, type Table } from '../learning/cs/da
 import { checkpoint, crash, firstRuns, randomRuns, recoverSteps, type Mode } from '../learning/cs/data/engine/recover';
 import { cases, cut, fixes, judge } from '../learning/cs/data/engine/split';
 import { josa } from '../learning/cs/josa';
+import { DesignSim, QuerySim } from './CsDesign';
 import { CsPick, CsWalk, useFresh } from './CsWalk';
 
 const plain = 'exam-button', main = 'study-action px-4 font-semibold';
@@ -93,4 +94,4 @@ function TreeSim() {
     draw={at => { const scene = scenes[at]; return <><div className="cs-rules">{keys.map(key => <b key={key} data-now={scene?.key === key || undefined} data-later={scene && keys.indexOf(key) > keys.indexOf(scene.key) || undefined}>{key}</b>)}</div><Tree root={scene?.root ?? root} full={scene?.full} /></>; }} />;
 }
 
-export const csSims: Record<string, ComponentType> = { 'DB-01': KeySim, 'DB-02': AlgebraSim, 'DB-03': SplitSim, 'DB-04': RecoverSim, 'DB-05': ConcurrentSim, 'DB-06': TreeSim };
+export const csSims: Record<string, ComponentType> = { 'DB-01': KeySim, 'DB-02': AlgebraSim, 'DB-03': SplitSim, 'DB-04': RecoverSim, 'DB-05': ConcurrentSim, 'DB-06': TreeSim, 'DB-07': DesignSim, 'DB-08': QuerySim };

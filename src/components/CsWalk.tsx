@@ -14,6 +14,12 @@ export function CsPick<T extends string>({ label, value, options, pick }: { labe
   return <div data-guide="cs-mode" role="group" aria-label={label} className="cs-pick">{options.map(([id, name]) => <button key={id} type="button" className={plain} aria-pressed={id === value} onClick={() => pick(id)}>{name}</button>)}</div>;
 }
 
+type Mode<T extends string> = readonly (readonly [T, string, () => ReactNode])[];
+/** 해 볼 것을 고르는 단추와 고른 실습 */
+export function CsModes<T extends string>({ all }: { all: Mode<T> }) {
+  const [mode, setMode] = useState(all[0][0]), Found = all.find(([id]) => id === mode)![2];
+  return <><CsPick<T> label="해 볼 것" value={mode} options={all.map(([id, name]) => [id, name] as const)} pick={setMode} /><Found /></>;
+}
 /** 다음에 일어날 일을 맞히며 나아간다. 그림은 과목마다 다르고 묻는 방법은 같다. */
 export function CsWalk({ steps, draw, rule, end, fresh }: {
   steps: readonly WalkStep[];
@@ -39,7 +45,7 @@ export function CsWalk({ steps, draw, rule, end, fresh }: {
   return <div className="cs-walk"><div className="cs-stage exam-stack"><p className="cs-text">{rule}</p><div ref={picture} data-guide="cs-draw" className="cs-draw">{draw(at)}</div>{!step && end.more}</div>
     <section data-guide="cs-guess" className="cs-side exam-stack">
       {step ? <><p className="cs-now">{step.now}</p><h3>{step.ask}</h3>
-        <div className="cs-picks">{step.options.map((option, i) => <button key={option.label} type="button" className={plain} onClick={() => pick(i)}><b>{option.label}</b>{option.note && <span>{option.note}</span>}</button>)}</div></>
+        <div className="cs-picks" data-long={step.options.some(option => option.label.length > 15) || undefined}>{step.options.map((option, i) => <button key={option.label} type="button" className={plain} onClick={() => pick(i)}><b>{option.label}</b>{option.note && <span>{option.note}</span>}</button>)}</div></>
         : <><p className="cs-now">모두 끝남</p><h3>{end.title}</h3><p className="cs-text">{end.text}</p><p className="cs-text">{steps.length}번 가운데 {steps.length - missed.size}번을 한 번에 맞혔습니다.</p></>}
       <p role="status" className="cs-said" data-right={said?.right}>{said?.text}</p>
       <progress max={steps.length} value={at} aria-label="지나온 걸음" />

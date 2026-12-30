@@ -5,6 +5,7 @@ import { firstHost, randomHost, subnet, subnetSteps } from '../learning/cs/net/e
 import { firstTrip, macs, packetAt, randomTrip, tripSteps } from '../learning/cs/net/engine/travel';
 import { firstSite, people, randomSite, visit, type Trip } from '../learning/cs/net/engine/visit';
 import { firstPlan, randomPlan, runWindow, troubleNames, windowSteps, type Tcp } from '../learning/cs/net/engine/window';
+import { AddressSim, LinkSim, SecureSim, SignalSim } from './CsNetMore';
 import { CsBars, CsPick, CsWalk, useFresh } from './CsWalk';
 
 function LayerSim() {
@@ -78,4 +79,4 @@ function WebSim() {
         <ol className="cs-log">{seen.length ? seen.map((talk, i) => <li key={i} aria-current={talk.at === at || undefined}>{people[talk.from]} → {people[talk.to]}: {talk.say}</li>) : <li>아직 아무 데도 묻지 않았습니다.</li>}</ol></>; }} /></>;
 }
 
-export const csSims: Record<string, ComponentType> = { 'NW-01': LayerSim, 'NW-02': SubnetSim, 'NW-03': TcpSim, 'NW-04': WindowSim, 'NW-05': RouteSim, 'NW-06': WebSim };
+export const csSims: Record<string, ComponentType> = { 'NW-01': LayerSim, 'NW-02': SubnetSim, 'NW-03': TcpSim, 'NW-04': WindowSim, 'NW-05': RouteSim, 'NW-06': WebSim, 'NW-07': SignalSim, 'NW-08': LinkSim, 'NW-09': AddressSim, 'NW-10': SecureSim };

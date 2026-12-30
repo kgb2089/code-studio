@@ -23,8 +23,8 @@ describe('과목과 주제', () => {
     expect(csTopicOf('OS-0204')?.id).toBe('OS-02'); expect(csTopicOf('OS-02')?.title).toBe('CPU 스케줄링'); for (const id of ['OS-9901', 'CS-101', 'OS', 'OS-020']) expect(csTopicOf(id), id).toBeUndefined(); expect(subjectOf('OS-0101')?.title).toBe('운영체제'); expect(subjectOf('ZZ-0101')).toBeUndefined();
     expect(loadedCs('OS-01')).toBe(await loadCs('OS-01'));
   });
-  it('과목마다 6주제에 10문제나 11문제씩이고 난이도와 문제 종류가 섞여 있다', () => {
-    for (const subject of csSubjects) expect(subject.topics.map(topic => topic.count), subject.title).toEqual(Array(6).fill(subject.id === 'DB' ? 10 : 11)); expect(questions).toHaveLength(csSubjects.length * 60 + 18);
+  it('주제마다 10문제나 11문제이고 난이도와 문제 종류가 섞여 있다', () => {
+    for (const subject of csSubjects) expect(subject.topics.map(topic => topic.count), subject.title).toEqual([...Array(6).fill(subject.id === 'DB' ? 10 : 11), ...Array({ OS: 4, CA: 6, NW: 4, DB: 2 }[subject.id] ?? 0).fill(10)]); expect(questions).toHaveLength(csSubjects.length * 60 + 18 + 160);
     for (const { topic, content } of all) {
       expect(content.questions.map(question => question.id)).toEqual(Array.from({ length: topic.count }, (_, i) => topic.id + String(i + 1).padStart(2, '0')));
       const levels = content.questions.map(question => question.level); expect(levels, topic.id).toEqual([...levels].sort((a, b) => ['입문', '기초', '중급'].indexOf(a) - ['입문', '기초', '중급'].indexOf(b))); expect(levels.filter(level => level === '입문')).toHaveLength(3); expect(levels.filter(level => level === '중급').length).toBeGreaterThanOrEqual(3);

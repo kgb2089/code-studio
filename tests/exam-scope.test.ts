@@ -22,8 +22,8 @@ describe('임용 표시의 자료', () => {
   });
   it('덱만 평가 요소와 기출에 없다', () => expect(ids.filter(id => kindOf(scopeOf(id)!) === 'extra')).toEqual(['ds-deque']));
   it('평가 요소에는 있지만 나오지 않은 주제를 가른다', () => {
-    expect(ids.filter(id => kindOf(scopeOf(id)!) === 'listed')).toEqual(['ds-stack', 'algo-linear-search', 'algo-bfs', 'algo-dijkstra', 'algo-backtracking', 'NW-01', 'DB-06']);
-    expect(ids.filter(isAsked)).toHaveLength(ids.length - 8);
+    expect(ids.filter(id => kindOf(scopeOf(id)!) === 'listed')).toEqual(['ds-stack', 'algo-linear-search', 'algo-bfs', 'algo-dijkstra', 'algo-backtracking', 'CA-12', 'NW-01', 'DB-06']);
+    expect(ids.filter(isAsked)).toHaveLength(ids.length - 9);
   });
   it('학년도와 나온 모양은 겹치지 않게 모은다', () => {
     const array = scopeOf('ds-array')!;

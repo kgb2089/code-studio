@@ -244,3 +244,13 @@ CS 이론의 과목 목록, 내용, 채점과 계산은 [cs](../../src/learning/
 임용 표시의 자료는 [examScope](../../src/learning/examScope.ts), 화면은 [ExamScope](../../src/components/ExamScope.tsx)에 있습니다. 검사는 [exam-scope](../../tests/exam-scope.test.ts)와 [exam-scope-ui](../../tests/exam-scope-ui.test.ts)에 있습니다.
 
 세 과목의 서술형은 [os](../../src/learning/cs/os), [arch](../../src/learning/cs/arch)와 [net](../../src/learning/cs/net) 폴더의 주제 파일마다 마지막에 있습니다. 검사는 [cs-essays](../../tests/cs-essays.test.ts)에 있습니다.
+
+운영체제 새 주제의 계산은 [engine](../../src/learning/cs/os/engine) 폴더의 `family`, `feedback`, `deadline`, `semaphore`, `segments`, `twolevel`, `resident`, `storage`에 있고, 화면은 [CsOsMore](../../src/components/CsOsMore.tsx)입니다. 검사는 [cs-os-more](../../tests/cs-os-more.test.ts)와 [cs-os-more-ui](../../tests/cs-os-more-ui.test.ts)에 있습니다.
+
+논리회로의 내용은 [arch](../../src/learning/cs/arch) 폴더의 `codes`, `gates`, `sequence`이고, 화면은 [CsLogic](../../src/components/CsLogic.tsx)입니다. 검사는 [cs-logic](../../tests/cs-logic.test.ts)과 [cs-logic-ui](../../tests/cs-logic-ui.test.ts)에 있습니다.
+
+새 내용은 [arch](../../src/learning/cs/arch) 폴더의 `instruction`, `control`, `device`이고, 화면은 [CsMachine](../../src/components/CsMachine.tsx)과 [CsGantt](../../src/components/CsGantt.tsx)입니다. 검사는 [cs-machine](../../tests/cs-machine.test.ts)과 [cs-machine-ui](../../tests/cs-machine-ui.test.ts)에 있습니다.
+
+새 내용은 [net](../../src/learning/cs/net) 폴더의 `signal`, `link`, `address`, `secure`이고, 화면은 [CsNetMore](../../src/components/CsNetMore.tsx)입니다. 검사는 [cs-net-more](../../tests/cs-net-more.test.ts)와 [cs-net-more-ui](../../tests/cs-net-more-ui.test.ts)에 있습니다.
+
+새 내용은 [data](../../src/learning/cs/data) 폴더의 `design`, `language`이고, 화면은 [CsDesign](../../src/components/CsDesign.tsx)입니다. 검사는 [cs-design](../../tests/cs-design.test.ts)과 [cs-design-ui](../../tests/cs-design-ui.test.ts)에 있습니다.

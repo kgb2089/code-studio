@@ -5,7 +5,7 @@ import { answerText, fullMarks, gradeCs } from '../src/learning/cs/check';
 import { csSubjects, loadCs } from '../src/learning/cs/subjects';
 import { subnet, sameNet } from '../src/learning/cs/net/engine/subnetting';
 
-const topics = csSubjects.filter(subject => subject.id !== 'DB').flatMap(subject => subject.topics), contents = await Promise.all(topics.map(topic => loadCs(topic.id)));
+const topics = csSubjects.filter(subject => subject.id !== 'DB').flatMap(subject => subject.topics).filter(topic => topic.count === 11), contents = await Promise.all(topics.map(topic => loadCs(topic.id)));
 const essays = contents.map(content => { const found = content.questions.at(-1)!; if (found.form !== 'essay') throw new Error(found.id); return found; });
 const find = (id: string) => essays.find(essay => essay.id === id)!, plain = (text: string) => text.replace(/[`*]/g, '');
 
