@@ -23,8 +23,8 @@ describe('임용 표시의 자료', () => {
   });
   it('평가 요소와 기출에 모두 없는 주제와 바탕이 되는 주제', () => expect(ids.filter(id => kindOf(scopeOf(id)!) === 'extra').concat(ids.filter(id => kindOf(scopeOf(id)!) === 'base'))).toEqual(['ds-deque', 'PY-10', 'PY-11', 'PY-01', 'PY-02']));
   it('평가 요소에는 있지만 나오지 않은 주제를 가른다', () => {
-    expect(ids.filter(id => kindOf(scopeOf(id)!) === 'listed')).toEqual(['ds-list-application', 'ds-stack', 'algo-linear-search', 'algo-insertion-sort', 'algo-bfs', 'algo-dijkstra', 'algo-floyd-warshall', 'algo-backtracking', 'algo-branch-and-bound', 'NW-01', 'DB-06', 'AI-01', 'AI-02', 'AI-05', 'SE-01', 'SE-08', 'SE-03', 'SE-04', 'SE-05', 'SE-07', 'DM-01', 'DM-02', 'DM-03', 'DM-04', 'DM-05', 'DM-06', 'DM-08', 'C-14']);
-    expect(ids.filter(isAsked)).toHaveLength(ids.length - 33);
+    expect(ids.filter(id => kindOf(scopeOf(id)!) === 'listed')).toEqual(['ds-list-application', 'ds-stack', 'algo-linear-search', 'algo-insertion-sort', 'algo-bfs', 'algo-dijkstra', 'algo-floyd-warshall', 'algo-backtracking', 'algo-branch-and-bound', 'NW-01', 'DB-06', 'AI-01', 'AI-02', 'AI-05', 'SE-01', 'SE-08', 'SE-03', 'SE-04', 'SE-05', 'SE-07', 'DM-01', 'DM-02', 'DM-03', 'DM-04', 'DM-05', 'DM-06', 'DM-08', 'IE-01', 'PL-01', 'PL-02', 'PL-03', 'PL-04', 'PL-07', 'SP-01', 'SP-02', 'SP-04', 'C-14']);
+    expect(ids.filter(isAsked)).toHaveLength(ids.length - 42);
   });
   it('학년도와 나온 모양은 겹치지 않게 모은다', () => {
     const array = scopeOf('ds-array')!;

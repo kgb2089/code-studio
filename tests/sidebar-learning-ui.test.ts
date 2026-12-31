@@ -28,7 +28,7 @@ it('보던 과목에서 시작하고 지금 주제와 맞힌 수를 표시한다
   await click(button('기출만')); expect(rows()).toHaveLength(7); await click(button('컴퓨터 구조')); expect(rows()).toHaveLength(12);
 });
 it('한 번에 세 분야에서 찾고 없으면 알린다', async () => {
-  await find('트리'); expect(heads().map(head => head.replace(/ \(.*/, ''))).toEqual(['자료구조', '데이터베이스', '이산구조']); expect(host.querySelector('[data-help=topic-field]')).toBeNull(); await find('배열'); expect(heads()).toEqual(expect.arrayContaining(['자료구조 (1)', 'C17 문법 (2)'])); await find('heap'); expect(rows().map(text).join()).toContain('힙 정렬'); await find('없는말'); expect(text(host)).toContain('찾는 주제가 없습니다.'); await find(''); expect(rows()).toHaveLength(34);
+  await find('트리'); expect(heads().map(head => head.replace(/ \(.*/, ''))).toEqual(['자료구조', '데이터베이스', '이산구조', '프로그래밍 언어론']); expect(host.querySelector('[data-help=topic-field]')).toBeNull(); await find('배열'); expect(heads()).toEqual(expect.arrayContaining(['자료구조 (1)', 'C17 문법 (2)'])); await find('heap'); expect(rows().map(text).join()).toContain('힙 정렬'); await find('없는말'); expect(text(host)).toContain('찾는 주제가 없습니다.'); await find(''); expect(rows()).toHaveLength(34);
 });
 it('오른쪽에서 분야를 바꾸면 따라가고, 숨긴 CS 이론은 나오지 않는다', async () => {
   await show({ field: 'grammar' }); expect(button('문법').getAttribute('aria-pressed')).toBe('true'); await show({ field: 'cs' }); expect(button('CS 이론').getAttribute('aria-pressed')).toBe('true');
