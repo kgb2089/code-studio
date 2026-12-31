@@ -276,3 +276,9 @@ CS 이론의 과목 목록, 내용, 채점과 계산은 [cs](../../src/learning/
 임용 표시의 자료는 [examScope](../../src/learning/examScope.ts), 과목별 표는 [임용 범위](../developer/EXAM_SCOPE.md)입니다.
 
 2027학년도에서 드러난 빈칸의 답은 [exam-gaps](../../tests/exam-gaps.test.ts)에서 다시 계산합니다. 차분 맨체스터의 전압은 [signal](../../src/learning/cs/net/engine/signal.ts)의 `turns`에 있습니다.
+
+중요도는 [examScope](../../src/learning/examScope.ts), 표시는 [ExamScope](../../src/components/ExamScope.tsx)입니다. 소프트웨어공학의 설명과 문제는 `src/learning/cs/se/`, 직접 해 보기는 [CsSoftware](../../src/components/CsSoftware.tsx), 검사는 [cs-software](../../tests/cs-software.test.ts)와 [exam-weight](../../tests/exam-weight.test.ts)입니다.
+
+문법의 기출과 중요도는 [examScope](../../src/learning/examScope.ts)의 PY와 C로 시작하는 줄입니다. 소프트웨어공학의 새 실습은 [people](../../src/learning/cs/se/engine/people.ts)과 [CsSoftwareMore](../../src/components/CsSoftwareMore.tsx), 검사는 [cs-software-more](../../tests/cs-software-more.test.ts)와 [grammar-scope-ui](../../tests/grammar-scope-ui.test.ts)입니다.
+
+이산구조의 설명과 문제는 [set](../../src/learning/cs/dm/set.ts), [proof](../../src/learning/cs/dm/proof.ts), [induct](../../src/learning/cs/dm/induct.ts), [relate](../../src/learning/cs/dm/relate.ts), [order](../../src/learning/cs/dm/order.ts), [euler](../../src/learning/cs/dm/euler.ts), [plane](../../src/learning/cs/dm/plane.ts), [tree](../../src/learning/cs/dm/tree.ts)입니다. 화면은 [CsDiscrete](../../src/components/CsDiscrete.tsx), 검사는 [cs-discrete](../../tests/cs-discrete.test.ts)와 [cs-discrete-ui](../../tests/cs-discrete-ui.test.ts)입니다.

@@ -26,7 +26,7 @@ describe('과목과 주제', () => {
     expect(loadedCs('OS-01')).toBe(await loadCs('OS-01'));
   });
   it('주제마다 10~12문제이고 난이도와 문제 종류가 섞여 있다', () => {
-    for (const subject of csSubjects) expect(subject.topics.map(topic => topic.count - (more[topic.id] ?? 0)), subject.title).toEqual([...Array(['DB', 'AI'].includes(subject.id) ? 0 : 6).fill(11), ...Array({ OS: 4, CA: 6, NW: 4, DB: 8, AI: 10 }[subject.id]!).fill(10)]); expect(questions).toHaveLength(18 * 11 + 32 * 10 + 10);
+    for (const subject of csSubjects) expect(subject.topics.map(topic => topic.count - (more[topic.id] ?? 0)), subject.title).toEqual([...Array(['DB', 'AI', 'SE', 'DM'].includes(subject.id) ? 0 : 6).fill(11), ...Array({ OS: 4, CA: 6, NW: 4, DB: 8, AI: 10, SE: 8, DM: 8 }[subject.id]!).fill(10)]); expect(questions).toHaveLength(18 * 11 + 48 * 10 + 10);
     for (const { topic, content } of all) {
       expect(content.questions.map(question => question.id)).toEqual(Array.from({ length: topic.count }, (_, i) => topic.id + String(i + 1).padStart(2, '0')));
       const levels = content.questions.map(question => question.level); expect(levels, topic.id).toEqual([...levels].sort((a, b) => ['입문', '기초', '중급'].indexOf(a) - ['입문', '기초', '중급'].indexOf(b))); expect(levels.filter(level => level === '입문')).toHaveLength(3); expect(levels.filter(level => level === '중급').length).toBeGreaterThanOrEqual(3);

@@ -74,24 +74,25 @@ printf("%d\n", count());`, raw`int count(void) {
     {
       title: '같은 이름이 안쪽에 또 있으면',
       text: ['중괄호 `{ }`로 묶은 곳을 **블록**이라고 합니다. 블록 안에서 만든 변수는 그 블록에서만 쓸 수 있습니다. 바깥에 같은 이름이 있으면 안쪽 변수가 바깥 변수를 **가립니다**. 블록이 끝나면 바깥 변수가 다시 보입니다.',
-        '함수 안의 이름이 어느 변수인지는 **함수가 적힌 곳**에서 가까운 쪽부터 찾습니다. 부른 곳의 변수는 보이지 않습니다. 아래 `add`의 s는 main의 s가 아니라 맨 위의 s입니다.'],
-      code: program(raw`int s = 100;
-{
-    int s = 5;
-    s++;
-    printf("%d\n", s);
+        '함수 안의 이름이 어느 변수인지는 **함수가 적힌 곳**에서 가까운 쪽부터 찾습니다. 부른 곳의 변수는 보이지 않습니다. 아래 `ring`의 bell은 main의 bell이 아니라 맨 위의 bell입니다.'],
+      code: program(raw`int bell = 7;
+if (bell > 5) {
+    int bell = 0;
+    bell = bell + 2;
+    printf("%d\n", bell);
 }
-add(3);
-printf("%d %d\n", s, total());`, raw`int s = 10;
+ring();
+ring();
+printf("%d %d\n", bell, heard());`, raw`int bell = 20;
 
-void add(int n) {
-    s += n;
+void ring(void) {
+    bell++;
 }
 
-int total(void) {
-    return s;
+int heard(void) {
+    return bell;
 }`),
-      output: '6\n100 13',
+      output: '2\n7 22',
     },
   ],
   mistakes: [
@@ -279,31 +280,34 @@ printf("%d\n", count);`, raw`int isPrime(int n) {
       explain: '한 수가 소수인지 판단하는 일을 함수로 떼어 내면 세는 코드가 단순해집니다. 나누어떨어지면 return으로 바로 끝내고, 모두 지나온 뒤에야 1을 돌려줍니다. return 1을 반복 안에 두면 첫 수만 보고 끝나 9를 소수로 셉니다.',
     },
     {
-      id: 'C-0611', form: 'output', level: '중급', title: '어느 s일까',
-      ask: '이름이 s인 변수가 네 곳에 있습니다. 줄마다 어느 s인지 적어 가며 따라가 보세요.',
-      code: program(raw`int s = 1;
-for (int i = 1; i <= 3; i++) {
-    int s = i * 10;
-    push(s);
+      id: 'C-0611', form: 'output', level: '중급', title: '가려진 전역 변수',
+      ask: '전역 변수 left를 main과 while 안의 변수가 차례로 가립니다. 줄마다 어느 left인지 적어 가며 따라가 보세요.',
+      code: program(raw`int left = 3;
+while (left > 0) {
+    int left = half(9);
+    printf("%d ", left);
+    use(left);
+    break;
 }
-s = grow(s, 4);
-printf("%d %d\n", s, peek());`, raw`int s = 0;
+left--;
+printf("%d ", left);
+show();`, raw`int left = 50;
 
-void push(int n) {
-    s = s + n;
+int half(int left) {
+    left = left / 2;
+    return left;
 }
 
-int grow(int s, int n) {
-    s = s * n;
-    return s;
+void use(int n) {
+    left = left - n;
 }
 
-int peek(void) {
-    return s;
+void show(void) {
+    printf("%d\n", left);
 }`),
-      output: '4 60',
-      hint: 'push와 peek에는 s를 만든 줄이 없습니다. 그렇다면 함수가 적힌 곳의 바깥에 있는 s입니다.',
-      explain: 'push는 부른 곳의 s가 아니라 전역 변수 s에 10, 20, 30을 더해 60을 만듭니다. for 안의 s는 반복할 때마다 새로 생겼다가 사라집니다. grow의 s는 받은 값 1을 복사한 것이고, 돌려준 4가 main의 s에 담깁니다. 전역 변수 s는 main에서 가려져 있지만 peek으로 볼 수 있습니다.',
+      output: '4 2 46',
+      hint: 'use와 show에는 left를 만든 줄이 없습니다. half의 left는 받은 값을 담은 새 변수입니다.',
+      explain: 'while 안의 left는 half가 돌려준 4이고, 그 블록에서만 보입니다. use는 부른 곳이 아니라 함수가 적힌 곳의 바깥에 있는 전역 변수에서 4를 빼 46으로 만듭니다. 블록이 끝나면 main의 left가 다시 보여 3에서 2가 됩니다. half 안에서 바꾼 값은 다른 left에 영향을 주지 않습니다.',
     },
   ],
 } satisfies GrammarContent as GrammarContent;

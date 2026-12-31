@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ALL_LEARNING_TOPICS } from '../src/learning';
 import { csTopics } from '../src/learning/cs/subjects';
+import { grammarTopics } from '../src/learning/grammar/topics';
 import { askedFrom, askedTo, examScopes, isAsked, kindOf, scopeOf, shapeNames, shapesOf, yearsOf } from '../src/learning/examScope';
 
-const ids = [...ALL_LEARNING_TOPICS, ...csTopics].map(({ id }) => id);
+const ids = [...ALL_LEARNING_TOPICS, ...csTopics, ...grammarTopics].map(({ id }) => id);
 describe('임용 표시의 자료', () => {
   it('모든 주제에 하나씩 있고 없는 주제는 적지 않는다', () => expect(Object.keys(examScopes).sort()).toEqual([...ids].sort()));
   it.each(ids)('%s의 표시가 온전하다', id => {
@@ -16,14 +17,14 @@ describe('임용 표시의 자료', () => {
       expect(shapes.length).toBeGreaterThan(0); expect(new Set(shapes).size).toBe(shapes.length);
     }
     expect(new Set(scope.asked.map(({ year, what }) => year + what)).size).toBe(years.length);
-    // 시험에 나왔다면 평가 요소도 적는다.
-    if (years.length) expect(scope.element).toBeTruthy();
+    // 시험에 나왔다면 평가 요소도 적는다. Python은 평가 요소에 없다.
+    if (years.length && !id.startsWith('PY-')) expect(scope.element).toBeTruthy();
     if (scope.note) expect(scope.note).toMatch(/니다\.$/);
   });
-  it('덱만 평가 요소와 기출에 없다', () => expect(ids.filter(id => kindOf(scopeOf(id)!) === 'extra')).toEqual(['ds-deque']));
+  it('평가 요소와 기출에 모두 없는 주제와 바탕이 되는 주제', () => expect(ids.filter(id => kindOf(scopeOf(id)!) === 'extra').concat(ids.filter(id => kindOf(scopeOf(id)!) === 'base'))).toEqual(['ds-deque', 'PY-10', 'PY-11', 'PY-01', 'PY-02']));
   it('평가 요소에는 있지만 나오지 않은 주제를 가른다', () => {
-    expect(ids.filter(id => kindOf(scopeOf(id)!) === 'listed')).toEqual(['ds-list-application', 'ds-stack', 'algo-linear-search', 'algo-insertion-sort', 'algo-bfs', 'algo-dijkstra', 'algo-floyd-warshall', 'algo-backtracking', 'algo-branch-and-bound', 'NW-01', 'DB-06', 'AI-01', 'AI-02', 'AI-05']);
-    expect(ids.filter(isAsked)).toHaveLength(ids.length - 15);
+    expect(ids.filter(id => kindOf(scopeOf(id)!) === 'listed')).toEqual(['ds-list-application', 'ds-stack', 'algo-linear-search', 'algo-insertion-sort', 'algo-bfs', 'algo-dijkstra', 'algo-floyd-warshall', 'algo-backtracking', 'algo-branch-and-bound', 'NW-01', 'DB-06', 'AI-01', 'AI-02', 'AI-05', 'SE-01', 'SE-08', 'SE-03', 'SE-04', 'SE-05', 'SE-07', 'DM-01', 'DM-02', 'DM-03', 'DM-04', 'DM-05', 'DM-06', 'DM-08', 'C-14']);
+    expect(ids.filter(isAsked)).toHaveLength(ids.length - 33);
   });
   it('학년도와 나온 모양은 겹치지 않게 모은다', () => {
     const array = scopeOf('ds-array')!;

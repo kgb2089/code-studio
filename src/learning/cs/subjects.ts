@@ -65,6 +65,27 @@ export const csSubjects: readonly CsSubject[] = [
     { id: 'AI-09', title: '분류와 군집, 평가', summary: '가까운 이웃과 k-평균으로 나누고 점수를 매기는 방법', count: 12 },
     { id: 'AI-10', title: '선형 모델과 퍼셉트론', summary: '가중치를 곱해 더하고, 층을 쌓아 XOR를 푸는 방법', count: 10 },
   ] },
+  // 만든 차례가 달라 번호가 배우는 차례와 다르다. 한 번 정한 번호는 바꾸지 않는다.
+  { id: 'SE', title: '소프트웨어공학', summary: '여럿이 큰 프로그램을 계획하고 만들고 시험하는 방법', topics: [
+    { id: 'SE-01', title: '개요와 개발 모형', summary: '소프트웨어를 만들고 고치는 일의 차례와 여러 방법', count: 10 },
+    { id: 'SE-02', title: '일정 계획과 임계 경로', summary: '작업을 그물로 잇고 늦으면 안 되는 길을 찾는 방법', count: 10 },
+    { id: 'SE-08', title: '비용과 위험, 조직', summary: '크기와 비용을 어림하고 잘못될 일을 미리 셈하는 방법', count: 10 },
+    { id: 'SE-03', title: '요구분석', summary: '무엇을 만들지 알아내고 그림과 말로 적는 방법', count: 10 },
+    { id: 'SE-04', title: '모듈 설계', summary: '모듈 사이는 느슨하게, 안은 단단하게 나누는 방법', count: 10 },
+    { id: 'SE-05', title: '객체지향과 UML', summary: '클래스의 관계를 그리고 움직임을 따라가는 방법', count: 10 },
+    { id: 'SE-06', title: '화이트박스 테스트', summary: '코드의 길을 따라가며 빠짐없이 지나가 보는 방법', count: 10 },
+    { id: 'SE-07', title: '블랙박스와 통합 테스트', summary: '명세만 보고 값을 고르는 방법과 부품을 이어 시험하는 방법', count: 10 },
+  ] },
+  { id: 'DM', title: '이산구조', summary: '집합, 관계와 그래프로 따지고 증명하는 방법', topics: [
+    { id: 'DM-01', title: '집합과 함수', summary: '모아 놓은 것을 세고, 짝을 하나씩 정해 주는 방법', count: 10 },
+    { id: 'DM-02', title: '논리적 동치와 증명', summary: '같은 뜻의 문장으로 바꾸고 참임을 보이는 방법', count: 10 },
+    { id: 'DM-03', title: '귀납법과 재귀식', summary: '하나에서 다음으로 이어 모두 참임을 보이는 방법', count: 10 },
+    { id: 'DM-04', title: '관계와 폐쇄', summary: '누가 누구와 이어지는지 행렬로 적고 모자란 것을 채우는 방법', count: 10 },
+    { id: 'DM-05', title: '동치 관계와 부분 순서', summary: '같은 것끼리 묶고, 앞뒤를 그림으로 그리는 방법', count: 10 },
+    { id: 'DM-06', title: '오일러와 해밀턴 그래프', summary: '모든 간선이나 모든 정점을 한 번씩 지나는 길', count: 10 },
+    { id: 'DM-07', title: '동형과 평면 그래프', summary: '같은 모양인지, 겹치지 않게 그릴 수 있는지 가리는 방법', count: 10 },
+    { id: 'DM-08', title: '그래프 채색과 트리', summary: '이웃과 다른 색으로 칠하고 트리의 수를 세는 방법', count: 10 },
+  ] },
 ];
 export const csTopics: readonly CsTopic[] = csSubjects.flatMap(subject => subject.topics);
 export const csLoaders: Record<string, () => Promise<{ default: CsContent }>> = {
@@ -118,6 +139,22 @@ export const csLoaders: Record<string, () => Promise<{ default: CsContent }>> = 
   'AI-08': () => import('./ai/kinds'),
   'AI-09': () => import('./ai/group'),
   'AI-10': () => import('./ai/neuron'),
+  'SE-01': () => import('./se/model'),
+  'SE-02': () => import('./se/plan'),
+  'SE-08': () => import('./se/cost'),
+  'SE-03': () => import('./se/need'),
+  'SE-04': () => import('./se/design'),
+  'SE-05': () => import('./se/object'),
+  'SE-06': () => import('./se/white'),
+  'SE-07': () => import('./se/black'),
+  'DM-01': () => import('./dm/set'),
+  'DM-02': () => import('./dm/proof'),
+  'DM-03': () => import('./dm/induct'),
+  'DM-04': () => import('./dm/relate'),
+  'DM-05': () => import('./dm/order'),
+  'DM-06': () => import('./dm/euler'),
+  'DM-07': () => import('./dm/plane'),
+  'DM-08': () => import('./dm/tree'),
 };
 
 export const subjectOf = (id: string) => csSubjects.find(subject => id.startsWith(subject.id + '-'));

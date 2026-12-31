@@ -11,16 +11,19 @@ export interface Scope {
   /** 평가 요소. 문서에 없으면 비운다. */
   element?: string;
   asked: Asked[];
+  /** 직접 묻지는 않지만 다른 문항을 읽는 바탕 */
+  base?: boolean;
   /** 기출로 세지 않지만 알아 둘 것 */
   note?: string;
 }
-export type Kind = 'asked' | 'listed' | 'extra';
-export const kindNames: Record<Kind, string> = { asked: '기출', listed: '범위', extra: '더 알아보기' };
+export type Kind = 'asked' | 'listed' | 'base' | 'extra';
+export const kindNames: Record<Kind, string> = { asked: '기출', listed: '범위', base: '바탕', extra: '더 알아보기' };
 
 const letters: Record<string, Shape> = { c: 'code', o: 'output', v: 'value', w: 'why' };
 /** '2019 co 큐의 …'처럼 학년도, 나온 모양, 내용을 한 줄에 적는다. c 코드, o 실행 결과, v 값, w 까닭 */
 const scope = (element: string, lines = '', note?: string): Scope => ({ ...(element ? { element } : {}), ...(note ? { note } : {}),
   asked: lines.trim().split('\n').filter(Boolean).map(line => { const [, year, shapes, what] = /^\s*(\d{4}) ([covw]+) (.+)$/.exec(line)!; return { year: Number(year), what, shapes: [...shapes].map(each => letters[each]) }; }) });
+const base = (note: string): Scope => ({ base: true, note, asked: [] });
 
 export const examScopes: Readonly<Record<string, Scope>> = {
   'ds-array': scope('배열의 연산과 응용, 기본 자료형과 추상 자료형', `
@@ -62,8 +65,7 @@ export const examScopes: Readonly<Record<string, Scope>> = {
 2019 v 이진 탐색 트리의 빈 노드에 들어갈 키`, '2017학년도에 AVL 트리에 넣고 균형을 맞추는 문제가 나왔습니다.'),
   'ds-graph': scope('그래프의 용어와 표현, 신장 트리', `
 2022 v 프림 알고리즘으로 만든 최소 신장 트리
-2023 vw 크루스칼 알고리즘과 부모 배열
-2025 v 동형 그래프와 평면 그래프(이산구조)`),
+2023 vw 크루스칼 알고리즘과 부모 배열`),
   'algo-linear-search': scope('탐색 알고리즘(순차 탐색), 알고리즘의 정의와 요건'),
   'algo-binary-search': scope('탐색 알고리즘(이진 탐색), 분할 정복', `
 2023 cv 반씩 나누어 검사하는 횟수`),
@@ -278,9 +280,129 @@ export const examScopes: Readonly<Record<string, Scope>> = {
   'AI-10': scope('기계학습 응용 사례', `
 2025 c 선형 모델로 두 무리를 가르는 함수
 2026 v 퍼셉트론의 활성화 함수와 두 층의 출력`),
+
+  'SE-01': scope('소프트웨어와 시스템, 개발 모형, 개발에 영향을 미치는 요소', '', '2016학년도에 폭포수 모형의 단계를 묻는 문제가 나왔습니다.'),
+  'SE-02': scope('계획수립, 일정 계획', `
+2027 v 작업의 앞뒤 관계로 구한 임계 경로와 여유 시간`),
+  'SE-06': scope('테스트 개념과 원리, 화이트박스 테스트', `
+2021 v 분기 테스팅과 경로 테스팅에 쓸 조건과 값
+2025 vw 문장과 분기 테스팅의 입력, 조건 테스팅에 더할 것`),
+  'SE-07': scope('블랙박스 테스트, 통합 테스트'),
+  'SE-08': scope('개발비용 산정, 조직 계획, 위험분석'),
+  'SE-03': scope('요구 정의, 도메인 분석, 구조적 요구분석, 객체지향 요구분석'),
+  'SE-04': scope('설계 원리, 구조적 설계, 구현(코딩 원리와 스타일)'),
+  'SE-05': scope('객체지향 개념, 객체지향 설계'),
+  'DM-01': scope('집합과 연산, 함수'),
+  'DM-02': scope('명제의 합성 및 논리적 동치, 명제 논리와 술어 논리', '', '술어의 진릿값은 2027학년도에 나왔고 인공지능의 술어 논리에 적었습니다.'),
+  'DM-03': scope('수학적 귀납법과 재귀식'),
+  'DM-04': scope('관계의 개념과 표현, 관계의 성질과 폐쇄', '', '두 행렬의 부울곱은 2026학년도에 C 코드로 나와 자료구조의 배열에 적었습니다.'),
+  'DM-05': scope('동치관계, 부분 순서관계'),
+  'DM-06': scope('그래프의 용어와 표현, 오일러와 해밀턴 그래프', '', '2017학년도에 비트 하나만 다른 정점을 잇는 그래프의 간선 수와 최단 경로가 나왔습니다.'),
+  'DM-07': scope('동형 그래프, 평면그래프', `
+2025 v 동형이 아닌 까닭과 평면에 그릴 수 없는 까닭의 빈칸`),
+  'DM-08': scope('그래프 채색, 트리의 개념과 성질'),
+
+  'PY-01': base('Python의 값과 이름은 모든 Python 문항을 읽는 바탕입니다.'),
+  'PY-02': base('기출의 프로그램이 input()으로 받고 print()로 찍습니다. 여러 값을 한 줄에 찍는 모양까지 정확히 적어야 합니다.'),
+  'PY-03': scope('', `
+2025 o 나눗셈의 결과가 실수로 찍히는 것 읽기`),
+  'PY-04': scope('', `
+2025 c 나머지에 따라 돌려줄 값 정하기
+2027 c 나눌 수 없는 경우를 먼저 가려내는 조건`),
+  'PY-05': scope('', `
+2026 c 뒤에서부터 꺼내도록 되풀이하기
+2027 c 조각의 길이가 바뀔 때 되풀이할 횟수`),
+  'PY-06': scope('', `
+2027 c 이어진 글자를 꺼내 조각 만들기`),
+  'PY-07': scope('', `
+2026 c 리스트를 거꾸로 담는 인덱스`),
+  'PY-08': scope('', `
+2027 c 합집합과 교집합의 크기로 닮은 정도 구하기`),
+  'PY-09': scope('', `
+2025 co 재귀 함수의 빈칸과 돌려주는 값
+2025 o global로 바꾼 전역 변수와 지역 변수의 값
+2026 c 서로 다르면 곧바로 돌려줄 값`),
+  'PY-10': scope(''),
+  'PY-11': scope(''),
+  'PY-12': scope('', `
+2027 v 클래스와 인스턴스라는 이름과 코드에서 찾기`),
+
+  'C-01': scope('C 프로그램의 기본 구성, 자료형의 종류', `
+2024 w int의 범위를 넘어 음수가 나온 까닭
+2026 c 0부터 255까지 담는 자료형의 키워드`),
+  'C-02': scope('표준 입출력', `
+2021 o 자릿수를 맞추어 찍은 실수
+2025 o 정수와 실수를 섞어 찍은 결과`),
+  'C-03': scope('연산자의 종류와 우선순위', `
+2018 o 정수의 나눗셈으로 고른 배열의 칸
+2021 o 형 변환을 하고 구한 평균
+2024 c 조건 연산자에 넣을 조건
+2026 c 논리 연산자로 만드는 부울곱
+2026 c 값을 구간의 번호로 바꾸는 식`),
+  'C-04': scope('제어문의 종류', `
+2026 co break가 없는 switch의 결과와 default`),
+  'C-05': scope('제어문의 종류', `
+2023 vo 겹친 반복으로 찍는 모양과 실행한 횟수
+2024 c 통과 자료를 훑는 반복의 조건`),
+  'C-06': scope('함수의 정의와 호출, 재귀 함수, 변수의 수명과 참조 범위', `
+2018 o 블록 안의 변수와 전역 변수
+2018 c 문자열을 뒤집는 재귀 함수에 넘길 값
+2020 o 재귀 함수의 결과와 부를 때마다 찍는 값
+2021 o 정적 변수가 값을 이어 가는 함수
+2022 o 지역 변수를 static으로 바꾼 뒤의 결과
+2024 c 재귀 함수의 빈칸과 되돌리는 함수 호출
+2025 co 전역 변수와 이름이 같은 지역 변수
+2027 vow 여러 파일과 블록에 있는 같은 이름의 변수`),
+  'C-07': scope('배열의 연산, 포인터와 배열', `
+2018 o 배열의 값으로 다른 배열의 칸 고르기
+2019 ov 정렬한 두 배열 견주기
+2021 ov 배열의 값을 따라가며 세기
+2024 c 2차원 배열의 값 바꾸기
+2026 co 2차원 배열을 함수에 넘겨 계산하기
+2026 co 배열을 훑는 필터의 계산`),
+  'C-08': scope('문자열과 배열, 문자열 처리', `
+2018 c 문자열을 거꾸로 뒤집기
+2019 o 앞에서와 뒤에서 글자 찾기
+2020 o 2차원 문자 배열에 담은 낱말
+2021 o 낱말마다 한 글자씩 모아 만든 문자열
+2022 ow 회문인 낱말 세기
+2024 oc 글자를 바꾸고 옮긴 뒤의 문자열`),
+  'C-09': scope('포인터와 배열, 포인터와 구조체', `
+2019 o 포인터를 옮기며 글자 읽기
+2020 o 2차원 배열을 한 줄로 보고 읽기
+2021 ow 함수가 돌려준 주소에 담긴 값의 뜻
+2022 o 포인터 배열과 포인터로 바꾼 값`),
+  'C-10': scope('포인터와 구조체', `
+2020 co 구조체의 주소로 트리와 리스트 잇기
+2021 co 구조체 배열의 값 모으기와 링크 잇기
+2022 c 구조체의 링크를 옮기는 코드
+2025 c 구조체의 값을 함수에 넘기기
+2026 co 앞뒤를 가리키는 구조체의 링크`),
+  'C-11': scope('동적 메모리 활용', `
+2021 w 함수가 돌려준 자리에 담긴 값의 뜻
+2022 o 함수가 끝나도 남는 값
+2025 c 구조체 하나만큼 자리를 빌리는 코드`),
+  'C-12': scope('변수의 수명과 참조 범위', `
+2027 ow 다른 파일의 변수를 extern으로 쓰기`),
+  'C-13': scope('연산자의 종류와 우선순위', `
+2024 c 밝기를 둘로 가르는 비트 연산자`),
+  'C-14': scope('텍스트 파일과 이진 파일의 입출력'),
+
 };
 
-export const kindOf = ({ element, asked }: Scope): Kind => asked.length ? 'asked' : element ? 'listed' : 'extra';
+/**
+ * 중요도. 나온 학년도의 수에, 최근 3년에 나온 것을 한 번 더 센다. 5 이상은 3, 3 이상은 2, 나머지 기출은 1이다.
+ * 2022~2027학년도를 그 앞의 기출로 짚어 보면 다음 해에 또 나온 비율이 3은 34%, 2와 1은 20%쯤, 나온 적 없는 주제는 16%였다. 이산구조, 문법과 소프트웨어공학은 나중에 더해 이 셈에 넣지 않았다.
+ */
+export type Weight = 0 | 1 | 2 | 3;
+export const recentFrom = askedTo - 2;
+export const weightNames = ['', '낮음', '보통', '높음'] as const;
+export function weightAt(years: readonly number[], now: number): Weight { const all = new Set(years.filter(year => year <= now)), score = all.size + [...all].filter(year => year > now - 3).length; return score >= 5 ? 3 : score >= 3 ? 2 : score ? 1 : 0; }
+export const weightOf = (scope: Scope) => weightAt(yearsOf(scope), askedTo);
+/** 중요도가 높은 것부터. 같으면 배우는 차례를 지킨다. */
+export const byWeight = <T extends { id: string }>(topics: readonly T[]): T[] => { const of = ({ id }: T) => examScopes[id] ? weightOf(examScopes[id]) : 0; return [...topics].sort((a, b) => of(b) - of(a)); };
+
+export const kindOf = ({ element, asked, base: basic }: Scope): Kind => asked.length ? 'asked' : element ? 'listed' : basic ? 'base' : 'extra';
 export const scopeOf = (topicId: string): Scope | undefined => examScopes[topicId];
 export const isAsked = (topicId: string) => !!examScopes[topicId]?.asked.length;
 export const yearsOf = ({ asked }: Scope) => [...new Set(asked.map(({ year }) => year))];

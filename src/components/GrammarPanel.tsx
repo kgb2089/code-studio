@@ -4,6 +4,7 @@ import type { StudyLanguage as Language } from '../types/ide';
 import { grammarLoaders, grammarTopics, languageOf, topicOf } from '../learning/grammar/topics';
 import { emptyGrammar, markRead, recordAnswer, solvedIn, toReview, visitTopic, type GrammarBook } from '../learning/grammar/records';
 import { formNames, type GrammarContent, type GrammarTopic } from '../learning/grammar/types';
+import { ScopeNote, ScopeTag } from './ExamScope';
 import { codeStyle, CodeView, GrammarQuestion, grammarButtons, InputText, Proof, Prose, type Draft, type GrammarTools } from './GrammarQuestion';
 import { useAnswered } from './useToday';
 
@@ -123,6 +124,7 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
         </div>
         {view.tab === 'lesson' ? <>
           <p className="text-sm text-[var(--text-secondary)]">{topic.summary}</p>
+          <ScopeNote topicId={topic.id} />
           {content.parts.map((part, i) => <section key={part.title} className={card + ' space-y-2'}>
             <h3 className="text-sm font-bold">{i + 1}. {part.title}</h3>
             {part.text.map(line => <p key={line} className="text-sm leading-relaxed"><Prose text={line} /></p>)}
@@ -172,7 +174,7 @@ function TopicRow({ topic, number, solved, read, open }: { topic: GrammarTopic; 
   const ready = topic.count > 0;
   return <button type="button" disabled={!ready} onClick={open} className={card + ' flex w-full items-center gap-2 text-left enabled:hover:bg-[var(--bg-hover)] disabled:opacity-60'}>
     <span className="w-6 shrink-0 text-center text-sm font-bold text-[var(--learning-focus)]">{number}</span>
-    <span className="min-w-0 flex-1"><b className="block text-sm">{topic.title}</b><small className="text-[var(--text-secondary)]">{topic.summary}</small></span>
+    <span className="min-w-0 flex-1"><b className="block text-sm">{topic.title} <ScopeTag topicId={topic.id} /></b><small className="text-[var(--text-secondary)]">{topic.summary}</small></span>
     <span className="shrink-0 text-right text-xs">{ready ? <>{solved}/{topic.count}{solved === topic.count ? ' 완료' : ''}{read && <small className="block text-[var(--text-secondary)]">설명 읽음</small>}</> : '준비 중'}</span>
   </button>;
 }

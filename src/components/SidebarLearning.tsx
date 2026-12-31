@@ -2,7 +2,7 @@ import { ListChecks, Search } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ALGORITHM_TOPICS, DATA_STRUCTURE_TOPICS } from '../learning';
 import { csSubjects, subjectOf } from '../learning/cs/subjects';
-import { isAsked } from '../learning/examScope';
+import { byWeight, isAsked } from '../learning/examScope';
 import { solvedIn, type GrammarBook } from '../learning/grammar/records';
 import { grammarTopics, languageOf } from '../learning/grammar/topics';
 import { progressLabel, type LearningProgress } from '../learning/progress';
@@ -39,8 +39,8 @@ export function SidebarLearning({ study }: { study: SidebarStudy }) {
     ...(study.showTheory ? csSubjects.map((subject): Group => ({ id: subject.id, field: 'cs', title: subject.title, short: subject.title, rows: subject.topics.map(({ id, title, summary, count }) => ({ id, title, also: summary, mark: solved(study.theory, id, count) })) })) : [])];
   const mine = groups.filter(group => group.field === shown), here = study.current[shown], home = shown === 'grammar' ? here && languageOf(here) : here && subjectOf(here)?.id;
   // CS 이론은 주제가 많아 한 과목씩, 나머지는 모두 함께 보여 준다.
-  const chosen = part[shown] ?? (shown === 'cs' ? home ?? mine[0].id : 'all'), asking = askedOnly && shown !== 'grammar';
-  const list = (word ? groups : mine.filter(group => chosen === 'all' || group.id === chosen)).map(group => ({ ...group, rows: group.rows.filter(row => word ? has(row, word) : !asking || isAsked(row.id)) })).filter(group => group.rows.length);
+  const chosen = part[shown] ?? (shown === 'cs' ? home ?? mine[0].id : 'all'), asking = askedOnly;
+  const list = (word ? groups : mine.filter(group => chosen === 'all' || group.id === chosen)).map(group => ({ ...group, rows: word ? group.rows.filter(row => has(row, word)) : asking ? byWeight(group.rows.filter(row => isAsked(row.id))) : group.rows })).filter(group => group.rows.length);
   const tabs: [string, ReactNode][] = [...(shown === 'cs' ? [] : [['all', '전체'] as [string, ReactNode]]), ...mine.map((group): [string, ReactNode] => [group.id, group.short])];
 
   return <div className="flex min-h-0 flex-1 flex-col">
@@ -53,12 +53,13 @@ export function SidebarLearning({ study }: { study: SidebarStudy }) {
         <div data-help="topic-filter" role="group" aria-label="목록 추리기" className="flex flex-wrap gap-x-1">
           {tabs.map(([id, name]) => <button key={id} type="button" aria-pressed={chosen === id} onClick={() => setPart({ ...part, [shown]: id })}
             className={`min-h-11 flex-auto whitespace-nowrap border-b-2 px-1.5 text-[11px] font-semibold ${chosen === id ? 'border-indigo-400 text-[var(--text-primary)]' : 'border-transparent text-[var(--text-secondary)]'}`}>{name}</button>)}
-          {shown !== 'grammar' && <button data-help="topic-asked" type="button" aria-label="임용 기출이 있는 주제만 보기" aria-pressed={askedOnly} onClick={() => setAskedOnly(!askedOnly)}
-            className={`min-h-11 flex-auto whitespace-nowrap border-b-2 px-1.5 text-[11px] font-semibold ${askedOnly ? 'border-amber-400 text-[var(--text-primary)]' : 'border-transparent text-[var(--text-secondary)]'}`}>기출만</button>}</div></>}
+          <button data-help="topic-asked" type="button" aria-label="임용 기출이 있는 주제만 보기" aria-pressed={askedOnly} onClick={() => setAskedOnly(!askedOnly)}
+            className={`min-h-11 flex-auto whitespace-nowrap border-b-2 px-1.5 text-[11px] font-semibold ${askedOnly ? 'border-amber-400 text-[var(--text-primary)]' : 'border-transparent text-[var(--text-secondary)]'}`}>기출만</button></div></>}
     </div>
     {!word && shown !== 'learning' && <div className="px-2 pt-2"><button data-help="topic-home" type="button" onClick={() => study.open(shown)}
       className="flex min-h-11 w-full items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"><ListChecks className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />진도와 다시 풀 문제</button></div>}
     <div data-help="topic-list" className="scroll-pane flex-1 space-y-3 p-2">
+      {asking && !word && list.length > 0 && <p className="px-1.5 text-[11px] text-[var(--text-secondary)]">중요도(★)가 높은 주제부터 보입니다.</p>}
       {list.map(group => <section key={group.id} aria-label={group.title}><h3 className="mb-1 px-1.5 text-[11px] font-bold text-[var(--accent)]">{group.title} ({group.rows.length})</h3>
         <div className="space-y-0.5">{group.rows.map(row => { const on = study.current[group.field] === row.id && group.field === study.field; return <button key={row.id} type="button" aria-current={on || undefined} onClick={() => study.open(group.field, row.id)}
           className={`flex min-h-10 w-full items-center gap-1 rounded-md border px-2.5 py-1 text-left text-xs transition-colors ${on ? 'border-indigo-400/40 bg-indigo-500/20 font-semibold text-[var(--text-primary)]' : 'border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]'}`}>

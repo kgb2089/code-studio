@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { ArrowLeft, CheckCircle2, ChevronRight, Circle, CircleX, Cpu, X } from 'lucide-react';
 import { csSubjects, csTopicOf, csTopics, loadCs, loadedCs, subjectOf } from '../learning/cs/subjects';
-import { isAsked } from '../learning/examScope';
+import { byWeight, isAsked } from '../learning/examScope';
 import { formNames, type CsContent, type CsTopic } from '../learning/cs/types';
 import { markRead, solvedIn, toReview, visitTopic, type GrammarBook } from '../learning/grammar/records';
 import { CsGrid, CsQuestionView, type CsDraft } from './CsQuestion';
@@ -18,7 +18,7 @@ import './cs.css';
 /** 직접 해 보기는 과목마다 따로 불러온다. */
 const simOf = (load: () => Promise<{ csSims: Record<string, ComponentType> }>) => lazy(() => load().then(({ csSims }) => ({ default: ({ topicId }: { topicId: string }) => { const Found = csSims[topicId]; return Found ? <Found /> : <p>이 주제에는 직접 해 보기가 없습니다.</p>; } }),
   () => ({ default: () => <p role="alert" className="exam-alert">화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요.</p> })));
-const sims: Record<string, ReturnType<typeof simOf>> = { OS: simOf(() => import('./CsSims')), CA: simOf(() => import('./CsArch')), NW: simOf(() => import('./CsNet')), DB: simOf(() => import('./CsData')), AI: simOf(() => import('./CsAi')) };
+const sims: Record<string, ReturnType<typeof simOf>> = { OS: simOf(() => import('./CsSims')), CA: simOf(() => import('./CsArch')), NW: simOf(() => import('./CsNet')), DB: simOf(() => import('./CsData')), AI: simOf(() => import('./CsAi')), SE: simOf(() => import('./CsSoftware')), DM: simOf(() => import('./CsDiscrete')) };
 type Tab = 'read' | 'try' | 'ask';
 export interface CsView { /** 목록에서 고른 과목 */ subjectId?: string; /** 임용 기출이 있는 주제만 본다. */ askedOnly?: boolean; topicId?: string; questionId?: string; tab: Tab }
 /** 닫았다가 다시 열어도 이어지게 앱이 기억하고 저장하지 않는다. */
@@ -84,8 +84,8 @@ export function CsDialog({ close, memory, book, setBook }: Props) {
     <section data-guide="cs-score" className="exam-stack"><p className="cs-text">쉬운 설명을 읽고, 그림을 직접 움직여 보고, 시험 문제로 확인합니다.</p><b>맞힌 문제 {done} / {total}</b><progress max={total} value={done} aria-label="맞힌 문제" /></section>
     {review.length > 0 && <section data-guide="cs-again" className="exam-stack"><h3>다시 풀 문제 {review.length}개</h3><div className="exam-row">{review.slice(0, 12).map(id => { const found = csTopicOf(id)!; return <button key={id} type="button" className={plain} onClick={() => open(found.id, { tab: 'ask', questionId: id })}>{found.title} {Number(id.slice(-2))}번</button>; })}</div></section>}
     <section className="exam-stack"><h3>{subject.title}</h3><p className="exam-note">{subject.summary}</p>
-      <div className="exam-row"><button data-guide="cs-asked" type="button" className={plain} aria-pressed={!!view.askedOnly} onClick={() => go({ askedOnly: !view.askedOnly })}>임용 기출이 있는 주제만</button></div>
-      <ul data-guide="cs-topic" className="exam-list cs-topics" aria-label={`${subject.title} 주제`}>{subject.topics.map((item, i) => { if (view.askedOnly && !isAsked(item.id)) return null; const count = solvedIn(book, item.id); return <li key={item.id}><button type="button" className="exam-line sql-line" onClick={() => open(item.id)}><Mark state={count >= item.count ? 'right' : 'new'} />
+      <div className="exam-row"><button data-guide="cs-asked" type="button" className={plain} aria-pressed={!!view.askedOnly} onClick={() => go({ askedOnly: !view.askedOnly })}>임용 기출이 있는 주제만</button></div>{view.askedOnly && <p className="exam-note">중요도가 높은 주제부터 보입니다.</p>}
+      <ul data-guide="cs-topic" className="exam-list cs-topics" aria-label={`${subject.title} 주제`}>{(view.askedOnly ? byWeight(subject.topics.filter(item => isAsked(item.id))) : subject.topics).map(item => { const i = subject.topics.indexOf(item), count = solvedIn(book, item.id); return <li key={item.id}><button type="button" className="exam-line sql-line" onClick={() => open(item.id)}><Mark state={count >= item.count ? 'right' : 'new'} />
         <span><b>{i + 1}. {item.title} <ScopeTag topicId={item.id} /></b><small>{item.summary}</small></span><small>{book?.read[item.id] ? '읽음 · ' : ''}{count}/{item.count}</small><ChevronRight size={16} aria-hidden /></button></li>; })}</ul></section></>; }
 
   return <dialog data-guide-zone="cs" ref={dialog} aria-labelledby={title} className="study-board problem-bank own-board cs-board" onCancel={event => { event.preventDefault(); dismiss(); }}

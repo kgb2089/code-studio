@@ -19,7 +19,7 @@ it('탐색기의 주제마다 표시가 붙고 기출만 남길 수 있다', asy
   await show(React.createElement(Sidebar, props));
   const list = () => [...host.querySelectorAll<HTMLElement>('[data-help=topic-list] button')].map(text);
   expect(list()).toHaveLength(34); expect(list().find(each => each.startsWith('덱'))).toContain('더 알아보기'); expect(list().find(each => each.startsWith('스택'))).toContain('범위'); expect(list().find(each => each.startsWith('재귀'))).toContain('기출 6');
-  expect(host.querySelector('[aria-label="임용 기출 6문항"]')).toBeTruthy();
+  expect(host.querySelector('[aria-label="임용 기출 6문항, 중요도 높음"]')).toBeTruthy();
   await click(has('기출만'));
   expect(has('기출만').getAttribute('aria-pressed')).toBe('true'); expect(list()).toHaveLength(24); expect(list().every(each => each.includes('기출'))).toBe(true);
   await click(buttons().find(el => text(el) === '알고리즘')!); expect(list()).toHaveLength(13);

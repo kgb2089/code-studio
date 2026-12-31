@@ -358,24 +358,25 @@ print(kinds[kind](name).receipt(int(won)))
     {
       id: 'PY-1211', form: 'output', level: '중급', title: '클래스와 인스턴스 가려내기',
       ask: '클래스는 하나이고 인스턴스는 몇 개인지 세어 보세요. `isinstance`는 어느 클래스의 인스턴스인지 알려 줍니다.',
-      code: `class Fruit:
-    count = 0
+      code: `class Seat:
+    used = 0
 
-    def set(self, name, size):
-        self.name = name
-        self.size = size
-        Fruit.count += 1
+    def __init__(self, no):
+        self.no = no
+        self.who = "빈자리"
 
-a = Fruit()
-b = Fruit()
-a.set("사과", "큼")
-b.set("귤", "작음")
-b.size = "큼"
-print(a.name, b.size, Fruit.count)
-print(isinstance(b, Fruit), isinstance(Fruit, Fruit))`,
-      output: '사과 큼 2\nTrue False',
-      hint: 'count 앞에는 self가 아니라 Fruit가 붙어 있습니다. 마지막 줄의 둘째 값은 틀 자신을 물어본 것입니다.',
-      explain: 'Fruit는 클래스이고 a와 b는 인스턴스입니다. name과 size는 인스턴스마다 따로 있지만 Fruit.count는 클래스에 하나뿐이라 set을 두 번 부르면 2가 됩니다. 클래스인 Fruit 자신은 Fruit의 인스턴스가 아니므로 마지막은 False입니다.',
+    def sit(self, who):
+        self.who = who
+        Seat.used += 1
+
+left = Seat(3)
+right = Seat(4)
+right.sit("하늘")
+print(left.no, left.who, Seat.used)
+print(isinstance(right, Seat), isinstance(Seat, Seat))`,
+      output: '3 빈자리 1\nTrue False',
+      hint: 'used 앞에는 self가 아니라 Seat가 붙어 있습니다. 마지막 줄의 둘째 값은 틀 자신을 물어본 것입니다.',
+      explain: 'Seat는 클래스이고 left와 right는 인스턴스입니다. no와 who는 인스턴스마다 따로 있어 right에 앉아도 left는 빈자리입니다. used는 클래스에 하나뿐이라 어느 인스턴스로 sit을 불러도 함께 늘어납니다. 클래스인 Seat 자신은 Seat의 인스턴스가 아니므로 마지막은 False입니다.',
     },
   ],
 } satisfies GrammarContent as GrammarContent;
