@@ -13,6 +13,9 @@ import { createInitialData, DEFAULT_SETTINGS } from '../src/storage/defaults';
 import type { FileNode } from '../src/types/ide';
 import { traceCode } from './fixtures/traceRunner';
 
+// 화면에서 숨긴 JavaScript를 켜고 확인한다.
+vi.mock('../src/engines/shown', () => ({ showJavaScript: true }));
+
 let editor: { activeFile: FileNode; onChangeContent(id: string, content: string): void }, root: Root, host: HTMLElement;
 vi.mock('../src/components/EditorPane', () => ({ EditorPane: (props: typeof editor) => { editor = props; return null; } }));
 const board = () => host.querySelector<HTMLDialogElement>('[data-guide-zone="hand"]')!, text = () => board().textContent!.replace(/\s+/g, ' '), saved = () => db.loadWorkspaceSnapshotSync()!.session!.hands;

@@ -1,4 +1,4 @@
-import { languageOf, runnableLanguage } from '../engines/languages';
+import { languageName, languageOf, languagesWith, runnableLanguage } from '../engines/languages';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, ChevronRight, X } from 'lucide-react';
 import type { RunSnippets } from '../learning/exam/grade';
@@ -67,7 +67,7 @@ function BlockForm({ block, change, done, run, busy, stop }: Pick<Props, 'run' |
     {draft.type === 'text' && <label className="own-field"><b>글</b><small># 큰 제목, ## 작은 제목, - 목록, **굵게**, `코드`를 쓸 수 있습니다.</small>
       <textarea ref={first} rows={8} maxLength={limits.text} value={draft.text} onChange={event => edit({ ...draft, text: event.target.value })} /></label>}
     {draft.type === 'code' && <>
-      <div className="own-row"><label className="own-field"><b>언어</b><select value={draft.language} onChange={event => edit({ ...draft, language: event.target.value as Language })}><option value="python">Python</option><option value="c">C17</option><option value="javascript">JavaScript</option></select></label>
+      <div className="own-row"><label className="own-field"><b>언어</b><select value={draft.language} onChange={event => edit({ ...draft, language: event.target.value as Language })}>{languagesWith(id => id === draft.language).map(id => <option key={id} value={id}>{languageName(id)}</option>)}</select></label>
         <label className="own-field"><b>이름</b><input type="text" maxLength={limits.title} value={draft.name} onChange={event => edit({ ...draft, name: event.target.value })} /></label></div>
       <label className="own-field"><b>코드</b><textarea ref={first} {...typing} className="own-code" rows={10} value={draft.code} onChange={event => edit({ ...draft, code: event.target.value })} /></label>
       <label className="own-field"><b>입력</b><small>실행할 때 표준 입력으로 읽을 값. 비워도 됩니다.</small><textarea {...typing} className="own-code" rows={2} value={draft.input ?? ''} onChange={event => edit({ ...draft, input: event.target.value || undefined })} /></label>

@@ -1,3 +1,4 @@
+import { showJavaScript } from '../engines/shown';
 import { useId, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { ArrowLeft, ChevronRight, PencilLine, X } from 'lucide-react';
 import { handExercises, handKinds, handLanguages, type HandExercise, type HandLanguage } from '../learning/hand/exercises';
@@ -93,7 +94,7 @@ export function HandDialog({ close, memory, language, book, setBook, current, tr
       : <><section className="exam-stack"><p>코드를 실행하지 않고, 변수의 값이 바뀔 때마다 표에 적습니다. 채점하면 처음 틀린 줄을 알려 줍니다.</p>
           <p data-guide="hand-score"><b>{handExercises.length}개 가운데 {done.length}개를 맞혔습니다.</b>{self > 0 && ` 줄 번호까지 스스로 적은 것은 ${self}개입니다.`}</p></section>
         <section data-guide="hand-own" className="exam-stack"><h3>내 코드로 연습하기</h3>
-          <p>{current ? <>지금 열린 <b>{current.name}</b> 파일을 한 번 실행해 표를 만듭니다. 답은 채점할 때까지 보이지 않습니다.</> : 'Python, C17이나 JavaScript 파일을 열면 그 코드로도 연습할 수 있습니다.'}</p>
+          <p>{current ? <>지금 열린 <b>{current.name}</b> 파일을 한 번 실행해 표를 만듭니다. 답은 채점할 때까지 보이지 않습니다.</> : (showJavaScript ? 'Python, C17이나 JavaScript' : 'Python이나 C17') + ' 파일을 열면 그 코드로도 연습할 수 있습니다.'}</p>
           {current && <div className="exam-row"><button id="hand-own" type="button" className={main} disabled={busy} onClick={() => void make()}>{busy ? '실행하는 중…' : '내 코드로 표 만들기'}</button>{busy && stop && <button type="button" className={plain} onClick={stop}>중단</button>}</div>}
           {note && <p role="alert" className="hand-verdict" data-right={false}>{note}</p>}</section>
         <div data-guide="hand-view" className="study-filters" role="group" aria-label="보기">{views.map(([value, label]) => <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)}>{label}</button>)}</div>

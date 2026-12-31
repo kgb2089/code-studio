@@ -1,3 +1,4 @@
+import { showJavaScript } from '../engines/shown';
 import {
   Activity,
   BookOpen,
@@ -125,7 +126,7 @@ export function TopBar({
           >
             C17
           </button>
-          <button
+          {showJavaScript && <button
             type="button"
             onClick={() => onSelectLanguage('javascript')}
             aria-label="JavaScript"
@@ -136,7 +137,7 @@ export function TopBar({
             }`}
           >
             JS
-          </button>
+          </button>}
         </div>
       </div>
 

@@ -14,6 +14,9 @@ import * as db from '../src/storage/db';
 import { createInitialData, DEFAULT_SETTINGS } from '../src/storage/defaults';
 import type { FileNode } from '../src/types/ide';
 
+// 화면에서 숨긴 JavaScript를 켜고 확인한다.
+vi.mock('../src/engines/shown', () => ({ showJavaScript: true }));
+
 let editor: { activeFile: FileNode; onChangeContent(id: string, content: string): void }, root: Root, host: HTMLElement;
 vi.mock('../src/components/EditorPane', () => ({ EditorPane: (props: typeof editor) => { editor = props; return null; } }));
 const button = (text: string, scope: ParentNode | null = host) => [...scope?.querySelectorAll('button') ?? []].find(el => el.textContent?.replace(/\s+/g, ' ').trim() === text || el.getAttribute('aria-label') === text)!;

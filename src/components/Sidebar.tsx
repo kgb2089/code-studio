@@ -1,4 +1,4 @@
-import { extensionOf, isSupportedName } from '../engines/languages';
+import { extensionOf, fileExtensionText, isNewName, isSupportedName, newExtensions, shownLanguage } from '../engines/languages';
 import { moveTargets, nameError, nameTaken } from '../storage/projectPaths';
 import {
   Archive,
@@ -116,14 +116,14 @@ export function Sidebar({
   };
 
   const handlePromptCreate = (type: 'file' | 'folder') => {
-    const ext = extensionOf(language).slice(1);
+    const ext = extensionOf(shownLanguage(language)).slice(1);
     const filename = (raw: string) => type === 'file' && !raw.includes('.') ? `${raw}.${ext}` : raw;
     onOpenDialog({
       kind: 'prompt',
       title: type === 'file' ? '새 파일 만들기' : '새 폴더 만들기',
       message:
         type === 'file'
-          ? `파일 이름을 입력하세요. 확장자를 생략하면 .${ext}가 자동으로 붙습니다. (.py, .c, .h, .js, .txt)`
+          ? `파일 이름을 입력하세요. 확장자를 생략하면 .${ext}가 자동으로 붙습니다. (${fileExtensionText})`
           : '새 폴더 이름을 입력하세요.',
       placeholder: type === 'file' ? `예: solution.${ext}` : '예: week1',
       initialValue: '',
@@ -131,8 +131,8 @@ export function Sidebar({
       validate: (raw) => {
         const error = nameError(raw);
         if (error) return error;
-        if (type === 'file' && raw.includes('.') && !isSupportedName(raw)) {
-          return '지원되는 확장자는 .py, .c, .h, .js, .txt 입니다.';
+        if (type === 'file' && raw.includes('.') && !isNewName(raw)) {
+          return `지원되는 확장자는 ${fileExtensionText} 입니다.`;
         }
         return nameTaken(projectFiles, activeProjectId, selectedFolderId, filename(raw))
           ? '같은 위치에 같은 이름이 있습니다.' : null;
@@ -156,8 +156,8 @@ export function Sidebar({
       validate: (raw) => {
         const error = nameError(raw);
         if (error) return error;
-        if (node.type === 'file' && !isSupportedName(raw)) {
-          return '지원되는 확장자는 .py, .c, .h, .js, .txt 입니다.';
+        if (node.type === 'file' && !isNewName(raw) && !(/\.js$/i.test(node.name) && isSupportedName(raw))) {
+          return `지원되는 확장자는 ${fileExtensionText} 입니다.`;
         }
         return nameTaken(projectFiles, activeProjectId, node.parentId, raw, node.id)
           ? '같은 위치에 같은 이름이 있습니다.' : null;
@@ -316,7 +316,7 @@ export function Sidebar({
         ref={fileInputRef}
         type="file"
         multiple
-        accept=".py,.c,.h,.js,.txt"
+        accept={newExtensions.join(',')}
         className="hidden"
         onChange={(e) => {
           if (e.target.files && e.target.files.length > 0) {

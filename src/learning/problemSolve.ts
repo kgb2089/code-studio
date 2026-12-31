@@ -1,4 +1,4 @@
-import { allLanguages, extensionOf, languageName, languageOf } from '../engines/languages';
+import { extensionOf, languageName, languageOf, shownLanguages } from '../engines/languages';
 import type { FileNode, Language, TestCase } from '../types/ide';
 import { loadedProblems } from './topicProblems';
 import { problemBank, type CodingProblem } from './problemBank';
@@ -62,7 +62,7 @@ const shapes: Record<string, Shape> = {
 };
 
 export const languageLabel = languageName;
-export const otherLanguages = (lang: Language): Language[] => allLanguages.filter(each => each !== lang);
+export const otherLanguages = (lang: Language): Language[] => shownLanguages.filter(each => each !== lang);
 
 /** 풀이를 적을 자리. 시작 코드마다 한 번만 나온다. */
 export const solveHere = '여기에 풀이를 작성하세요.';

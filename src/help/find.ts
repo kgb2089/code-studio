@@ -1,3 +1,4 @@
+import { showJavaScript } from '../engines/shown';
 import { ALL_LEARNING_TOPICS } from '../learning';
 import { grammarTopics } from '../learning/grammar/topics';
 import { hubNames, hubOf, type Hub } from '../learning/hub';
@@ -91,8 +92,8 @@ export const entryOf = (key: string) => byKey.get(key);
 
 const task = (id: string, title: string, to: string, steps: readonly string[], words?: string): Task => ({ id, title, to, steps, ...(words ? { words } : {}) });
 export const tasks: readonly Task[] = [
-  task('write', '새 코드를 써서 실행하기', 'file-new', ['왼쪽 목록의 탐색기에서 새 파일을 누릅니다.', '이름 끝에 .py, .c나 .js를 붙입니다. 예: 연습.py', '가운데에 코드를 쓰고 위쪽의 실행을 누릅니다.'], '처음 시작 만들기 작성 파이썬 c언어 프로그램 새로 돌리기'),
-  task('js', 'JavaScript 코드 실행하기', 'language', ['위쪽 막대에서 JS를 누릅니다.', '새 파일을 만들고 이름 끝에 .js를 붙입니다.', '코드를 쓰고 실행을 누릅니다. 내려받을 것은 없습니다.'], '자바스크립트 js node 노드 웹 console'),
+  task('write', '새 코드를 써서 실행하기', 'file-new', ['왼쪽 목록의 탐색기에서 새 파일을 누릅니다.', '이름 끝에 ' + (showJavaScript ? '.py, .c나 .js를' : '.py나 .c를') + ' 붙입니다. 예: 연습.py', '가운데에 코드를 쓰고 위쪽의 실행을 누릅니다.'], '처음 시작 만들기 작성 파이썬 c언어 프로그램 새로 돌리기'),
+  ...showJavaScript ? [task('js', 'JavaScript 코드 실행하기', 'language', ['위쪽 막대에서 JS를 누릅니다.', '새 파일을 만들고 이름 끝에 .js를 붙입니다.', '코드를 쓰고 실행을 누릅니다. 내려받을 것은 없습니다.'], '자바스크립트 js node 노드 웹 console')] : [],
   task('input', '값을 입력받는 코드 실행하기', 'input-text', ['input이나 scanf가 있는 코드를 실행합니다.', '아래에 입력 칸이 나오면 값을 적고 Enter를 누릅니다.', '같은 값을 여러 번 쓰려면 표준 입력 탭에 미리 적어 둡니다.'], 'input scanf 입력값 stdin 키보드로 넣기'),
   task('wrong', '답이 왜 틀렸는지 찾기', 'trace', ['위쪽의 실행 추적을 누릅니다.', '오른쪽의 화살표로 한 단계씩 넘기며 변수를 봅니다.', '예상과 달라지는 첫 단계를 찾습니다.'], '디버깅 디버그 버그 원인 이유 잘못 이상 한 줄씩 단계별 변수 값'),
   task('break', '원하는 줄에서만 멈춰 보기', 'edit-stop', ['멈출 줄을 누르고 편집기 위쪽의 중단점을 누릅니다. 줄 번호를 눌러도 됩니다.', '오른쪽 중단점 칸에서 i == 3 같은 조건을 붙일 수 있습니다.', '중단점 실행을 누릅니다.'], '브레이크포인트 breakpoint 정지 조건 반복문'),

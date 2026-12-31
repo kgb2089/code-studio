@@ -7,7 +7,7 @@ import { recordAnswer } from '../learning/grammar/records';
 import { grammarLoaders, languageOf, topicOf } from '../learning/grammar/topics';
 import type { GrammarContent } from '../learning/grammar/types';
 import { problemBank, type CodingProblem } from '../learning/problemBank';
-import { allLanguages } from '../engines/languages';
+import { languagesWith } from '../engines/languages';
 import { findNamed, languageLabel, solutionName } from '../learning/problemSolve';
 import { describe, problemId, type Notebook } from '../learning/review';
 import type { PracticeRunner } from '../learning/prediction';
@@ -116,7 +116,7 @@ function BankView({ id, own, day, files, activeProjectId, openProblem, busy, don
   return <><ProblemDetail problem={problem} exam />
     {!done && <section data-guide="today-write" className="exam-stack"><h3>새 파일에 다시 풀기</h3>
       <p>전에 쓴 풀이는 그대로 두고 빈 파일에서 시작합니다. 테스트 케이스 탭에서 숨겨진 테스트까지 채점하면 복습에 적힙니다.</p>
-      <div className="exam-row">{allLanguages.map(language => {
+      <div className="exam-row">{languagesWith(language => findNamed(files, activeProjectId, solutionName(reviewName(id, day), language))).map(language => {
         const name = solutionName(reviewName(id, day), language), old = findNamed(files, activeProjectId, name);
         return <button key={language} type="button" className={main} disabled={busy} onClick={() => void openProblem(problem, name, language)}>{languageLabel(language)} {old ? '이어서 쓰기' : '새로 쓰기'}</button>;
       })}</div></section>}</>;

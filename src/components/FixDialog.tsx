@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight, Wrench, X } from 'lucide-react';
 import { getLearningTopicById } from '../learning';
-import { allLanguages } from '../engines/languages';
+import { allLanguages, languagesWith } from '../engines/languages';
 import { wrongCode } from '../learning/fix/engine';
 import { fixExercises, type FixExercise } from '../learning/fix/exercises';
 import { isFixed, type FixBook, type FixMark } from '../learning/fix/records';
@@ -64,7 +64,7 @@ function Detail({ fix, language, setLanguage, mark, written, open, locked, close
   return <>
     <ProblemDetail problem={problem} />
     <section className="exam-stack" aria-label="틀린 풀이"><h3><Wrench size={16} aria-hidden />틀린 풀이</h3>
-      <div data-guide="fix-language" className="bank-languages" role="group" aria-label="고칠 언어">{allLanguages.map(each => <button key={each} type="button" aria-pressed={each === language} onClick={() => setLanguage(each)}>{languageLabel(each)}</button>)}</div>
+      <div data-guide="fix-language" className="bank-languages" role="group" aria-label="고칠 언어">{languagesWith(each => written(fix.id, each) || mark?.solved[each]).map(each => <button key={each} type="button" aria-pressed={each === language} onClick={() => setLanguage(each)}>{languageLabel(each)}</button>)}</div>
       <p>예시는 모두 통과하지만 숨겨진 테스트에서 틀립니다. 어떤 입력에서 틀릴지 먼저 생각해 보세요.</p>
       <pre data-guide="fix-code" className="fix-code" tabIndex={0} aria-label={`틀린 ${languageLabel(language)} 풀이`}>{code}</pre>
       <button data-guide="fix-start" type="button" className={main + ' w-full'} disabled={busy} onClick={() => void start()}>{going ? '고치던 파일 열기' : '고치기 시작'}</button>

@@ -1,4 +1,5 @@
-import { allLanguages, extensionOf, languageOf, runnableLanguage } from './engines/languages';
+import { allLanguages, extensionOf, languageOf, runnableLanguage, shownLanguage } from './engines/languages';
+import { showJavaScript } from './engines/shown';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessoryBar } from './components/AccessoryBar';
 import { BottomPanel } from './components/BottomPanel';
@@ -142,12 +143,14 @@ export function App() {
   const {
     dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, sql, setSql, theory, setTheory, exams, setExams, review, setReview, readings, setReadings, fixes, setFixes, hands, setHands, ownProblems, setOwnProblems, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
     recoverCopy, captureVersion, restoreFile, openVersion, saveStatus, hydrated, restoring, restoreLock, editorKey, projects, files, activeProjectId, setActiveProjectId,
-    activeFile, activeFileId, openFiles, recentFileIds, language, setLanguage, settings,
+    activeFile, activeFileId, openFiles, recentFileIds, language: savedLanguage, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject, beginPractice, endPractice,
     exportBackup, prepareImport, saveLearningFile, openSolution, openFolder, handleSave, handleUpdateSettings, handleCloseTab,
     handleSelectLanguage, handleCreateNode, handleRenameNode, handleMoveNode, handleDeleteNode,
     handleRenameProject, handleDeleteProject, handleImportFiles, layout,
   } = useWorkspace(showToast);
+  // 숨긴 언어는 그 파일을 열어 둔 동안에만 쓴다. 고르는 창에는 고를 수 있는 언어를 넘긴다.
+  const language = activeFile && languageOf(activeFile.name) === savedLanguage ? savedLanguage : shownLanguage(savedLanguage), choice = shownLanguage(language);
   const {
     sidebarOpen, setSidebarOpen, sidebarWidth, setSidebarWidth, rightPanelOpen, setRightPanelOpen,
     rightPanelWidth, setRightPanelWidth, portraitVizHeight, setPortraitVizHeight,
@@ -525,7 +528,7 @@ export function App() {
   // 문법과 그 문제는 두 언어로 되어 있다. JavaScript를 쓰는 중이면 Python을 먼저 보여 준다.
   const study: StudyLanguage = language === 'javascript' ? 'python' : language;
   const solver = useMemo<ProblemSolver>(() => ({
-    language, find: (id, lang) => findSolution(files, activeProjectId, id, lang), open: handleOpenSolution, hints,
+    language: choice, find: (id, lang) => findSolution(files, activeProjectId, id, lang), open: handleOpenSolution, hints,
     exam: { show: () => showExam(), locked: examLocked },
     own: { show: () => setOwnView({}) },
     fix: { show: topicId => setFixView({ topicId }) },
@@ -535,7 +538,7 @@ export function App() {
     today: { show: () => setTodayOpen(true) },
     sql: { show: () => setSqlOpen(true) },
     ...(theoryOn ? { cs: { show: () => setCsOpen(true) } } : {}),
-  }), [language, files, activeProjectId, handleOpenSolution, hints, showExam, examLocked, theoryOn]);
+  }), [choice, files, activeProjectId, handleOpenSolution, hints, showExam, examLocked, theoryOn]);
 
   const keepResult = () => {
     const file = executed.current.result;
@@ -549,7 +552,7 @@ export function App() {
   };
   /** 편집기의 코드를 교재에 담고 그 위에 필기한다. 원래 파일은 바꾸지 않는다. */
   const writeOnCode = () => {
-    if (!activeFile || activeFile.type !== 'file' || !languageOf(activeFile.name)) { showToast('필기할 Python, C나 JavaScript 파일을 먼저 여세요.'); return; }
+    if (!activeFile || activeFile.type !== 'file' || !languageOf(activeFile.name)) { showToast(`필기할 ${showJavaScript ? 'Python, C나 JavaScript' : 'Python이나 C'} 파일을 먼저 여세요.`); return; }
     if (!activeFile.content.trim()) { showToast('파일이 비어 있습니다. 빈 종이는 내 교재의 빈 필기장으로 만드세요.'); return; }
     setBookView({ pending: { ink: true, what: '코드', blocks: [{ type: 'code', language: languageOf(activeFile.name) ?? 'python', name: activeFile.name, code: activeFile.content }] } });
   };
@@ -1289,7 +1292,7 @@ export function App() {
       </div>}
 
       {exam.view && <div className="learning-panel"><Suspense fallback={null}>
-        <ExamDialog exam={exam} language={language} written={id => files.some(f => f.type === 'file' && f.name.startsWith(id) && !fixIdOf(f.name))}
+        <ExamDialog exam={exam} language={choice} written={id => files.some(f => f.type === 'file' && f.name.startsWith(id) && !fixIdOf(f.name))}
           toReading={exam.sheet ? undefined : () => { exam.close(); showReading(); }}
           stop={exam.grading && jobKind === 'practice' ? handleStop : undefined} review={problem => { exam.close(); if (problem.own) setOwnView({ id: problem.id }); else setShownProblem(problem); }} />
       </Suspense></div>}
@@ -1334,7 +1337,7 @@ export function App() {
           openSample={(name, code) => openGrammarFile(name, 'python', code)} />
       </Suspense></div>}
       {fixView && <div className="learning-panel"><Suspense fallback={null}>
-        <FixDialog close={() => setFixView(undefined)} initial={fixView} language={language} book={fixes} locked={examLocked}
+        <FixDialog close={() => setFixView(undefined)} initial={fixView} language={choice} book={fixes} locked={examLocked}
           written={(id, lang) => !!findNamed(files, activeProjectId, fixFileName(id, lang))} open={openFixFile} />
       </Suspense></div>}
       {handOpen && <div className="learning-panel"><Suspense fallback={null}>
@@ -1347,7 +1350,7 @@ export function App() {
           run={runSnippets} busy={jobKind !== null} stop={jobKind === 'practice' ? handleStop : undefined} current={activeFile?.type === 'file' ? activeFile : undefined} showToast={showToast} ask={() => { setOwnView(undefined); setAskView({}); }} />
       </Suspense></div>}
       {askView && <div className="learning-panel"><Suspense fallback={null}>
-        <AskDialog close={() => setAskView(undefined)} topicId={askView.topicId} language={language} exams={exams} review={review} book={ownProblems} setBook={setOwnProblems}
+        <AskDialog close={() => setAskView(undefined)} topicId={askView.topicId} language={choice} exams={exams} review={review} book={ownProblems} setBook={setOwnProblems}
           run={runSnippets} busy={jobKind !== null} stop={jobKind === 'practice' ? handleStop : undefined} done={id => { setAskView(undefined); setOwnView({ id }); }} showToast={showToast} />
       </Suspense></div>}
 

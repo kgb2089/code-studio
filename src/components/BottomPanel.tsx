@@ -1,3 +1,4 @@
+import { showJavaScript } from '../engines/shown';
 import { DiagnosticGuide, ExecutionGuide, ProblemList } from './DiagnosticGuide';
 import {
   AlertTriangle,
@@ -421,8 +422,8 @@ export function BottomPanel({
                 ) : (
                   <span>
                     {canAsk && !stdin ? '비워 두면 실행 중에 물어봅니다. 여기에 적으면 ' : '실행 전에 입력할 값을 미리 작성하세요. '}
-                    Python의 <code className="text-sky-400">input()</code>, C언어의{' '}
-                    <code className="text-emerald-400">scanf()</code>, JavaScript의 <code className="text-amber-500">prompt()</code>나 readline에 순서대로 전달됩니다.
+                    Python의 <code className="text-sky-400">input()</code>{showJavaScript ? ', ' : '과 '}C언어의{' '}
+                    <code className="text-emerald-400">scanf()</code>{showJavaScript && <>, JavaScript의 <code className="text-amber-500">prompt()</code>나 readline</>}에 순서대로 전달됩니다.
                   </span>
                 )}
                 <button

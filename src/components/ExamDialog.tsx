@@ -5,7 +5,7 @@ import { drawProblems, examPresets, examProblems, problemsOf, topicsIn, totalOf,
 import { isBlank } from '../learning/exam/grade';
 import { examMinutes, isPaused, isSameProblem, itemTopic, maxProblems, solved, weakTopics, type ExamItem, type ExamResult, type ExamSheet } from '../learning/exam/records';
 import { levels, type CodingProblem } from '../learning/problemBank';
-import { allLanguages } from '../engines/languages';
+import { shownLanguages } from '../engines/languages';
 import { languageLabel } from '../learning/problemSolve';
 import { topicPacks } from '../learning/topicProblems';
 import type { Language } from '../types/ide';
@@ -92,7 +92,7 @@ function Setup({ exam, language: first, written, showResult }: Props & { showRes
       {whole && <><p>고른 문제를 모두 냅니다. 난이도와 상관없이 {maxProblems}문제까지 고를 수 있습니다.</p>
         <div data-guide="ex-own" role="group" aria-label="시험에 낼 내 문제" className="exam-topics">{mine.map(problem => <label key={problem.id}><input type="checkbox" checked={marked.includes(problem.id)} disabled={!marked.includes(problem.id) && set.length >= maxProblems} onChange={event => setMarked(event.target.checked ? [...marked, problem.id] : marked.filter(id => id !== problem.id))} />
           <span>{problem.title}<small className="exam-note">{problem.level} · 숨겨진 테스트 {problem.own!.hidden.length}개</small></span></label>)}</div></>}
-      <div data-guide="ex-language" role="group" aria-label="시험 언어" className="exam-row">{allLanguages.map(value => <button key={value} type="button" className={plain} aria-pressed={language === value} onClick={() => setLanguage(value)}>{languageLabel(value)}</button>)}</div>
+      <div data-guide="ex-language" role="group" aria-label="시험 언어" className="exam-row">{shownLanguages.map(value => <button key={value} type="button" className={plain} aria-pressed={language === value} onClick={() => setLanguage(value)}>{languageLabel(value)}</button>)}</div>
       <ul data-guide="ex-rules" className="exam-rules">
         <li>실행, 실행 추적과 예시 채점은 평소처럼 쓸 수 있습니다. 힌트, 해설과 숨겨진 테스트는 제출한 뒤에 열립니다.</li>
         <li>앱을 닫아도 시간은 흐릅니다. 자리를 비울 때는 <b>멈춤</b>을 누르세요. 멈춘 횟수는 결과에 남습니다.</li>

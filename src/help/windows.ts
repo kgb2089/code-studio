@@ -1,3 +1,4 @@
+import { showJavaScript } from '../engines/shown';
 import type { HelpItem, HelpZone } from './topics';
 
 /** 따로 열리는 창의 설명. 창에는 data-guide-zone, 단추에는 data-guide를 단다. 한 창의 여러 화면을 모두 적어 두고 지금 보이는 것만 설명한다. */
@@ -9,13 +10,13 @@ const win = (id: WindowId, name: string, ...items: HelpItem[]): HelpWindow => ({
 // 문제 화면은 문제은행, 모의시험과 내 문제가 함께 쓴다.
 const text = item('work-text', '문제 설명', '무엇이 주어지고 무엇을 구하는지 적혀 있습니다. 아래로 내리면 입력의 순서와 값의 범위가 이어집니다.', '문제를 풀기 전에');
 const sample = item('work-sample', '입출력 예시', '왼쪽처럼 입력하면 오른쪽처럼 나와야 합니다. 입력 복사로 값을 그대로 가져갑니다.', '문제를 바르게 이해했는지 볼 때');
-const language = item('work-language', '풀이 언어', 'Python, C17과 JavaScript 가운데 풀 언어를 고릅니다. 언어마다 풀이 파일이 따로 있습니다.', '한 문제를 다른 언어로도 풀어 볼 때');
+const language = item('work-language', '풀이 언어', (showJavaScript ? 'Python, C17과 JavaScript' : 'Python과 C17') + ' 가운데 풀 언어를 고릅니다. 언어마다 풀이 파일이 따로 있습니다.', '한 문제를 다른 언어로도 풀어 볼 때');
 const rules = item('work-rules', '입출력 규칙', '고른 언어로 값을 읽고 찍는 방법입니다.', '출력 모양 때문에 틀릴까 걱정될 때');
 const start = item('work-start', '풀이 시작', '풀이 파일을 열고 창을 닫습니다. 쓰던 풀이가 있으면 이어서 엽니다. 채점은 테스트 케이스 탭에서 합니다.', '직접 풀어 볼 때');
 
 export const helpWindows: readonly HelpWindow[] = [
   win('settings', '설정',
-    item('set-engine', '실행 엔진', 'Python과 C17을 실행하는 부품입니다. 받았는지 보이고 다시 설치할 수 있습니다. JavaScript는 받지 않아도 됩니다.', '인터넷 없이 쓸 준비를 할 때'),
+    item('set-engine', '실행 엔진', 'Python과 C17을 실행하는 부품입니다. 받았는지 보이고 다시 설치할 수 있습니다.' + (showJavaScript ? ' JavaScript는 받지 않아도 됩니다.' : ''), '인터넷 없이 쓸 준비를 할 때'),
     item('set-package', '패키지 관리', 'NumPy, pandas, Matplotlib처럼 Python에 더해 쓰는 기능을 골라 받습니다.', '표나 그래프를 다룰 때'),
     item('set-theme', '화면 테마', '어두운 화면과 밝은 화면 가운데 하나를 고릅니다.', '밝은 곳에서 화면이 잘 안 보일 때'),
     item('set-font', '글꼴 크기', '막대를 밀어 코드의 글자 크기를 바꿉니다.', '글자가 작아 읽기 어려울 때'),
@@ -148,7 +149,7 @@ export const helpWindows: readonly HelpWindow[] = [
     item('fix-view', '보기', '전체, 남은 것과 고친 것 가운데 하나만 봅니다.', '아직 고치지 않은 것을 찾을 때'),
     item('fix-find', '난이도와 주제', '난이도나 주제를 골라 목록을 추립니다.', '방금 배운 주제를 연습할 때'),
     item('fix-row', '풀이 목록', '누르면 문제와 틀린 풀이가 나옵니다. 고친 언어와 실수의 종류도 함께 보입니다.', '고칠 풀이를 고를 때'),
-    item('fix-language', '고칠 언어', '같은 실수가 있는 Python, C17, JavaScript 풀이 가운데 하나를 고릅니다.', '다른 언어로도 고쳐 볼 때'),
+    item('fix-language', '고칠 언어', '같은 실수가 있는 ' + (showJavaScript ? 'Python, C17, JavaScript' : 'Python과 C17') + ' 풀이 가운데 하나를 고릅니다.', '다른 언어로도 고쳐 볼 때'),
     item('fix-code', '틀린 풀이', '예시는 통과하지만 다른 입력에서 틀리는 코드입니다.', '파일을 열기 전에 먼저 읽어 볼 때'),
     item('fix-start', '고치기 시작', '틀린 풀이를 새 파일로 엽니다. 아래쪽 테스트 케이스에 고치는 차례가 나옵니다.', '틀린 곳을 찾기 시작할 때')),
   win('hand', '손으로 추적하기',

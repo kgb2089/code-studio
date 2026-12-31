@@ -1,4 +1,4 @@
-import { extensionOf, languageOf } from '../engines/languages';
+import { extensionOf, fileExtensionText, languageOf } from '../engines/languages';
 import { readDaily } from '../learning/daily';
 import { readExams, restoreExams } from '../learning/exam/records';
 import { readGrammar } from '../learning/grammar/records';
@@ -606,7 +606,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
       const nodes = await importLooseFiles(fileList, activeProjectId, parentId);
       if (restoreLock.current || epoch !== workspaceEpoch.current) return;
       if (nodes.length === 0) {
-        showToast('지원 형식(.py, .c, .h, .js, .txt) 파일이 없습니다.');
+        showToast(`지원 형식(${fileExtensionText}) 파일이 없습니다.`);
         return;
       }
       setFiles((prev) => [...prev, ...nodes]);

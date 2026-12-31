@@ -5,7 +5,7 @@ import type { RunSnippets } from '../learning/exam/grade';
 import { tryAnswer, type Checked } from '../learning/own/check';
 import { issuesOf, limits, testName, type OwnFields, type OwnIssue } from '../learning/own/records';
 import { levels } from '../learning/problemBank';
-import { allLanguages, runnableLanguage } from '../engines/languages';
+import { allLanguages, languagesWith, runnableLanguage } from '../engines/languages';
 import { languageLabel } from '../learning/problemSolve';
 import type { FileNode, Language } from '../types/ide';
 
@@ -122,7 +122,7 @@ export function OwnEditor({ id, initial, resumed, keep, save, discard, run, busy
       {issueAt('hidden') && <p className="own-issue">{issueAt('hidden')}</p>}</section>
     <section className="exam-stack"><h3>힌트와 풀이</h3><p>둘 다 비워도 됩니다. 풀이를 적으면 테스트의 기대 출력이 맞는지 바로 확인할 수 있습니다.</p>
       <Field name="힌트" issue={issueAt('hint')}><textarea data-at="hint" rows={2} value={fields.hint} onChange={event => set({ hint: event.target.value })} /></Field>
-      <div data-guide="own-answer" role="group" aria-label="풀이 언어" className="exam-row">{allLanguages.map(value => <button key={value} type="button" className={plain} aria-pressed={lang === value} onClick={() => { setLang(value); setMessage(''); }}>{languageLabel(value)}{fields.answers[value]?.trim() ? ' · 적음' : ''}</button>)}
+      <div data-guide="own-answer" role="group" aria-label="풀이 언어" className="exam-row">{languagesWith(value => initial.answers[value] || fields.answers[value]).map(value => <button key={value} type="button" className={plain} aria-pressed={lang === value} onClick={() => { setLang(value); setMessage(''); }}>{languageLabel(value)}{fields.answers[value]?.trim() ? ' · 적음' : ''}</button>)}
         {fits && <button type="button" className={plain} onClick={() => set({ answers: { ...fields.answers, [lang]: fits.content } })}>편집기의 {fits.name} 넣기</button>}</div>
       <Field name={languageLabel(lang) + ' 풀이'} issue={issueAt(`answer-${lang}`)}><textarea {...code} data-at={`answer-${lang}`} className="own-code" rows={7} value={answer} onChange={event => set({ answers: { ...fields.answers, [lang]: event.target.value } })} /></Field>
       <div className="exam-row">

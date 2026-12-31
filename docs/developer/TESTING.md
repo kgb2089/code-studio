@@ -1,6 +1,6 @@
 # 검증 절차와 기준 결과
 
-2026-12-31 · 앱 v1.0.0 · 5차 개발 130단계 완료 · 127단계까지 배포 완료 [12f255e](https://github.com/kgb2089/code-studio/commit/12f255e1430355b050f4caacf61fcec29fe2f33e) · 128~130단계는 배포 전
+2026-12-31 · 앱 v1.0.0 · 5차 개발 131단계 완료 · 130단계까지 배포 완료 [1273da1](https://github.com/kgb2089/code-studio/commit/1273da1f72abe272d8e18c6a824dacf19522fa3d) · 131단계는 배포 전
 
 ## 재현 순서
 
@@ -195,6 +195,7 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [cs-lang-ui](../../tests/cs-lang-ui.test.ts) | 13 | 일곱 주제의 모든 실습을 끝까지 하기, 자라는 나무, 불리지 않은 함수, 힙의 자리, 두 영역의 출력, 정적 링크, 전달 방법의 화면 |
 | [cs-system](../../tests/cs-system.test.ts) | 17 | 여섯 가지 상황 나누기, 설명의 기계어를 실행한 결과, 스택 프레임, 분기 거리, 구조체의 주소, 기호표와 링커, 부모와 자식의 변수, 파일의 번호와 위치 |
 | [cs-system-ui](../../tests/cs-system-ui.test.ts) | 11 | 여섯 주제의 모든 실습을 끝까지 하기, 구조체의 주소, 분기, 스택, 기호표와 링커, 두 프로세스와 파일 위치의 화면 |
+| [js-hidden](../../tests/js-hidden.test.ts) | 6 | 고르는 언어와 읽는 언어, 사용법과 첫 화면의 글, 언어 단추와 상태, 문제은행과 모의시험의 언어, 이전 .js 파일의 실행, 풀어 둔 문제의 언어 |
 | [run-diff](../../tests/run-diff.test.ts) | 149 | 예제 28개와 예시 풀이 24개에 뜻이 바뀌지 않는 수정을 해도 차이 없음, 틀린 풀이 24개를 고친 경우, 갈라진 줄과 값, 이름 변경, 주소와 초기화하지 않은 값, 한도와 오류 |
 | [run-diff-ui](../../tests/run-diff-ui.test.ts) | 8 | 자동 기억과 고정, 같은 입력으로 이어서 실행, 달라진 곳 이동, 중단, 결과 비우기, 파일별 기억, 저장소 보존과 재시작 |
 | [record-search](../../tests/record-search.test.ts) | 124 | 예제 28개와 예시 풀이 24개에서 조건부 중단점의 실제 결과와 기록 검색 대조, 큰 수·문자열·중첩 자료, 기록에 없는 값, 두 시점의 차이 |
@@ -223,7 +224,13 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [workflow](../../tests/workflow.test.ts) | 8 | Python·C17 각각 백업 v1·v2에서 편집·저장·실행·추적·채점과 재시작 후 결과 대조, 깊이 1·36 |
 | [deep-paths](../../tests/deep-paths.test.ts) | 31 | 전체 경로, 진단 ID, 순환·누락·충돌, 단일 및 전체 ZIP, 빈 폴더, 이름 길이와 부가 정보 구별 |
 
-총 203개 파일 8,164건이 통과했다. 129단계의 8,064건에 100건을 추가했다. 과목이 늘어 기대하는 값만 고쳤다. [cs-content](../../tests/cs-content.test.ts)는 과목의 주제 수, [cs-essays](../../tests/cs-essays.test.ts)는 열한째 문제를 살피는 과목, [exam-scope](../../tests/exam-scope.test.ts)는 범위로 보이는 주제의 목록, [exam-weight](../../tests/exam-weight.test.ts)는 셈에서 빼는 과목이다. 나머지 파일의 통과 수는 129단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+총 204개 파일 8,170건이 통과했다. 130단계의 8,164건에 6건을 추가했다. JavaScript 화면을 다루는 [js-app](../../tests/js-app.test.ts), [js-problems](../../tests/js-problems.test.ts), [js-problems-ui](../../tests/js-problems-ui.test.ts), [ask-ui](../../tests/ask-ui.test.ts), [fix-ui](../../tests/fix-ui.test.ts), [hand-ui](../../tests/hand-ui.test.ts)에는 숨긴 것을 켜는 한 줄을 더했다. 검사의 내용은 바꾸지 않았다. 나머지 파일의 통과 수는 130단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+
+### 131단계 · JavaScript 숨기기
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. Chrome에서 첫 화면, 설정, 표준 입력, 문제 풀기와 문제은행을 폭 1024와 390으로 열어 보이는 글에 JavaScript가 없는 것을 확인했다.
+3. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
 
 ### 130단계 · 시스템 프로그래밍
 

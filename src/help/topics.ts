@@ -1,3 +1,5 @@
+import { fileExtensionText } from '../engines/languages';
+import { showJavaScript } from '../engines/shown';
 /** 화면 설명의 내용. id는 단추에 단 data-help와 같다. */
 export interface HelpItem { id: string; name: string; what: string; when: string; /** 여러 번 나오면 처음 보이는 하나만 가리킨다. */ first?: true }
 export type ZoneId = 'top' | 'side' | 'edit' | 'result' | 'right' | 'state';
@@ -8,7 +10,7 @@ const first = (...text: Parameters<typeof item>): HelpItem => ({ ...item(...text
 export const helpZones: readonly HelpZone[] = [
   { id: 'top', name: '위쪽 막대', items: [
     item('toggle', '왼쪽 목록 여닫기', '파일과 학습 주제가 있는 왼쪽 목록을 숨기거나 다시 보여 줍니다.', '코드를 넓게 보고 싶을 때'),
-    item('language', '언어 고르기', 'Python 3, C17과 JavaScript 가운데 하나를 고릅니다. 그 언어로 쓴 파일이 있으면 함께 열립니다.', '같은 문제를 다른 언어로도 풀어 볼 때'),
+    item('language', '언어 고르기', (showJavaScript ? 'Python 3, C17과 JavaScript' : 'Python 3과 C17') + ' 가운데 하나를 고릅니다. 그 언어로 쓴 파일이 있으면 함께 열립니다.', '같은 문제를 다른 언어로도 풀어 볼 때'),
     item('run', '실행', '지금 연 파일을 처음부터 끝까지 실행하고 결과를 보여 줍니다. 단축키는 Cmd+Enter입니다. 실행하는 동안에는 중단 단추로 바뀝니다.', '코드가 맞게 도는지 바로 보고 싶을 때'),
     item('trace', '실행 추적', '실행한 과정을 한 단계씩 나누어 변수와 배열이 어떻게 바뀌는지 그림으로 보여 줍니다.', '답이 틀렸는데 어디서 잘못됐는지 모를 때'),
     item('learn', '학습 모드', '자료구조와 알고리즘 34개 주제, 문법과 문제은행이 열립니다. 연 뒤에 사용법을 다시 누르면 그 화면의 설명이 나옵니다.', '개념을 배우거나 문제를 풀 때'),
@@ -20,7 +22,7 @@ export const helpZones: readonly HelpZone[] = [
     item('side-tabs', '목록 바꾸기', '파일 목록, 프로젝트 목록과 학습 주제 목록을 오갑니다.', '다른 프로젝트를 열거나 학습 주제를 고를 때'),
     item('file-add', '파일 정리', '왼쪽부터 새 파일, 새 폴더, 파일 앱에서 가져오기, 지금 파일 삭제입니다.', '폴더로 나누어 정리할 때'),
     item('file-row', '파일 목록', '이름을 누르면 파일이 열립니다. 오른쪽의 작은 단추로 내보내기, 옮기기, 이름 변경과 삭제를 합니다.', '파일 하나만 따로 보내거나 이름을 바꿀 때'),
-    item('file-new', '새 파일과 불러오기', '빈 파일을 만들거나 기기에 있는 .py, .c, .h, .js, .txt 파일을 가져옵니다.', '새 코드를 시작할 때'),
+    item('file-new', '새 파일과 불러오기', '빈 파일을 만들거나 기기에 있는 ' + fileExtensionText + ' 파일을 가져옵니다.', '새 코드를 시작할 때'),
     item('file-keep', '변경 이력', '예전 코드를 날짜마다 보관합니다. 파일 하나나 프로젝트 전체를 그때로 되돌립니다.', '고치기 전 코드로 돌아갈 때'),
     item('file-write', '코드에 필기', '지금 연 코드 위에 Apple Pencil이나 손가락으로 씁니다. 쓴 것은 내 교재에 담깁니다.', '코드를 손으로 풀이할 때'),
     item('file-recent', '최근 작업 파일', '방금까지 열었던 파일입니다. 누르면 바로 열립니다.', '여러 파일을 번갈아 고칠 때'),

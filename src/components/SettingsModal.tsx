@@ -1,3 +1,4 @@
+import { showJavaScript } from '../engines/shown';
 import { useRef } from 'react';
 import {
   Archive,
@@ -220,10 +221,10 @@ export function SettingsModal({
                 <Package className="h-3.5 w-3.5" /><span>패키지 관리</span></button>
             </div>
             {renderEngineCard('c', 'C17 컴파일러 (YoWASP Clang/LLVM + WASI)', cEngine)}
-            <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+            {showJavaScript && <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
               <b className="text-xs text-[var(--text-primary)]">JavaScript</b>
               <p className="m-0 mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">브라우저가 직접 실행하므로 따로 받지 않습니다. 오프라인에서도 바로 실행됩니다.</p>
-            </div>
+            </div>}
           </section>
 
           {/* 2. 에디터 및 실행 설정 */}

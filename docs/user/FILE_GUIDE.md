@@ -288,3 +288,5 @@ CS 이론의 과목 목록, 내용, 채점과 계산은 [cs](../../src/learning/
 프로그래밍 언어론의 설명과 문제는 [concept](../../src/learning/cs/lang/concept.ts), [syntax](../../src/learning/cs/lang/syntax.ts), [types](../../src/learning/cs/lang/types.ts), [flow](../../src/learning/cs/lang/flow.ts), [binding](../../src/learning/cs/lang/binding.ts), [scope](../../src/learning/cs/lang/scope.ts), [call](../../src/learning/cs/lang/call.ts)입니다. 검사는 [cs-lang](../../tests/cs-lang.test.ts)과 [cs-lang-ui](../../tests/cs-lang-ui.test.ts)입니다.
 
 시스템 프로그래밍의 설명과 문제는 [data](../../src/learning/cs/system/data.ts), [branch](../../src/learning/cs/system/branch.ts), [frame](../../src/learning/cs/system/frame.ts), [link](../../src/learning/cs/system/link.ts), [process](../../src/learning/cs/system/process.ts), [fileio](../../src/learning/cs/system/fileio.ts)입니다. 검사는 [cs-system](../../tests/cs-system.test.ts)과 [cs-system-ui](../../tests/cs-system-ui.test.ts)입니다.
+
+JavaScript를 화면에서 숨기고 보이는 값은 [shown](../../src/engines/shown.ts)에 있습니다. 검사는 [js-hidden](../../tests/js-hidden.test.ts)입니다.

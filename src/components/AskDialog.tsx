@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ClipboardCopy, MessageSquarePlus, X } from 'lucide-react';
-import { allLanguages } from '../engines/languages';
+import { shownLanguages } from '../engines/languages';
 import { ALL_LEARNING_TOPICS, getLearningTopicById } from '../learning';
 import { checkAsked, languageFrom, repairText, type Asked } from '../learning/ask/check';
 import { readAnswer } from '../learning/ask/read';
@@ -140,7 +140,7 @@ export function AskDialog({ close, topicId, language: first, exams, review, book
           <label className="own-field"><b>난이도</b><select value={level} onChange={event => setLevel(event.target.value as Level)}>{levels.map(each => <option key={each}>{each}</option>)}</select></label>
           <label className="own-field"><b>문제 수</b><select value={count} onChange={event => setCount(Number(event.target.value))}>{askCounts.map(each => <option key={each} value={each}>{each}문제</option>)}</select></label></div>
         {(topic === 'weak' || topic === 'mix') && <p>이번 주제 · <b>{titles(topicIds)}</b></p>}
-        <div data-guide="ask-language" className="bank-languages" role="group" aria-label="풀이 언어">{allLanguages.map(each => <button key={each} type="button" aria-pressed={each === language} onClick={() => setLanguage(each)}>{languageLabel(each)}</button>)}</div>
+        <div data-guide="ask-language" className="bank-languages" role="group" aria-label="풀이 언어">{shownLanguages.map(each => <button key={each} type="button" aria-pressed={each === language} onClick={() => setLanguage(each)}>{languageLabel(each)}</button>)}</div>
         <p className="exam-note">앱에서 검사할 풀이의 언어입니다. 받은 문제는 어느 언어로나 풀 수 있습니다.</p>
         <label data-guide="ask-note" className="own-field"><b>더 바라는 것</b><small>비워도 됩니다.</small><input type="text" maxLength={noteLimit} value={note} placeholder="축구 이야기로, 두 배열을 함께 쓰는 문제로" onChange={event => setNote(event.target.value)} /></label>
         <div className="exam-row"><button data-guide="ask-copy" type="button" className={main} onClick={() => void copyRequest()}><ClipboardCopy size={16} aria-hidden />요청문 복사</button>

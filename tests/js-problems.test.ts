@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { runJavaScript } from '../src/engines/js/runner';
 import { isBlank } from '../src/learning/exam/grade';
 import { examFileName, readExams, startExam } from '../src/learning/exam/records';
@@ -12,6 +12,9 @@ import { ioRules, otherLanguages, problemOfFile, solutionName, solveHere, starte
 import { isReviewName } from '../src/learning/todayFiles';
 import { loadTopic, topicPacks } from '../src/learning/topicProblems';
 import type { ExecutionResult } from '../src/types/ide';
+
+// 화면에서 숨긴 JavaScript를 켜고 확인한다.
+vi.mock('../src/engines/shown', () => ({ showJavaScript: true }));
 
 const run = (code: string, stdin: string) => runJavaScript({ filename: 'main.js', files: { 'main.js': code }, stdin });
 const settle = (text: string) => text.trim().split('\n').map(line => line.trimEnd()).join('\n');

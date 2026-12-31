@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Code2 } from 'lucide-react';
-import { allLanguages, languageInfo } from '../engines/languages';
+import { allLanguages, languageInfo, languagesWith } from '../engines/languages';
 import type { FileNode, Language } from '../types/ide';
 import type { CodingProblem } from '../learning/problemBank';
 import type { HintState } from './ProblemHints';
@@ -68,7 +68,7 @@ export function ProblemSolve({ problem, solver, language, setLanguage, done }: {
   return <section className="bank-solve" aria-label="풀이 시작">
     <h3><Code2 size={16} aria-hidden />직접 풀기</h3>
     <div data-guide="work-language" className="bank-languages" role="group" aria-label="풀이 언어">
-      {allLanguages.map(lang => <button key={lang} type="button" aria-pressed={lang === language}
+      {languagesWith(lang => solver.find(problem.id, lang)).map(lang => <button key={lang} type="button" aria-pressed={lang === language}
         onClick={() => setLanguage(lang)}>{languageLabel(lang)}</button>)}
     </div>
     <div data-guide="work-rules" className="bank-rules">

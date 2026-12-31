@@ -16,6 +16,9 @@ import { readBook } from '../src/textbook/records';
 import type { ExecutionResult, FileNode, WorkspaceSession } from '../src/types/ide';
 import { formatCode } from '../src/utils/formatter';
 
+// 화면에서 숨긴 JavaScript를 켜고 확인한다.
+vi.mock('../src/engines/shown', () => ({ showJavaScript: true }));
+
 let editor: { activeFile: FileNode };
 vi.mock('../src/components/EditorPane', () => ({ EditorPane: (props: typeof editor) => { editor = props; return null; } }));
 const failed = (message: string): ExecutionResult => ({ language: 'javascript', ok: false, stdout: '', stderr: message, diagnostics: [{ file: 'main.js', line: 1, column: 1, severity: 'error', message }], exitCode: 1, executionTimeMs: 1, terminatedReason: 'runtime_error' });
