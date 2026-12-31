@@ -47,7 +47,7 @@ export function createPathResolver(files: readonly FileNode[]) {
       if (node.parentId === null) break;
       const parent: FileNode | undefined = byId.get(node.parentId);
       if (!parent || parent.type !== 'folder' || parent.projectId !== node.projectId) {
-        throw new ProjectPathError('같은 프로젝트에 올바른 부모 폴더가 없습니다.');
+        throw new ProjectPathError('올바른 부모 폴더가 없습니다.');
       }
       node = parent;
     }

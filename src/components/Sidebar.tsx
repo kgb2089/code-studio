@@ -18,11 +18,11 @@ import {
   FolderPlus,
   FolderTree,
   MoveRight,
-  Plus,
+  Settings2,
   Trash2,
   Upload,
 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FileNode, Language, Project, SidebarTab } from '../types/ide';
 import type { DialogRequest } from './DialogModal';
 import { SidebarLearning, type SidebarStudy } from './SidebarLearning';
@@ -54,6 +54,9 @@ interface SidebarProps {
   onOpenHistory: () => void;
   onWriteCode: () => void;
 }
+
+const wide = 'flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]';
+const small = 'flex min-h-11 min-w-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-left text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]';
 
 export function Sidebar({
   tab,
@@ -93,10 +96,14 @@ export function Sidebar({
     [files, activeProjectId]
   );
 
-  // 삭제한 폴더나 다른 프로젝트의 폴더를 새 파일의 부모로 전달하지 않는다.
+  // 삭제한 폴더나 다른 프로젝트의 것을 새 파일의 부모로 전달하지 않는다.
   const selectedFolderId = selection && projectFiles.some(f => f.id === selection && f.type === 'folder')
     ? selection : null;
-  const activeProject = projects.find((p) => p.id === activeProjectId);
+  const activeProject = projects.find((p) => p.id === activeProjectId), selectedFolder = projectFiles.find(file => file.id === selectedFolderId);
+  // 폴더는 하나만 펼친다. 다른 폴더를 누르면 앞의 것은 접히고, 열어 둔 파일은 바뀌지 않는다.
+  const [folded, setFolded] = useState(false), [managing, setManaging] = useState(false);
+  useEffect(() => { setFolded(false); setManaging(false); }, [activeProjectId]);
+  const openProject = (id: string, open: boolean) => { if (id === activeProjectId) setFolded(open); else onSelectProject(id); };
 
   const recentFiles = useMemo(() => {
     const byId = new Map(files.map((f) => [f.id, f]));
@@ -170,7 +177,7 @@ export function Sidebar({
 
   const handlePromptMove = (node: FileNode) => {
     const options: Array<{ id: string | null; label: string }> = [
-      { id: null, label: '프로젝트 루트 (최상위)' },
+      { id: null, label: `${activeProject?.name ?? '폴더'} (맨 바깥)` },
       ...moveTargets(node, projectFiles)
         .map((f) => ({ id: f.id, label: f.name })),
     ];
@@ -339,188 +346,50 @@ export function Sidebar({
         }}
       />
 
-      {/* 사이드바 3탭 헤더 */}
-      <div data-help="side-tabs" className="grid grid-cols-3 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] p-1 gap-1 shrink-0">
-        <button
-          type="button"
-          onClick={() => onChangeTab('explorer')}
-          className={`flex items-center justify-center gap-1 py-1.5 rounded-md text-[11px] font-semibold transition-colors ${
-            tab === 'explorer'
-              ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          <FolderTree className="w-3.5 h-3.5" />
-          <span>탐색기</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onChangeTab('projects')}
-          className={`flex items-center justify-center gap-1 py-1.5 rounded-md text-[11px] font-semibold transition-colors ${
-            tab === 'projects'
-              ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          <Archive className="w-3.5 h-3.5" />
-          <span>프로젝트</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onChangeTab('learning')}
-          className={`flex items-center justify-center gap-1 py-1.5 rounded-md text-[11px] font-semibold transition-colors ${
-            tab === 'learning'
-              ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm'
-              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          <BookOpen className="w-3.5 h-3.5" />
-          <span>학습</span>
-        </button>
+      {/* 배울 것과 내가 쓴 것 */}
+      <div data-help="side-tabs" className="grid grid-cols-2 border-b border-[var(--border-subtle)] bg-[var(--bg-root)] p-1 gap-1 shrink-0">
+        {([['learning', '배우기', BookOpen], ['explorer', '내 파일', FolderTree]] as const).map(([id, name, Icon]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => onChangeTab(id)}
+          className={`flex min-h-11 items-center justify-center gap-1.5 rounded-md text-[13px] font-semibold transition-colors ${tab === id ? 'bg-[var(--bg-surface)] text-[var(--accent)] shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}>
+          <Icon className="w-4 h-4" aria-hidden /><span>{name}</span></button>)}
       </div>
 
-      {/* 1. 파일 탐색기 탭 */}
+      {/* 1. 내 파일. 폴더(저장 형식의 이름은 project)를 모두 늘어놓고 하나만 펼친다. */}
       {tab === 'explorer' && (
         <div className="flex flex-col flex-1 min-h-0">
-          <div className="flex items-center justify-between px-2.5 py-2 border-b border-[var(--border-subtle)] gap-1">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold truncate text-[var(--text-primary)]">
-                  {activeProject?.name || '프로젝트'}
-                </span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded shrink-0 ${
-                    activeProject?.isExample
-                      ? 'bg-sky-500/15 text-sky-400'
-                      : 'bg-emerald-500/15 text-emerald-400'
-                  }`}
-                >
-                  {activeProject?.isExample ? '예제' : '내 코드'}
-                </span>
-              </div>
-              {selectedFolderId && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedFolderId(null)}
-                  className="text-[10px] text-amber-400 hover:underline"
-                >
-                  선택 폴더 해제 (루트에 생성)
-                </button>
-              )}
-            </div>
-
-            <div data-help="file-add" className="flex items-center gap-0.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => handlePromptCreate('file')}
-                title="새 파일"
-                className="p-1.5 rounded hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              >
-                <FilePlus className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handlePromptCreate('folder')}
-                title="새 폴더"
-                className="p-1.5 rounded hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              >
-                <FolderPlus className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                title="파일 앱에서 가져오기"
-                className="p-1.5 rounded hover:bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              >
-                <Upload className="w-3.5 h-3.5" />
-              </button>
-              {activeFileId && projectFiles.some((f) => f.id === activeFileId) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const target = projectFiles.find((f) => f.id === activeFileId);
-                    if (target) {
-                      onOpenDialog({
-                        kind: 'confirm',
-                        title: '현재 파일 삭제',
-                        message: `"${target.name}" 파일을 삭제하시겠습니까?`,
-                        confirmLabel: '삭제',
-                        danger: true,
-                        onConfirm: () => onDeleteNode(target.id),
-                      });
-                    }
-                  }}
-                  title="현재 파일 삭제"
-                  aria-label="현재 파일 삭제"
-                  className="p-1.5 rounded hover:bg-rose-500/20 text-rose-400"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
+          <div className="scroll-pane flex-1 p-1.5 space-y-1">
+            {projects.map(project => {
+              const open = project.id === activeProjectId && !folded, count = files.filter(file => file.projectId === project.id && file.type === 'file').length;
+              return <section key={project.id} aria-label={`${project.name} 폴더`} className={`rounded-lg border ${open ? 'border-[var(--border-strong)] bg-[var(--bg-surface)]' : 'border-transparent'}`}>
+                <button data-help="project-card" type="button" aria-expanded={open} onClick={() => openProject(project.id, open)} className="flex min-h-11 w-full items-center gap-1.5 rounded-lg px-1.5 text-left text-[13px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]">
+                  {open ? <ChevronDown className="w-4 h-4 shrink-0" aria-hidden /> : <ChevronRight className="w-4 h-4 shrink-0" aria-hidden />}
+                  {open ? <FolderOpen className="w-4 h-4 shrink-0 text-amber-400" aria-hidden /> : <Folder className="w-4 h-4 shrink-0 text-amber-400" aria-hidden />}
+                  <span className="min-w-0 flex-1 truncate">{project.name}</span>
+                  {project.isExample && <span className="shrink-0 rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] text-sky-400">예제</span>}
+                  <span className="shrink-0 text-[11px] font-normal text-[var(--text-secondary)]">{count}개</span></button>
+                {open && <div className="space-y-0.5 px-1 pb-1">
+                  {renderTree(null, 0)}
+                  {!projectFiles.length && <p className="px-2 py-3 text-xs text-[var(--text-secondary)]">아직 파일이 없습니다. 새 파일을 만들거나 기기에서 가져오세요.</p>}
+                  {selectedFolder && <p className="px-2 pt-1 text-[11px] text-[var(--text-secondary)]">새 파일은 ‘{selectedFolder.name}’ 안에 만듭니다.</p>}
+                  <div data-help="file-new" className="grid grid-cols-2 gap-1 pt-1">
+                    <button type="button" className={small} onClick={() => handlePromptCreate('file')}><FilePlus className="w-4 h-4 shrink-0 text-sky-400" aria-hidden />새 파일</button>
+                    <button type="button" className={small} onClick={() => fileInputRef.current?.click()}><Upload className="w-4 h-4 shrink-0 text-emerald-400" aria-hidden />가져오기</button></div>
+                  <button data-help="project-manage" type="button" aria-expanded={managing} className={`${small} w-full`} onClick={() => setManaging(!managing)}><Settings2 className="w-4 h-4 shrink-0" aria-hidden />폴더 관리{managing ? <ChevronDown className="ml-auto w-4 h-4 shrink-0" aria-hidden /> : <ChevronRight className="ml-auto w-4 h-4 shrink-0" aria-hidden />}</button>
+                  {managing && <div className="grid grid-cols-2 gap-1">
+                    <button data-help="project-change" type="button" className={small} onClick={() => onOpenDialog({ kind: 'prompt', title: '폴더 이름 바꾸기', initialValue: project.name, confirmLabel: '바꾸기', onConfirm: next => { if (next !== project.name) onRenameProject(project.id, next); } })}><Edit3 className="w-4 h-4 shrink-0" aria-hidden />이름 바꾸기</button>
+                    <button data-help="project-change" type="button" className={small} onClick={() => onExportProjectZip(project.id)}><Download className="w-4 h-4 shrink-0" aria-hidden />ZIP 받기</button>
+                    <button data-help="file-add" type="button" className={small} onClick={() => handlePromptCreate('folder')}><FolderPlus className="w-4 h-4 shrink-0" aria-hidden />안에 폴더</button>
+                    <button data-help="project-change" type="button" disabled={projects.length < 2} className={`${small} text-rose-400 disabled:opacity-40`} onClick={() => onOpenDialog({ kind: 'confirm', title: '폴더 지우기', message: `"${project.name}" 폴더와 그 안의 모든 파일을 지우시겠습니까?`, confirmLabel: '지우기', danger: true, onConfirm: () => onDeleteProject(project.id) })}><Trash2 className="w-4 h-4 shrink-0" aria-hidden />지우기</button>
+                    <p className="col-span-2 px-1 py-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">C 파일 여러 개를 함께 실행하려면 같은 폴더에 두세요.</p></div>}
+                </div>}</section>;
+            })}
+            <div data-help="project-new" className="grid grid-cols-2 gap-1 pt-1">
+              <button type="button" className={wide} onClick={() => onOpenDialog({ kind: 'prompt', title: '새 폴더 만들기', message: '과목이나 과제별로 나누어 담습니다. 함께 실행할 C 파일은 같은 폴더에 두세요.', placeholder: '예: 알고리즘 연습', initialValue: '', confirmLabel: '만들기', onConfirm: name => { setFolded(false); onCreateProject(name); } })}><FolderPlus className="w-4 h-4 shrink-0 text-amber-400" aria-hidden />새 폴더</button>
+              <button type="button" className={wide} onClick={() => zipInputRef.current?.click()}><Archive className="w-4 h-4 shrink-0" aria-hidden />ZIP 열기</button></div>
           </div>
 
-          <div className="scroll-pane flex-1 p-1.5 space-y-0.5">
-            {renderTree(null, 0)}
-            {projectFiles.length === 0 && (
-              <div className="text-xs text-[var(--text-muted)] text-center py-6 space-y-2.5 px-2">
-                <p className="m-0">파일이 없습니다. 새 파일을 만들거나 파일 앱에서 불러오세요.</p>
-                <div className="flex items-center justify-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handlePromptCreate('file')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-[var(--text-primary)] font-medium text-[11px]"
-                  >
-                    <FilePlus className="w-3.5 h-3.5 text-sky-400" />
-                    <span>새 파일</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-medium text-[11px]"
-                  >
-                    <Upload className="w-3.5 h-3.5" />
-                    <span>파일 불러오기</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 하단 빠른 파일 추가 / 불러오기 바 */}
           <div className="grid grid-cols-2 gap-1.5 p-2 border-t border-[var(--border-subtle)] bg-[var(--bg-root)]/60 shrink-0">
-            <button data-help="file-new"
-              type="button"
-              onClick={() => handlePromptCreate('file')}
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
-            >
-              <FilePlus className="w-3.5 h-3.5 text-sky-400" />
-              <span>새 파일</span>
-            </button>
-            <button data-help="file-new"
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
-            >
-              <Upload className="w-3.5 h-3.5 text-emerald-400" />
-              <span>파일 불러오기</span>
-            </button>
-            <button data-help="file-keep"
-              type="button"
-              onClick={onOpenHistory}
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
-            >
-              <History className="w-3.5 h-3.5 text-violet-400" />
-              <span>변경 이력</span>
-            </button>
-            <button data-help="file-write"
-              type="button"
-              onClick={onWriteCode}
-              className="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-primary)]"
-            >
-              <PenLine className="w-3.5 h-3.5 text-rose-400" />
-              <span>코드에 필기</span>
-            </button>
+            <button data-help="file-keep" type="button" onClick={onOpenHistory} className={wide}><History className="w-4 h-4 shrink-0 text-violet-400" aria-hidden />변경 이력</button>
+            <button data-help="file-write" type="button" onClick={onWriteCode} className={wide}><PenLine className="w-4 h-4 shrink-0 text-rose-400" aria-hidden />코드에 필기</button>
           </div>
 
           {/* 최근 작업 파일 */}
@@ -536,7 +405,7 @@ export function Sidebar({
                     key={rf.id}
                     type="button"
                     onClick={() => onSelectFile(rf.id)}
-                    className={`w-full flex items-center gap-1.5 px-2 py-1 rounded text-xs text-left truncate transition-colors ${
+                    className={`w-full flex min-h-8 items-center gap-1.5 px-2 py-1 rounded text-xs text-left truncate transition-colors ${
                       rf.id === activeFileId
                         ? 'bg-[var(--bg-elevated)] text-[var(--accent)] font-medium'
                         : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
@@ -552,134 +421,7 @@ export function Sidebar({
         </div>
       )}
 
-      {/* 2. 프로젝트 관리 탭 */}
-      {tab === 'projects' && (
-        <div className="flex flex-col flex-1 min-h-0">
-          <div data-help="project-new" className="p-2 border-b border-[var(--border-subtle)] flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
-                onOpenDialog({
-                  kind: 'prompt',
-                  title: '새 프로젝트 만들기',
-                  message: '새 프로젝트 이름을 입력하세요.',
-                  placeholder: '예: 알고리즘 연습',
-                  initialValue: '',
-                  confirmLabel: '만들기',
-                  onConfirm: (name) => onCreateProject(name),
-                });
-              }}
-              className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>새 프로젝트</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => zipInputRef.current?.click()}
-              title="ZIP 백업 복원"
-              className="flex items-center gap-1 py-1.5 px-2.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] text-xs font-medium text-[var(--text-primary)]"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              <span>ZIP 복원</span>
-            </button>
-          </div>
-
-          <div className="scroll-pane flex-1 p-2 space-y-2">
-            {projects.map((p) => {
-              const isSelected = p.id === activeProjectId;
-              const count = files.filter((f) => f.projectId === p.id && f.type === 'file').length;
-              return (
-                <div data-help="project-card"
-                  key={p.id}
-                  onClick={() => onSelectProject(p.id)}
-                  className={`p-2.5 rounded-lg border cursor-pointer transition-colors ${
-                    isSelected
-                      ? 'bg-sky-500/10 border-sky-400/50'
-                      : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-1">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-bold text-[var(--text-primary)] truncate">
-                          {p.name}
-                        </span>
-                        <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded ${
-                            p.isExample
-                              ? 'bg-sky-500/15 text-sky-400'
-                              : 'bg-emerald-500/15 text-emerald-400'
-                          }`}
-                        >
-                          {p.isExample ? '예제' : '학습'}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-                        파일 {count}개
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-0.5">
-                      <button
-                        type="button"
-                        title="ZIP 백업 다운로드"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onExportProjectZip(p.id);
-                        }}
-                        className="p-1.5 rounded hover:bg-[var(--bg-hover)] text-[var(--text-secondary)]"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        title="이름 변경"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenDialog({
-                            kind: 'prompt',
-                            title: '프로젝트 이름 변경',
-                            initialValue: p.name,
-                            confirmLabel: '변경',
-                            onConfirm: (next) => {
-                              if (next !== p.name) onRenameProject(p.id, next);
-                            },
-                          });
-                        }}
-                        className="p-1.5 rounded hover:bg-[var(--bg-hover)] text-[var(--text-secondary)]"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </button>
-                      {projects.length > 1 && (
-                        <button
-                          type="button"
-                          title="프로젝트 삭제"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenDialog({
-                              kind: 'confirm',
-                              title: '프로젝트 삭제',
-                              message: `"${p.name}" 프로젝트와 포함된 모든 파일을 삭제하시겠습니까?`,
-                              confirmLabel: '삭제',
-                              danger: true,
-                              onConfirm: () => onDeleteProject(p.id),
-                            });
-                          }}
-                          className="p-1.5 rounded hover:bg-rose-500/20 text-rose-400"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* 3. 학습 탭 */}
+      {/* 2. 배우기 */}
       {tab === 'learning' && <SidebarLearning study={study} />}
     </aside>
   );

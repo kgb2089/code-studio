@@ -63,7 +63,7 @@ describe('모든 쌍 최단 경로의 단계', () => {
 });
 
 it('두 주제는 정해진 자리에 있고 문제가 열 개씩 있다', async () => {
-  const ids = ALL_LEARNING_TOPICS.map(topic => topic.id); expect(ids.slice(-7)).toEqual(['algo-dijkstra', 'algo-dp', 'algo-floyd-warshall', 'algo-greedy', 'algo-huffman', 'algo-backtracking', 'algo-branch-and-bound']);
+  const ids = ALL_LEARNING_TOPICS.map(topic => topic.id); expect(ids.slice(-7)).toEqual(['algo-backtracking', 'algo-greedy', 'algo-huffman', 'algo-dijkstra', 'algo-dp', 'algo-floyd-warshall', 'algo-branch-and-bound']);
   for (const id of ['algo-floyd-warshall', 'algo-huffman']) expect(await loadTopic(id)).toHaveLength(10);
   for (const topic of ALL_LEARNING_TOPICS) { const rule = inputRules[topic.visualKind]; if (rule) expect(rule.read(topic.defaultInput), topic.id).toBeTruthy(); }
 });

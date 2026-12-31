@@ -1,6 +1,6 @@
 # 검증 절차와 기준 결과
 
-2026-12-31 · 앱 v1.0.0 · 5차 개발 131단계 완료 · 130단계까지 배포 완료 [1273da1](https://github.com/kgb2089/code-studio/commit/1273da1f72abe272d8e18c6a824dacf19522fa3d) · 131단계는 배포 전
+2026-12-31 · 앱 v1.0.0 · 5차 개발 133단계 완료 · 131단계까지 배포 완료 [da529c7](https://github.com/kgb2089/code-studio/commit/da529c79e17e1bc14133b39fb1d460140489eff2) · 132~133단계는 배포 전
 
 ## 재현 순서
 
@@ -145,7 +145,7 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [fix-ui](../../tests/fix-ui.test.ts) | 4 | 목록과 파일 만들기, 입력 찾기부터 채점까지, 되돌리기, 주제별 보기 |
 | [ask](../../tests/ask.test.ts) | 30 | 요청문, 붙여넣은 글 읽기, 세 언어의 실제 실행과 비교, 받지 않는 까닭, 저장과 문제 파일 |
 | [ask-ui](../../tests/ask-ui.test.ts) | 5 | 요청문 복사부터 받아서 채점까지, 답이 다른 문제, 막힌 클립보드, 자주 틀린 주제 |
-| [cs-content](../../tests/cs-content.test.ts) | 901 | 과목과 번호, 모든 과목의 문제마다 답과 힌트, 계산 문제의 검산, 숫자와 용어 읽기 |
+| [cs-content](../../tests/cs-content.test.ts) | 904 | 과목과 번호, 모든 과목의 문제마다 답과 힌트, 계산 문제의 검산, 숫자와 용어 읽기 |
 | [cs-engine](../../tests/cs-engine.test.ts) | 12 | 여섯 가지 계산을 정해 둔 값과 새 값 200가지로 확인, 두 스레드의 모든 차례 |
 | [cs-ui](../../tests/cs-ui.test.ts) | 13 | 설명부터 채점까지, 다섯 종류의 문제, 실습 여섯 가지, 숨기기, 복습, 백업과 합치기 |
 | [cs-arch](../../tests/cs-arch.test.ts) | 13 | 여섯 가지 계산을 정해 둔 값과 새 값으로 확인, 60문제 가운데 계산 문제의 검산 |
@@ -156,7 +156,7 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [hand-exercises](../../tests/hand-exercises.test.ts) | 75 | 30문제의 60개 코드를 실제로 추적해 정답 표와 대조, 두 언어의 뜻과 표의 크기 |
 | [hand-records](../../tests/hand-records.test.ts) | 36 | 값이 바뀐 줄 고르기, 처음 틀린 줄과 값의 비교, 기록, 백업과 합치기 |
 | [hand-ui](../../tests/hand-ui.test.ts) | 4 | 적고 채점하기, 줄 번호 스스로 적기, 답 보기, 내 코드로 연습하기 |
-| [exam-scope](../../tests/exam-scope.test.ts) | 151 | 주제마다 표시가 하나씩 있는지, 학년도와 나온 모양의 형식, 기출이 없는 주제의 목록 |
+| [exam-scope](../../tests/exam-scope.test.ts) | 152 | 주제마다 표시가 하나씩 있는지, 학년도와 나온 모양의 형식, 기출이 없는 주제의 목록 |
 | [exam-scope-ui](../../tests/exam-scope-ui.test.ts) | 3 | 목록의 표시와 기출만 보기, 주제 맨 위의 안내, CS 이론에서 돌아오기 |
 | [cs-essays](../../tests/cs-essays.test.ts) | 27 | 18문제의 만점과 기준, 모범 답안의 값을 앱의 계산기로 다시 구해 견주기, 보강한 설명 |
 | [cs-os-more](../../tests/cs-os-more.test.ts) | 19 | 실습 여덟 가지 계산을 새 값 150벌로 확인, 세마포어의 모든 실행 차례, 계산 문제의 검산 |
@@ -170,7 +170,7 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [cs-design](../../tests/cs-design.test.ts) | 10 | 대응수, 표로 바꾼 결과의 키, 데이터 독립성, 질의와 NULL의 결과를 SQLite와 견주기, 참조 동작, 뷰, 권한 |
 | [cs-design-ui](../../tests/cs-design-ui.test.ts) | 5 | 두 주제의 실습을 새 값으로 되풀이, 표로 바꾸기, 실행 차례, 권한 거두기 |
 | [sidebar-learning-ui](../../tests/sidebar-learning-ui.test.ts) | 5 | 세 분야의 모든 주제, 고른 주제 알리기, 지금 주제와 맞힌 수, 함께 찾기, 오른쪽 따라가기와 숨긴 CS 이론 |
-| [study-hub-ui](../../tests/study-hub-ui.test.ts) | 18 | 묶음마다 기능 한 번씩, 창 11개를 열고 닫기, 다녀와도 남는 단계와 문법, 대시보드에서 돌아오기, 주제 안의 이동 단추, 목록을 여는 단추, 남은 문제 수 |
+| [study-hub-ui](../../tests/study-hub-ui.test.ts) | 17 | 묶음마다 기능 한 번씩, 창 11개를 열고 닫기, 다녀와도 남는 단계와 문법, 대시보드에서 돌아오기, 주제 안의 이동 단추, 목록을 여는 단추, 남은 문제 수 |
 | [cs-ai](../../tests/cs-ai.test.ts) | 13 | 네 가지 계산과 40문제의 답 다시 구하기, 알려진 상태 수와 걸음 수, 전부 뒤진 결과와 A*·알파베타 견주기, 임의 값의 조건 |
 | [cs-ai-ui](../../tests/cs-ai-ui.test.ts) | 5 | 실습 12가지를 새 값으로 끝까지, 틀린 선택의 까닭, 세 방법의 방문 차례, 값 가리기와 자른 가지 표시 |
 | [cs-ai-logic](../../tests/cs-ai-logic.test.ts) | 12 | 되추적과 가장 앞선 답, 영역을 줄여도 남는 답, 진리표와 논법을 모든 경우로 확인, 전향과 후향의 같은 목표, 문장과 식의 뜻, 단일화, 30문제의 답 |
@@ -196,6 +196,10 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [cs-system](../../tests/cs-system.test.ts) | 17 | 여섯 가지 상황 나누기, 설명의 기계어를 실행한 결과, 스택 프레임, 분기 거리, 구조체의 주소, 기호표와 링커, 부모와 자식의 변수, 파일의 번호와 위치 |
 | [cs-system-ui](../../tests/cs-system-ui.test.ts) | 11 | 여섯 주제의 모든 실습을 끝까지 하기, 구조체의 주소, 분기, 스택, 기호표와 링커, 두 프로세스와 파일 위치의 화면 |
 | [js-hidden](../../tests/js-hidden.test.ts) | 6 | 고르는 언어와 읽는 언어, 사용법과 첫 화면의 글, 언어 단추와 상태, 문제은행과 모의시험의 언어, 이전 .js 파일의 실행, 풀어 둔 문제의 언어 |
+| [topic-order](../../tests/topic-order.test.ts) | 7 | 빠진 주제와 앞뒤 차례, 두 언어의 짝, 클록·서브넷·경로 집약의 답을 따로 만든 계산으로 확인 |
+| [language-follow-ui](../../tests/language-follow-ui.test.ts) | 3 | 위쪽 언어를 따르는 문법 목록과 주제, 예제 코드, 언어만 바꾸었을 때의 기록 |
+| [fib-search](../../tests/fib-search.test.ts) | 16 | 피보나치 탐색의 자리와 견준 횟수, 예측의 답, 입력 오류, 두 언어 코드의 실제 출력 |
+| [space-ui](../../tests/space-ui.test.ts) | 16 | 두 공간을 오갈 때의 코드와 단축키, 이론을 숨겼을 때, 이어서 배우기와 다음 과목, 용어 찾기, 복습 알림, 폴더 펼치기와 관리, 백업 다시 읽기 |
 | [run-diff](../../tests/run-diff.test.ts) | 149 | 예제 28개와 예시 풀이 24개에 뜻이 바뀌지 않는 수정을 해도 차이 없음, 틀린 풀이 24개를 고친 경우, 갈라진 줄과 값, 이름 변경, 주소와 초기화하지 않은 값, 한도와 오류 |
 | [run-diff-ui](../../tests/run-diff-ui.test.ts) | 8 | 자동 기억과 고정, 같은 입력으로 이어서 실행, 달라진 곳 이동, 중단, 결과 비우기, 파일별 기억, 저장소 보존과 재시작 |
 | [record-search](../../tests/record-search.test.ts) | 124 | 예제 28개와 예시 풀이 24개에서 조건부 중단점의 실제 결과와 기록 검색 대조, 큰 수·문자열·중첩 자료, 기록에 없는 값, 두 시점의 차이 |
@@ -224,7 +228,20 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [workflow](../../tests/workflow.test.ts) | 8 | Python·C17 각각 백업 v1·v2에서 편집·저장·실행·추적·채점과 재시작 후 결과 대조, 깊이 1·36 |
 | [deep-paths](../../tests/deep-paths.test.ts) | 31 | 전체 경로, 진단 ID, 순환·누락·충돌, 단일 및 전체 ZIP, 빈 폴더, 이름 길이와 부가 정보 구별 |
 
-총 204개 파일 8,170건이 통과했다. 130단계의 8,164건에 6건을 추가했다. JavaScript 화면을 다루는 [js-app](../../tests/js-app.test.ts), [js-problems](../../tests/js-problems.test.ts), [js-problems-ui](../../tests/js-problems-ui.test.ts), [ask-ui](../../tests/ask-ui.test.ts), [fix-ui](../../tests/fix-ui.test.ts), [hand-ui](../../tests/hand-ui.test.ts)에는 숨긴 것을 켜는 한 줄을 더했다. 검사의 내용은 바꾸지 않았다. 나머지 파일의 통과 수는 130단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+총 208개 파일 8,215건이 통과했다. 132단계의 8,200건에 15건을 추가했다. 화면이 바뀐 줄만 고쳤다. [hub-tools](../../tests/hub-tools.ts)는 이론과 SQL 실습을 위쪽 단추로 연다. [cs-ui](../../tests/cs-ui.test.ts)와 [cs-subjects-ui](../../tests/cs-subjects-ui.test.ts)는 첫 화면의 카드로 과목을 열고, CS 이론의 나머지 화면 검사와 [exam-scope-ui](../../tests/exam-scope-ui.test.ts)는 없어진 닫기 값을 뺐다. [exam-weight](../../tests/exam-weight.test.ts)는 왼쪽 목록에서 빠진 이론의 중요도순을 이론 화면에서 본다. 전체 검사 8,215건 가운데 이 한 건이 옛 화면을 찾다가 실패해 검사만 고치고, 그 파일과 이론·목록·공간의 검사를 다시 돌려 통과했다. 앱 코드는 그대로여서 전체를 다시 돌리지는 않았다. [sidebar-learning-ui](../../tests/sidebar-learning-ui.test.ts)는 두 분야와 찾기를 본다. [study-hub-ui](../../tests/study-hub-ui.test.ts)는 옮긴 SQL 실습 한 건이 줄었고 그 창은 새 검사가 본다. [backup-ui-v2](../../tests/backup-ui-v2.test.ts), [history-ui](../../tests/history-ui.test.ts), [textbook-ui](../../tests/textbook-ui.test.ts), [tour-ui](../../tests/tour-ui.test.ts), [help](../../tests/help.test.ts), [help-ui](../../tests/help-ui.test.ts), [find](../../tests/find.test.ts), [find-ui](../../tests/find-ui.test.ts)는 바뀐 이름과 자리를 고쳤다. 나머지 파일의 통과 수는 132단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+
+### 133단계 · 공간 나누기
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. Chrome에서 두 공간, 과목 카드, 주제의 설명과 실습과 문제, 중요도순, 찾기, 폴더 목록과 다음에 배울 것을 폭 1180, 1024, 768, 390, 320과 가로 844로, 밝은 화면과 어두운 화면에서 열어 넘치거나 잘린 것이 없었다.
+3. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
+
+### 132단계 · 배우는 순서와 중요도순
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. Chrome에서 배울 차례, 중요도순, 두 언어의 문법, CS 이론의 전체와 새 설명, 피보나치 탐색을 폭 1024, 768, 390, 320과 가로 844로 열어 넘치거나 잘린 것이 없었다.
+3. WebKit에서 131단계 앱을 쓰다가 업데이트해 고친 파일, 틀린 문제와 진도가 남고 새 차례가 나오는 것을 확인했다.
+4. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
 
 ### 131단계 · JavaScript 숨기기
 

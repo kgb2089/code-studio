@@ -79,7 +79,7 @@ __cs_reset_workspace("${root}")
   py.FS.mkdirTree(root);
   for (const [relPath, content] of Object.entries(files)) {
     const normalized = relPath.replace(/^\/+/, '');
-    if (normalized.split('/').includes('..')) throw new Error('프로젝트 밖의 파일 경로입니다.');
+    if (normalized.split('/').includes('..')) throw new Error('폴더 밖의 파일 경로입니다.');
     const fullPath = `${root}/${normalized}`;
     const lastSlash = fullPath.lastIndexOf('/');
     if (lastSlash > 0) py.FS.mkdirTree(fullPath.slice(0, lastSlash));

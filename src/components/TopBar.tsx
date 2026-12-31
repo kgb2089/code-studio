@@ -13,12 +13,15 @@ import {
   Square,
   Sun,
 } from 'lucide-react';
-import type { EngineStatus, Language, RightPanelMode } from '../types/ide';
+import type { EngineStatus, Language, RightPanelMode, Space } from '../types/ide';
 import { canUseFullscreen } from '../utils/pwa';
 
 const shortName = { python: 'Py', c: 'C17', javascript: 'JS' };
 
 interface TopBarProps {
+  space: Space;
+  /** 이론을 숨겼으면 없다. 공간을 고르는 단추도 나오지 않는다. */
+  onChangeSpace?: (space: Space) => void;
   language: Language;
   isRunning: boolean;
   isTracing: boolean;
@@ -41,6 +44,8 @@ interface TopBarProps {
 }
 
 export function TopBar({
+  space,
+  onChangeSpace,
   language,
   isRunning,
   isTracing,
@@ -61,7 +66,7 @@ export function TopBar({
   onOpenSettings,
   onOpenHelp,
 }: TopBarProps) {
-  const busy = isRunning || isTracing || isRunningTests;
+  const busy = isRunning || isTracing || isRunningTests, coding = space === 'code';
 
   const handleNativeFullscreen = () => {
     if (!canUseFullscreen()) return;
@@ -73,10 +78,10 @@ export function TopBar({
   };
 
   return (
-    <header data-help-zone="top" className="app-toolbar ide-chrome safe-top flex items-center justify-between gap-2 px-2.5 pb-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] shrink-0">
-      {/* 좌측: 사이드바 토글 + 로고 + 언어 선택 */}
-      <div className="toolbar-language flex items-center gap-2 min-w-0">
-        <button data-help="toggle"
+    <header data-help-zone="top" data-space={space} data-split={!!onChangeSpace || undefined} className="app-toolbar ide-chrome safe-top flex items-center justify-between gap-2 px-2.5 pb-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] shrink-0">
+      {/* 왼쪽 목록 여닫기와 이름. 공간을 고르는 단추는 어느 화면에서나 바로 옆에 있다. */}
+      <div className="toolbar-brand flex shrink-0 items-center gap-2">
+        {coding && <button data-help="toggle"
           type="button"
           onClick={onToggleSidebar}
           aria-label="사이드바 열기/닫기"
@@ -87,7 +92,7 @@ export function TopBar({
           }`}
         >
           <PanelLeft className="w-4 h-4" />
-        </button>
+        </button>}
 
         <div className="hidden md:flex items-center gap-1.5 pr-1">
           <div className="w-6 h-6 rounded-md bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center shadow-sm">
@@ -98,8 +103,15 @@ export function TopBar({
           </span>
         </div>
 
+      </div>
+
+      {onChangeSpace && <div data-help="space" role="group" aria-label="공간" className="toolbar-space">
+        {([['code', '코딩'], ['theory', '이론']] as const).map(([id, name]) => <button key={id} type="button" aria-pressed={space === id} onClick={() => onChangeSpace(id)}>{name}</button>)}
+      </div>}
+
+      <div className="toolbar-language">
         {/* 언어 선택 세그먼트 */}
-        <div data-help="language"
+        {coding && <div data-help="language"
           className="flex shrink-0 items-center whitespace-nowrap p-0.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)]"
           role="group"
           aria-label="프로그래밍 언어 선택"
@@ -138,11 +150,11 @@ export function TopBar({
           >
             JS
           </button>}
-        </div>
+        </div>}
       </div>
 
       {/* 중앙: 실행 / 중단 / 실행 추적 / 학습 모드 */}
-      <div className="toolbar-actions flex items-center gap-1.5">
+      {(coding || busy) && <div className="toolbar-actions flex items-center gap-1.5">
         {!busy ? (
           <button data-help="run"
             type="button"
@@ -165,7 +177,7 @@ export function TopBar({
           </button>
         )}
 
-        <button data-help="trace"
+        {coding && <><button data-help="trace"
           type="button"
           onClick={onTrace}
           aria-label="실행 추적"
@@ -195,12 +207,12 @@ export function TopBar({
         >
           <BookOpen className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">학습 모드</span>
-        </button>
-      </div>
+        </button></>}
+      </div>}
 
       {/* 우측: 엔진 상태 + 우측패널 + 테마 + 전체화면 + 설정 */}
       <div className="toolbar-settings flex items-center gap-1">
-        <button
+        {coding && <button
           type="button"
           onClick={onOpenHelp}
           aria-label="사용법"
@@ -209,12 +221,12 @@ export function TopBar({
         >
           <CircleHelp className="w-4 h-4" />
           <span className="hidden lg:inline">사용법</span>
-        </button>
-        <button data-help="engine"
+        </button>}
+        {coding && <button data-help="engine"
           type="button"
           onClick={onOpenSettings}
           title="실행 엔진 및 오프라인 캐시 관리"
-          className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
+          className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--accent)]"
         >
           <span
             className={`w-2 h-2 rounded-full ${
@@ -233,9 +245,9 @@ export function TopBar({
                 ? `${shortName[language]} 오프라인 준비`
                 : `${shortName[language]} 미캐시`}
           </span>
-        </button>
+        </button>}
 
-        <button data-help="view"
+        {coding && <button data-help="view"
           type="button"
           onClick={onToggleRightPanel}
           aria-label="시각화 패널 열기/닫기"
@@ -246,7 +258,7 @@ export function TopBar({
           }`}
         >
           <PanelRight className="w-4 h-4" />
-        </button>
+        </button>}
 
         <button data-help="view"
           type="button"

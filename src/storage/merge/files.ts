@@ -112,7 +112,7 @@ export function mergeFiles(mine: Workspace, theirs: Workspace, pick: Pick, now: 
     let target: Project;
     if (!own) {
       const key = 'project:' + project.id;
-      added.push({ key, kind: 'project', group: '새 프로젝트', title: `${project.name} · 파일 ${inside.length}개` });
+      added.push({ key, kind: 'project', group: '새 폴더', title: `${project.name} · 파일 ${inside.length}개` });
       if (pick(key, 'theirs') === 'skip') continue;
       target = { ...project, id: claim(project.id) }; projects.push(target);
       for (const file of inside) place(target.id, pathOf(file), file);
@@ -122,7 +122,7 @@ export function mergeFiles(mine: Workspace, theirs: Workspace, pick: Pick, now: 
     target = own;
     if (own.name !== project.name) {
       const key = 'name:' + project.id, choice = newest(own.updatedAt, project.updatedAt);
-      differences.push({ key, kind: 'project', title: own.name, where: '프로젝트 이름', mineAt: own.updatedAt, theirsAt: project.updatedAt, ...choice, mine: own.name, theirs: project.name, both: false });
+      differences.push({ key, kind: 'project', title: own.name, where: '폴더 이름', mineAt: own.updatedAt, theirsAt: project.updatedAt, ...choice, mine: own.name, theirs: project.name, both: false });
       projects[projects.indexOf(own)] = pick(key, choice.suggest) === 'theirs' ? { ...own, name: project.name, updatedAt: stamp(project.updatedAt, own.updatedAt, now) } : { ...own, updatedAt: stamp(own.updatedAt, project.updatedAt, now) };
     }
     const here = mine.files.filter(file => file.projectId === own.id && file.type === 'file'), myById = new Map(mine.files.map(file => [file.id, file]));

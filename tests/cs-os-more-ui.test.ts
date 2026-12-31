@@ -11,13 +11,14 @@ const text = (el: Element | null) => el!.textContent!.replace(/\s+/g, ' ').trim(
 const button = (name: string) => buttons().find(el => text(el) === name || el.getAttribute('aria-label') === name)!, has = (part: string) => buttons().find(el => text(el).includes(part))!;
 const click = (el: HTMLElement) => act(async () => el.click());
 const until = async (check: () => unknown) => { for (let i = 0; i < 300; i++) { if (check()) return; await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); }); } throw new Error('기다린 화면이 나오지 않았습니다: ' + host.textContent!.slice(-300)); };
-const render = () => act(async () => root.render(React.createElement(CsDialog, { close() {}, memory, book, setBook: change => { book = change(book); void render(); } })));
+const render = () => act(async () => root.render(React.createElement(CsDialog, { memory, book, setBook: change => { book = change(book); void render(); } })));
 beforeEach(async () => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); host = document.createElement('div'); document.body.append(host); root = createRoot(host); memory = { current: undefined }; book = undefined; await render(); });
+beforeEach(() => click(button('운영체제')));
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 
 const draw = () => host.querySelector('.cs-draw'), clean = () => expect(text(host)).not.toMatch(/undefined|NaN|null|\[object/);
 const finish = async () => { for (let i = 0; i < 40 && button('답 보고 넘기기'); i++) { clean(); await click(button('답 보고 넘기기')); } clean(); expect(text(host)).toContain('모두 끝남'); };
-const topics = csSubjects[0].topics.slice(6);
+const topics = csSubjects.find(subject => subject.id === 'OS')!.topics.filter(topic => ['OS-07', 'OS-08', 'OS-09', 'OS-10'].includes(topic.id));
 it.each(topics.map(topic => [topic.title, topic] as const))('%s: 설명, 실습의 모든 방법과 모든 문제를 연다', async (title, topic) => {
   await click(has(title)); await until(() => button('쉬운 설명') && host.querySelector('.cs-terms')); expect(host.querySelector('.scope-note')!.textContent).toContain('임용 기출'); clean(); await click(button('직접 해 보기')); await until(draw);
   if (topic.id !== 'OS-08') for (const name of [...host.querySelectorAll('.cs-pick button')].map(text)) { await click(button(name)); await until(() => button('답 보고 넘기기')); await finish(); await click(button('다른 값으로')); await finish(); }

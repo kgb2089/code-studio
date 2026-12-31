@@ -43,7 +43,7 @@ const OPEN_SOURCE_LICENSES = [
   { name: '@yowasp/clang (LLVM/Clang)', license: 'ISC / Apache-2.0', purpose: 'WebAssembly C17 컴파일러' },
   { name: '@bjorn3/browser_wasi_shim', license: 'MIT OR Apache-2.0', purpose: '브라우저 WASI 런타임' },
   { name: 'idb', license: 'ISC', purpose: 'IndexedDB 로컬 저장소 래퍼' },
-  { name: 'JSZip', license: 'MIT / GPL-3.0', purpose: '프로젝트 ZIP 백업 및 복원' },
+  { name: 'JSZip', license: 'MIT / GPL-3.0', purpose: '폴더 ZIP 백업 및 복원' },
   { name: 'Lucide Icons', license: 'ISC', purpose: 'UI 아이콘' },
 ];
 
@@ -127,7 +127,7 @@ export function SettingsModal({
                     onOpenDialog({
                       kind: 'confirm',
                       title: '실행 엔진 재설치',
-                      message: `${title} 파일을 다시 받아 검증한 뒤 교체하시겠습니까?\n작성한 사용자 프로젝트 코드는 그대로 유지됩니다.`,
+                      message: `${title} 파일을 다시 받아 검증한 뒤 교체하시겠습니까?\n작성한 코드는 그대로 유지됩니다.`,
                       confirmLabel: '재설치',
                       danger: true,
                       onConfirm: () => onClearReinstallEngine(lang),
@@ -309,7 +309,7 @@ export function SettingsModal({
               </label>
 
               <label className="flex items-center justify-between p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-                <span>CS 이론 보이기 <small className="block text-[11px] text-[var(--text-secondary)]">끄면 학습 모드와 복습에서 사라집니다. 푼 기록은 남습니다.</small></span>
+                <span>CS 이론 보이기 <small className="block text-[11px] text-[var(--text-secondary)]">끄면 위쪽의 이론 단추와 복습에서 사라집니다. 푼 기록은 남습니다.</small></span>
                 <input
                   type="checkbox"
                   checked={settings.showTheory !== false}

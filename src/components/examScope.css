@@ -1,7 +1,11 @@
 .scope-tag { flex: none; padding: 0 6px; font-size: 11px; font-weight: 600; line-height: 18px; white-space: nowrap; color: var(--text-secondary); border: 1px solid var(--border-strong); border-radius: 9px; }
 .scope-tag[data-kind=asked] { color: #fcd34d; border-color: #fbbf2466; background: #fbbf241f; } html.light .scope-tag[data-kind=asked] { color: #92400e; border-color: #b4530966; background: #fef3c7; }
+.scope-tag[data-kind=old] { color: #7dd3fc; border-color: #38bdf866; background: #38bdf81a; } html.light .scope-tag[data-kind=old] { color: #075985; border-color: #0369a166; background: #e0f2fe; }
 .scope-note { padding: 8px 12px; font-size: 13px; line-height: 1.6; color: var(--text-secondary); word-break: keep-all; border: 1px solid var(--border-subtle); border-left: 3px solid var(--border-strong); border-radius: 9px; background: var(--bg-surface); }
 .scope-note[data-kind=asked] { border-left-color: #fbbf24; } html.light .scope-note[data-kind=asked] { border-left-color: #b45309; }
+.scope-note[data-kind=old] { border-left-color: #38bdf8; } html.light .scope-note[data-kind=old] { border-left-color: #0369a1; }
 .scope-note p { margin: 0; } .scope-stars { color: var(--text-primary); } .scope-stars span { color: #fbbf24; } html.light .scope-stars span { color: #b45309; } .scope-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; color: var(--text-primary); } .scope-line svg { flex: none; }
 .scope-note summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--text-primary); } .scope-note summary::before { content: '▸'; width: 16px; flex: none; } .scope-note details[open] summary::before { content: '▾'; } .scope-note summary::-webkit-details-marker { display: none; }
 .scope-note ul { display: grid; gap: 6px; margin: 0 0 6px; padding: 0; list-style: none; } .scope-note li { display: flex; gap: 10px; } .scope-note li b { flex: none; font-variant-numeric: tabular-nums; color: var(--text-primary); } .scope-note li small { display: block; font-size: 12px; }
+/* 배우는 차례의 번호 */
+.topic-no { flex: none; width: 20px; font-size: 11px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; color: var(--text-secondary); } .topic-no::before { content: attr(data-no); }

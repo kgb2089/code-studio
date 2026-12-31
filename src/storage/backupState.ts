@@ -72,7 +72,7 @@ export function readExtras(data: RecordValue, projects: Set<string>, files: Map<
     || (activeFileId !== null && (typeof activeFileId !== 'string' || !openFileIds.includes(activeFileId)
       || files.get(activeFileId)?.projectId !== activeProjectId))
     || !isLanguage(language) || typeof stdin !== 'string') {
-    throw new Error('백업의 열린 파일, 프로젝트 또는 입력 정보가 올바르지 않습니다.');
+    throw new Error('백업의 열린 파일, 폴더 또는 입력 정보가 올바르지 않습니다.');
   }
   // 이전 v2의 필드 누락과 사용자가 명시적으로 비운 진도를 구분한다.
   const progress = session.learningProgress === undefined ? {} : { learningProgress: readProgress(session.learningProgress, true) };

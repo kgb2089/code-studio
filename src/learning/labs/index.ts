@@ -1,4 +1,5 @@
 import { avlLab } from './avl';
+import { fibSearchLab } from './fibSearch';
 import { hashLab } from './hash';
 import { heapLab } from './heap';
 import { lcsLab } from './lcs';
@@ -13,6 +14,7 @@ const labs: Record<string, DeepLab[]> = {
   'ds-heap': [heapLab],
   'ds-bst': [avlLab],
   'ds-graph': [mstLab],
+  'algo-binary-search': [fibSearchLab],
   'algo-greedy': [mstLab],
   'algo-dp': [matrixLab, lisLab, lcsLab],
 };

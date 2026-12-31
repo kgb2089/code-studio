@@ -56,13 +56,13 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge 
       className="m-auto w-[min(94vw,32rem)] max-h-[92dvh] overflow-auto rounded-2xl bg-[var(--bg-panel)] text-[var(--text-primary)] shadow-2xl backdrop:bg-black/65">
       <header className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border-subtle)]">
         <ArchiveRestore size={18} className="text-[var(--accent)]" />
-        <h2 id="restore-title" className="font-semibold flex-1">{previous ? '복원 전 사본' : all ? '전체 백업 복원' : '프로젝트 가져오기'}</h2>
+        <h2 id="restore-title" className="font-semibold flex-1">{previous ? '복원 전 사본' : all ? '전체 백업 복원' : '폴더 가져오기'}</h2>
         <HelpButton window="restore" />
         <button onClick={onClose} className="p-2" aria-label="미리보기 닫기"><X size={18} /></button>
       </header>
       <div className="p-4 space-y-3 text-xs leading-relaxed">
         <div data-guide="rest-count" className="flex flex-wrap gap-x-3 items-center justify-between">
-          <strong className="text-sm">프로젝트 {projects.length}개 · 파일 {count}개</strong>
+          <strong className="text-sm">폴더 {projects.length}개 · 파일 {count}개</strong>
           {all && <span className="text-[var(--text-secondary)]">{extras ? 'v2' : 'v1'}
             {imported.exportedAt && ' · ' + new Date(imported.exportedAt).toLocaleString('ko-KR')}</span>}
         </div>
@@ -72,7 +72,7 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge 
         <p className="text-[var(--text-secondary)] break-keep">
           {extras ? `설정, 표준 입력, 테스트 케이스 ${extras.session.testCases.length}개, 열린 탭과 화면 배치도 복원합니다.`
             : all ? '현재 설정, 표준 입력, 테스트 케이스와 화면 배치는 유지합니다.'
-              : '기존 프로젝트를 유지하고 새 프로젝트를 추가합니다.'}
+              : '기존 폴더를 유지하고 새 폴더를 추가합니다.'}
         </p>
         {all && <p className="text-[var(--text-secondary)]">
           {extras?.session.learningProgress
@@ -130,7 +130,7 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge 
           {'CS 이론 기록을 백업의 ' + Object.keys(extras.session.theory.answers).length + '문제로 교체합니다.'}
         </p>}
         <input data-guide="rest-search" value={query} onChange={event => search(event.target.value)} aria-label="백업 파일 검색"
-          placeholder="프로젝트 이름 또는 파일 경로 검색" type="search"
+          placeholder="폴더 이름 또는 파일 경로 검색" type="search"
           className="w-full rounded-lg bg-[var(--bg-surface)] px-3 py-2.5 border border-[var(--border-strong)]" />
         <div data-guide="rest-files" className="max-h-[32dvh] overflow-auto rounded-xl bg-[var(--bg-root)] divide-y divide-[var(--border-subtle)]">
           {!visible.length && <p className="p-3">일치하는 파일이 없습니다.</p>}
@@ -152,7 +152,7 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge 
           ))}
         </div>
         {all && <p className="rounded-lg bg-amber-500/10 text-[var(--text-primary)] p-3 break-keep">
-          <strong>현재 프로젝트와 파일을 모두 교체합니다.</strong> 검색은 미리보기에만 적용됩니다.
+          <strong>현재 폴더와 파일을 모두 교체합니다.</strong> 검색은 미리보기에만 적용됩니다.
           현재 작업을 이 기기에 한 번 보관합니다. 이전 자동 사본과 파일별 복구 지점은 사라집니다.
         </p>}
       </div>
@@ -160,7 +160,7 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge 
         <button onClick={onClose} className="px-4 py-2.5 rounded-lg bg-[var(--bg-elevated)]">취소</button>
         {all && onMerge && <button data-guide="rest-merge" onClick={onMerge} className="px-4 py-2.5 rounded-lg text-white bg-blue-600">이 기기에 합치기</button>}
         <button data-guide="rest-do" onClick={onConfirm} className={`px-4 py-2.5 rounded-lg text-white ${all ? 'bg-rose-600' : 'bg-blue-600'}`}>
-          {all ? '복원하기' : '프로젝트 추가'}
+          {all ? '복원하기' : '폴더 추가'}
         </button>
       </footer>
     </dialog>

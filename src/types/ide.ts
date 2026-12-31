@@ -170,6 +170,8 @@ export interface WorkspaceSession {
 }
 
 export type BottomTab = 'output' | 'stdin' | 'tests' | 'problems' | 'debug';
-export type SidebarTab = 'explorer' | 'projects' | 'learning';
+export type SidebarTab = 'explorer' | 'learning';
+/** 코드를 쓰는 화면과 편집기 없이 이론만 보는 화면 */
+export type Space = 'code' | 'theory';
 export type RightPanelMode = 'trace' | 'learning' | 'grammar';
 export type FullscreenMode = 'none' | 'editor' | 'visualizer';

@@ -464,7 +464,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
     const current = filesRef.current.find((f) => f.id === nodeId);
     if (!current) return;
     if (targetParentId !== null && !moveTargets(current, filesRef.current).some(f => f.id === targetParentId)) {
-      showToast('이 폴더로 이동할 수 없습니다. 같은 프로젝트의 다른 폴더를 선택하세요.');
+      showToast('이 폴더로 이동할 수 없습니다. 같은 폴더 안에서 고르세요.');
       return;
     }
     if (nameTaken(filesRef.current, current.projectId, targetParentId, current.name, nodeId)) {
@@ -737,7 +737,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
         const nextLayout = imported.extras
           ? fitLayout(imported.extras.layout, window.innerWidth, window.innerHeight) : current.layout;
         const { textbooks, databases } = imported.extras ?? {};
-        return replaceWith(current, { projects: imported.projects, files: imported.files, session: nextSession, settings: nextSettings, layout: nextLayout, textbooks, databases }, '복원', `전체 백업 복원 완료! (프로젝트 ${imported.projects.length}개, 파일 ${fileCount}개)`);
+        return replaceWith(current, { projects: imported.projects, files: imported.files, session: nextSession, settings: nextSettings, layout: nextLayout, textbooks, databases }, '복원', `전체 백업 복원 완료! (폴더 ${imported.projects.length}개, 파일 ${fileCount}개)`);
       };
       /** 이 기기의 작업에 백업을 더한 결과. 저장하지 않는다. */
       const mine = async () => { const [textbooks, databases] = await Promise.all([loadBooks(), loadBases()]); return { textbooks, databases }; };
@@ -779,7 +779,7 @@ export function useWorkspace(showToast: (message: string | null) => void) {
         saveProjectFiles(project, importedFiles));
       if (restoreLock.current || epoch !== workspaceEpoch.current) return;
       showToast(saved ? `"${project.name}" (${importedFiles.length}개 항목) 복원 완료!`
-        : '주의 · 프로젝트를 열었지만 IndexedDB에 저장하지 못했습니다.');
+        : '주의 · 폴더를 열었지만 IndexedDB에 저장하지 못했습니다.');
       return true;
     };
     return { imported, restore, previous: false };

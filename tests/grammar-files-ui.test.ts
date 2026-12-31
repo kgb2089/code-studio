@@ -42,7 +42,7 @@ async function mount(extra: Partial<WorkspaceSession> = {}) {
   await press('학습 모드'); await openField(host, '문법');
 }
 const open = async (tab: '설명' | '문제', title = '') => {
-  await click([...host.querySelectorAll<HTMLButtonElement>('[aria-label="문법 언어"] button')][1]); await click(like(/헤더와 파일 나누기/)); await act(async () => { await grammarLoaders['C-12'](); });
+  await click(host.querySelectorAll<HTMLButtonElement>('[data-help=language] button')[1]); await click(like(/헤더와 파일 나누기/)); await act(async () => { await grammarLoaders['C-12'](); });
   if (tab === '문제') { await click(like(/^문제 \d/)); await click(like(new RegExp(title))); }
 };
 /** 저장소에 남은 폴더와 안의 파일 */

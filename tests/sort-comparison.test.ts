@@ -58,7 +58,7 @@ it('공백, 쉼표, 부호와 앞자리 0을 정규화한다',()=>{
 });
 it('여섯 정렬의 기본 입력과 주제 ID를 사용한다',()=>{
   const topics=ALGORITHM_TOPICS.filter(t=>t.visualKind==='bars');
-  expect(topics.map(t=>t.id)).toEqual([...methods.map(([m])=>'algo-'+m+'-sort'),'algo-shell-sort']);
+  expect(topics.map(t=>t.id).sort()).toEqual([...methods.map(([m])=>'algo-'+m+'-sort'),'algo-shell-sort'].sort());
   for(const t of topics) expect(sortInput(t.defaultInput)).toBeDefined();
 });
 it('세 원소를 손으로 센 결과와 일치한다',()=>{

@@ -197,7 +197,7 @@ export function GrammarQuestion({ question, draft, setDraft, record, tools, mode
         <div>입력<pre className={codeStyle}>{input.trimEnd() || '(없음)'}</pre></div><div>출력<pre className={codeStyle}>{output}</pre></div></div>)}
       <button type="button" className={secondary} disabled={tools.busy} onClick={() => void tools.openFile(filename, language, question.starter)}>
         <FileCode2 className="mr-1 inline h-3.5 w-3.5" aria-hidden />{written !== undefined ? `${place} 이어서 쓰기` : `${place} 새로 열기`}</button>
-      {many && <p className="text-xs text-[var(--text-secondary)]">폴더에 {splitFiles(question.starter)!.map(file => file.name).join(', ')}가 들어 있습니다. 왼쪽 탐색기에서 다른 파일을 열 수 있습니다.</p>}
+      {many && <p className="text-xs text-[var(--text-secondary)]">폴더에 {splitFiles(question.starter)!.map(file => file.name).join(', ')}가 들어 있습니다. 왼쪽 내 파일에서 다른 파일을 열 수 있습니다.</p>}
       <p className="text-xs text-[var(--text-secondary)]">편집기에서 코드를 쓴 뒤 채점하세요. 숨겨진 테스트를 더해 모두 {question.tests.length}개로 확인합니다.</p>
       {tests && <ul className="list-none space-y-1 p-0 text-xs" aria-label="테스트 결과">{tests.map((test, i) => <li key={i}>
         <b className={test.right ? 'text-emerald-500' : 'text-rose-400'}>테스트 {i + 1} {test.right ? '통과' : '실패'}</b>{i < 2 && test.note ? ' · ' + test.note : ''}</li>)}</ul>}

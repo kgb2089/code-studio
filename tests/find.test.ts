@@ -9,7 +9,7 @@ describe('찾을 수 있는 설명', () => {
   it('화면과 창의 모든 설명에 위치가 있다', () => {
     expect(entries).toHaveLength([...helpZones, ...helpWindows].reduce((sum, zone) => sum + zone.items.length, 0)); expect(new Set(entries.map(entry => entry.key)).size).toBe(entries.length);
     for (const { key, place, need } of entries) { expect(place.length, key).toBeGreaterThan(0); if (need) expect(need, key).toMatch(/[.]$/); }
-    expect(entryOf('settings/set-font')).toMatchObject({ place: ['위쪽 막대', '설정'], at: { window: 'settings' } }); expect(entryOf('case-add')).toMatchObject({ at: { zone: 'result', result: 'tests' } }); expect(entryOf('project-new')!.place).toEqual(['왼쪽 목록', '프로젝트']); expect(entryOf('grammar-list')!.at).toEqual({ zone: 'right', right: 'grammar' });
+    expect(entryOf('settings/set-font')).toMatchObject({ place: ['위쪽 막대', '설정'], at: { window: 'settings' } }); expect(entryOf('case-add')).toMatchObject({ at: { zone: 'result', result: 'tests' } }); expect(entryOf('project-new')!.place).toEqual(['왼쪽 목록', '내 파일']); expect(entryOf('grammar-list')!.at).toEqual({ zone: 'right', right: 'grammar' });
   });
   it('나오는 때를 적은 단추가 실제로 있다', () => {
     const main = helpZones.flatMap(zone => zone.items.map(item => item.id)); for (const id of mainNeeds.keys()) expect(main, id).toContain(id);

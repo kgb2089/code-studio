@@ -49,8 +49,8 @@ describe('기수 정렬의 단계', () => {
   });
 });
 
-it('두 주제는 힙 정렬과 재귀 사이에 있고 문제가 열 개씩 있다', async () => {
-  const ids = ALL_LEARNING_TOPICS.map(topic => topic.id), at = ids.indexOf('algo-heap-sort'); expect(ids).toHaveLength(34); expect(ids.slice(at, at + 4)).toEqual(['algo-heap-sort', 'algo-shell-sort', 'algo-radix-sort', 'algo-recursion']);
+it('셸 정렬은 삽입 정렬 뒤에, 기수 정렬은 힙 정렬 뒤에 있고 문제가 열 개씩 있다', async () => {
+  const ids = ALL_LEARNING_TOPICS.map(topic => topic.id), after = (id: string) => ids[ids.indexOf(id) + 1]; expect(ids).toHaveLength(34); expect(after('algo-insertion-sort')).toBe('algo-shell-sort'); expect(after('algo-heap-sort')).toBe('algo-radix-sort');
   for (const id of ['algo-shell-sort', 'algo-radix-sort']) expect(await loadTopic(id)).toHaveLength(10);
 });
 it('진도는 저장한 그대로 읽고, 받을 수 없는 입력이나 단계는 바로잡는다', () => {

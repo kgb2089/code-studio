@@ -2,6 +2,7 @@
  * 중등임용 정보·컴퓨터와 주제의 관계.
  * 평가 요소는 평가원의 「평가 영역 및 평가 내용 요소」(2016년 수정), 기출은 아래 학년도의 1차 전공 시험지를 읽고 정했다.
  * 문제의 글과 코드는 옮기지 않고 학년도와 나온 모양만 적는다. 새 학년도를 더하면 askedTo도 바꾼다.
+ * 평가 요소는 2018학년도 시험부터 쓰였으므로 그보다 앞의 것은 옛 기출(oldAsked)에 따로 적고 중요도에 넣지 않는다.
  */
 export const askedFrom = 2018, askedTo = 2027;
 export const shapeNames = { code: '빈칸에 코드 쓰기', output: '실행 결과 쓰기', value: '값 구하기', why: '까닭 쓰기' } as const;
@@ -11,21 +12,87 @@ export interface Scope {
   /** 평가 요소. 문서에 없으면 비운다. */
   element?: string;
   asked: Asked[];
+  /** 지금의 평가 요소가 쓰이기 전에 나온 것 */
+  old?: Asked[];
   /** 직접 묻지는 않지만 다른 문항을 읽는 바탕 */
   base?: boolean;
   /** 기출로 세지 않지만 알아 둘 것 */
   note?: string;
 }
-export type Kind = 'asked' | 'listed' | 'base' | 'extra';
-export const kindNames: Record<Kind, string> = { asked: '기출', listed: '범위', base: '바탕', extra: '더 알아보기' };
+export type Kind = 'asked' | 'old' | 'listed' | 'base' | 'extra';
+export const kindNames: Record<Kind, string> = { asked: '기출', old: '옛 기출', listed: '범위', base: '바탕', extra: '더 알아보기' };
 
 const letters: Record<string, Shape> = { c: 'code', o: 'output', v: 'value', w: 'why' };
 /** '2019 co 큐의 …'처럼 학년도, 나온 모양, 내용을 한 줄에 적는다. c 코드, o 실행 결과, v 값, w 까닭 */
-const scope = (element: string, lines = '', note?: string): Scope => ({ ...(element ? { element } : {}), ...(note ? { note } : {}),
-  asked: lines.trim().split('\n').filter(Boolean).map(line => { const [, year, shapes, what] = /^\s*(\d{4}) ([covw]+) (.+)$/.exec(line)!; return { year: Number(year), what, shapes: [...shapes].map(each => letters[each]) }; }) });
+const read = (lines: string): Asked[] => lines.trim().split('\n').filter(Boolean).map(line => { const [, year, shapes, what] = /^\s*(\d{4}) ([covw]+) (.+)$/.exec(line)!; return { year: Number(year), what, shapes: [...shapes].map(each => letters[each]) }; });
+const scope = (element: string, lines = '', note?: string): Scope => ({ ...(element ? { element } : {}), ...(note ? { note } : {}), asked: read(lines) });
 const base = (note: string): Scope => ({ base: true, note, asked: [] });
 
-export const examScopes: Readonly<Record<string, Scope>> = {
+/** 2014, 2016, 2017학년도의 1차 전공 시험지. 2015학년도 시험지는 구하지 못했다. 교과교육학 문항은 적지 않는다. */
+export const oldYears = [2014, 2016, 2017] as const;
+const oldAsked: Readonly<Record<string, string>> = {
+  'ds-linked-list': '2014 cw 정렬된 자리에 노드 넣기와 배열보다 나은 점',
+  'ds-stack': '2016 c 연결 리스트로 만든 스택에 넣기',
+  'ds-binary-tree': '2014 v 나무의 모양과 후위 순회로 구한 전위 순회',
+  'ds-bst': '2017 v AVL 트리에 넣고 균형 맞추기',
+  'ds-heap': '2016 v 최소 힙에 넣는 동안 바뀌는 배열',
+  'ds-graph': '2017 v 인접 행렬로 적은 그래프의 간선 수와 이웃',
+  'algo-binary-search': '2016 vw 피보나치 수로 자리를 정하는 탐색이 보는 값',
+  'algo-selection-sort': '2017 ovc 선택 정렬의 중간 결과와 교환 횟수',
+  'algo-recursion': `
+2014 o 돌아오면서 출력하는 재귀 함수
+2016 c 합을 구하는 반복문을 재귀로 바꾸기`,
+  'algo-backtracking': '2014 vw 지도 색칠의 상태 공간 트리와 방문 순서',
+  'C-06': '2016 o 부를 때마다 이어지는 static 변수',
+  'C-12': `
+2017 v auto와 extern으로 쓰는 이름 가려내기
+2017 o 두 파일에 걸친 전역 변수와 static 변수`,
+  'OS-02': '2014 vw 라운드 로빈과 우선순위의 평균 대기, 기아를 막는 방법',
+  'OS-03': '2016 v 은행원 알고리즘의 추가 요구량과 안전 순서',
+  'OS-05': '2016 v 주소를 페이지로 바꾸어 LRU로 교체하기',
+  'OS-06': '2017 vw 머리가 움직인 길로 맞히는 스케줄링의 이름',
+  'OS-07': '2017 v 다단계 피드백 큐에서 시작하고 끝나는 시각',
+  'OS-08': '2017 v 임계 구역과 상호 배제라는 이름',
+  'CA-02': '2016 vw 2를 곱한 부동소수점 수와 지수 칸을 줄일 때의 장점',
+  'CA-05': '2016 v 한 번에 할 때와 겹쳐 할 때 걸리는 시간',
+  'CA-06': '2014 v 2-way 집합 연관 캐시의 마지막 모습(LRU)',
+  'CA-08': `
+2014 v 회로를 식으로 적고 가장 짧게 줄이기
+2017 v 4비트 덧셈 뒤의 상태 비트와 적을 수 있는 범위`,
+  'CA-12': '2017 v 램을 이을 디코더의 진리표와 고른 단어의 주소',
+  'NW-02': `
+2014 vw 크기가 다른 세 그룹에 나누어 준 주소
+2016 v 이웃한 두 서브넷을 한 줄로 묶은 라우팅 표`,
+  'NW-03': '2016 vw 연결한 뒤의 순서 번호와 응답 번호, 잃었을 때',
+  'NW-04': '2017 v 정지-대기의 순서 번호와 링크 이용률',
+  'NW-05': `
+2014 v 이웃의 광고를 받아 고친 RIP 표의 한 줄
+2017 v OSPF의 비용을 더해 채우는 라우팅 표`,
+  'NW-10': `
+2014 v 기밀성과 무결성의 뜻에 맞는 이름
+2016 v 공개키로 보낸 글을 푸는 과정과 열쇠`,
+  'DB-01': '2017 w 참조 무결성과 개체 무결성을 어긴 삽입',
+  'DB-03': `
+2014 vw BCNF까지 나누고 무손실 조인임을 보이기
+2017 v 주문서를 BCNF 스키마로 나누기`,
+  'DB-07': '2016 v 문장에서 읽은 개체 사이의 대응 수',
+  'DB-08': `
+2014 c 두 표를 잇고 지역을 고르는 조건
+2016 c 부서별 급여를 모으는 뷰의 열과 조건
+2017 v 그룹의 평균과 바깥 줄을 쓰는 부질의의 결과`,
+  'SE-01': '2016 v 무엇을 만들지 정하는 단계와 남는 문서',
+  'SE-02': '2014 vw 작업 목록에서 구한 임계 경로와 중요한 까닭',
+  'DM-06': '2017 v 비트 하나만 다른 정점을 이은 그래프의 최단 경로',
+  'IE-02': '2016 w 2차적 저작물의 뜻과 수업 자료로 쓴 사진',
+  'IE-03': '2017 v 자유 이용 허락 표시의 이름과 저작물의 뜻',
+  'PL-02': '2016 v 왼쪽부터 유도할 때 쓰는 규칙의 차례',
+  'PL-05': '2016 o static 변수가 부를 때마다 이어지는 함수',
+  'PL-07': '2014 o 배열의 칸을 값과 참조로 넘긴 뒤의 합',
+  'SP-04': '2016 v 두 파일의 심벌 테이블에 들어갈 이름',
+};
+const withOld = (scopes: Record<string, Scope>): Record<string, Scope> => Object.fromEntries(Object.entries(scopes).map(([id, each]) => [id, oldAsked[id] ? { ...each, old: read(oldAsked[id]) } : each]));
+
+export const examScopes: Readonly<Record<string, Scope>> = withOld({
   'ds-array': scope('배열의 연산과 응용, 기본 자료형과 추상 자료형', `
 2024 c 2차원 배열에 담은 그림의 밝기 바꾸기
 2026 co 두 행렬의 부울곱
@@ -45,7 +112,7 @@ export const examScopes: Readonly<Record<string, Scope>> = {
   'ds-doubly-linked-list': scope('연결 리스트의 개념과 연산', `
 2026 co 머리 노드가 있는 원형 이중 연결 리스트에 넣기`),
   'ds-list-application': scope('선형 리스트 응용(다항식, 가용 공간)'),
-  'ds-stack': scope('스택의 표현, 연산과 응용', '', '2016학년도에 연결 리스트로 만든 스택의 push가 나왔습니다. 2023학년도에는 스택으로 계산하는 명령어가 컴퓨터 구조에서 나왔습니다.'),
+  'ds-stack': scope('스택의 표현, 연산과 응용', '', '2023학년도에는 스택으로 계산하는 명령어가 컴퓨터 구조에서 나왔습니다.'),
   'ds-queue': scope('큐의 표현과 연산', `
 2019 cv 배열로 만든 큐의 삽입과 삭제`, '2018학년도와 2024학년도의 기수 정렬 문제에서 큐를 썼습니다.'),
   'ds-circular-queue': scope('스택과 큐의 응용(환형 큐)', `
@@ -62,7 +129,7 @@ export const examScopes: Readonly<Record<string, Scope>> = {
 2021 vc 허프만 트리를 전위 순회한 값
 2027 v 수식 트리의 전위 순회와 후위 순회`),
   'ds-bst': scope('트리의 응용(균형 이진 탐색 트리)', `
-2019 v 이진 탐색 트리의 빈 노드에 들어갈 키`, '2017학년도에 AVL 트리에 넣고 균형을 맞추는 문제가 나왔습니다.'),
+2019 v 이진 탐색 트리의 빈 노드에 들어갈 키`),
   'ds-graph': scope('그래프의 용어와 표현, 신장 트리', `
 2022 v 프림 알고리즘으로 만든 최소 신장 트리
 2023 vw 크루스칼 알고리즘과 부모 배열`),
@@ -134,7 +201,7 @@ export const examScopes: Readonly<Record<string, Scope>> = {
 2024 v 2차 기회 알고리즘`),
   'OS-06': scope('디스크 스케줄링', `
 2022 v SSTF로 고른 트랙과 끝나는 시각
-2027 v C-LOOK의 마지막 요청과 SCAN으로 움직인 거리`, '2017학년도에 머리가 움직인 길을 보고 알고리즘의 이름을 쓰는 문제가 나왔습니다.'),
+2027 v C-LOOK의 마지막 요청과 SCAN으로 움직인 거리`),
   'OS-07': scope('운영체제의 기능, 시스템 호출, 프로세스 제어와 스케줄링', `
 2018 v 사용자 모드와 커널 모드의 이름
 2020 vw 가상 실행 시간으로 고르는 스케줄링
@@ -158,7 +225,7 @@ export const examScopes: Readonly<Record<string, Scope>> = {
   'CA-01': scope('데이터 표현, 보수를 이용한 산술 연산', `
 2026 v 4비트 덧셈의 결과와 오버플로`),
   'CA-02': scope('부동 소수점 표현', `
-2024 vw IEEE 754로 적고 곱하기`, '2016학년도에도 부동소수점 수에 2를 곱하는 문제가 나왔습니다.'),
+2024 vw IEEE 754로 적고 곱하기`),
   'CA-03': scope('논리 게이트, 반가산기와 전가산기, 디코더와 멀티플렉서', `
 2020 v 디코더와 멀티플렉서를 이은 회로의 식`, '이진 코드, 간소화와 순차 회로를 묻는 문제의 바탕이 됩니다.'),
   'CA-04': scope('명령어 집합과 명령어 사이클', `
@@ -266,7 +333,7 @@ export const examScopes: Readonly<Record<string, Scope>> = {
 2023 v 퍼즐에서 A*로 만든 노드의 g와 h`),
   'AI-04': scope('게임을 위한 탐색', `
 2022 cv 가지치기의 조건과 잘려 나가는 노드`),
-  'AI-05': scope('제약 조건 만족 문제'),
+  'AI-05': scope('제약 조건 만족 문제', '', '2014학년도의 지도 색칠 문제는 알고리즘의 백트래킹에 적었습니다.'),
   'AI-06': scope('명제 논리, 논리 추론', `
 2025 v 규칙 기반 시스템에서 쓰는 규칙과 추론 결과
 2027 v 순방향 추론에서 쓰는 규칙의 차례와 개수`),
@@ -281,7 +348,7 @@ export const examScopes: Readonly<Record<string, Scope>> = {
 2025 c 선형 모델로 두 무리를 가르는 함수
 2026 v 퍼셉트론의 활성화 함수와 두 층의 출력`),
 
-  'SE-01': scope('소프트웨어와 시스템, 개발 모형, 개발에 영향을 미치는 요소', '', '2016학년도에 폭포수 모형의 단계를 묻는 문제가 나왔습니다.'),
+  'SE-01': scope('소프트웨어와 시스템, 개발 모형, 개발에 영향을 미치는 요소'),
   'SE-02': scope('계획수립, 일정 계획', `
 2027 v 작업의 앞뒤 관계로 구한 임계 경로와 여유 시간`),
   'SE-06': scope('테스트 개념과 원리, 화이트박스 테스트', `
@@ -297,14 +364,14 @@ export const examScopes: Readonly<Record<string, Scope>> = {
   'DM-03': scope('수학적 귀납법과 재귀식'),
   'DM-04': scope('관계의 개념과 표현, 관계의 성질과 폐쇄', '', '두 행렬의 부울곱은 2026학년도에 C 코드로 나와 자료구조의 배열에 적었습니다.'),
   'DM-05': scope('동치관계, 부분 순서관계'),
-  'DM-06': scope('그래프의 용어와 표현, 오일러와 해밀턴 그래프', '', '2017학년도에 비트 하나만 다른 정점을 잇는 그래프의 간선 수와 최단 경로가 나왔습니다.'),
+  'DM-06': scope('그래프의 용어와 표현, 오일러와 해밀턴 그래프'),
   'DM-07': scope('동형 그래프, 평면그래프', `
 2025 v 동형이 아닌 까닭과 평면에 그릴 수 없는 까닭의 빈칸`),
   'DM-08': scope('그래프 채색, 트리의 개념과 성질'),
   'IE-01': scope('정보사회와 정보과학의 역할과 영향, 정보사회와 직업', '', '2011학년도에 의무론, 공리주의, 덕 윤리와 책임 윤리를 가리는 문제가 나왔습니다.'),
   'IE-02': scope('소프트웨어 저작권의 이용과 공유, 보호 기술과 제도', `
 2021 v 온라인 수업 자료에 해야 하는 보호 조치
-2026 v 수업 자료의 상황을 묶는 교육과정의 용어`, '2016학년도에 2차적 저작물의 뜻과 수업 자료로 쓴 사진의 저작권이 나왔습니다.'),
+2026 v 수업 자료의 상황을 묶는 교육과정의 용어`),
   'IE-03': scope('소프트웨어 저작권의 이용과 공유, 오픈 소스 활용법', `
 2020 w 상용 소프트웨어의 뜻을 저작권으로 설명하기
 2021 v 저작물 이용 허락 표시(CCL)의 네 가지 요소`),
@@ -321,7 +388,7 @@ export const examScopes: Readonly<Record<string, Scope>> = {
 2023 v 인공지능 사회에서 구성원이 나누는 책임과 역할
 2024 v 자율주행차 상황에 관한 교육과정의 용어`, '세 문항 모두 교육과정 문서의 말을 쓰게 했습니다. 뜻을 알아도 정한 용어로 써야 합니다.'),
   'PL-01': scope('기본 개념과 추상화, 언어 설계 원리, 구현 기법'),
-  'PL-02': scope('언어 구문', '', '2005학년도에 문법이 모호한 까닭을, 2016학년도에 유도할 때 쓴 규칙과 연산의 차례를 묻는 문제가 나왔습니다.'),
+  'PL-02': scope('언어 구문', '', '2005학년도에 문법이 모호한 까닭을 묻는 문제가 나왔습니다.'),
   'PL-03': scope('자료형과 형 변환, 자료형 동치, 추상 자료형'),
   'PL-04': scope('식과 배정문, 제어문', '', '단락 평가와 연산의 차례는 C와 Python 문법의 출력 문제에 자주 섞여 나옵니다.'),
   'PL-05': scope('변수의 개념과 속성, 선언과 바인딩, 변수의 수명, 기억장소 배당', `
@@ -428,8 +495,7 @@ export const examScopes: Readonly<Record<string, Scope>> = {
   'C-13': scope('연산자의 종류와 우선순위', `
 2024 c 밝기를 둘로 가르는 비트 연산자`),
   'C-14': scope('텍스트 파일과 이진 파일의 입출력'),
-
-};
+});
 
 /**
  * 중요도. 나온 학년도의 수에, 최근 3년에 나온 것을 한 번 더 센다. 5 이상은 3, 3 이상은 2, 나머지 기출은 1이다.
@@ -440,11 +506,15 @@ export const recentFrom = askedTo - 2;
 export const weightNames = ['', '낮음', '보통', '높음'] as const;
 export function weightAt(years: readonly number[], now: number): Weight { const all = new Set(years.filter(year => year <= now)), score = all.size + [...all].filter(year => year > now - 3).length; return score >= 5 ? 3 : score >= 3 ? 2 : score ? 1 : 0; }
 export const weightOf = (scope: Scope) => weightAt(yearsOf(scope), askedTo);
-/** 중요도가 높은 것부터. 같으면 배우는 차례를 지킨다. */
-export const byWeight = <T extends { id: string }>(topics: readonly T[]): T[] => { const of = ({ id }: T) => examScopes[id] ? weightOf(examScopes[id]) : 0; return [...topics].sort((a, b) => of(b) - of(a)); };
+/** 주제를 배우는 차례로 볼지, 임용에서 중요한 것부터 볼지 */
+export type TopicSort = 'order' | 'weight';
+export const sortNames: Record<TopicSort, string> = { order: '배울 차례', weight: '중요도순' };
+/** 중요도가 높은 것부터 놓고 옛 기출, 범위, 바탕, 더 알아보기가 뒤따른다. 같으면 배우는 차례를 지킨다. */
+export const byWeight = <T extends { id: string }>(topics: readonly T[]): T[] => { const of = ({ id }: T) => { const each = examScopes[id]; return each ? weightOf(each) * 10 || 5 - kinds.indexOf(kindOf(each)) : 0; }; return [...topics].sort((a, b) => of(b) - of(a)); };
 
-export const kindOf = ({ element, asked, base: basic }: Scope): Kind => asked.length ? 'asked' : element ? 'listed' : basic ? 'base' : 'extra';
+const kinds = Object.keys(kindNames) as Kind[];
+export const kindOf = ({ element, asked, old, base: basic }: Scope): Kind => asked.length ? 'asked' : old ? 'old' : element ? 'listed' : basic ? 'base' : 'extra';
 export const scopeOf = (topicId: string): Scope | undefined => examScopes[topicId];
 export const isAsked = (topicId: string) => !!examScopes[topicId]?.asked.length;
-export const yearsOf = ({ asked }: Scope) => [...new Set(asked.map(({ year }) => year))];
-export const shapesOf = ({ asked }: Scope) => (Object.keys(shapeNames) as Shape[]).filter(shape => asked.some(({ shapes }) => shapes.includes(shape)));
+export const yearsOf = ({ asked }: Pick<Scope, 'asked'>) => [...new Set(asked.map(({ year }) => year))];
+export const shapesOf = ({ asked }: Pick<Scope, 'asked'>) => (Object.keys(shapeNames) as Shape[]).filter(shape => asked.some(({ shapes }) => shapes.includes(shape)));

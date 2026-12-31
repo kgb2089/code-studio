@@ -77,5 +77,5 @@ describe('화면', () => {
     await click(button('JavaScript')); expect(editor.activeFile.name).toBe('연습.js'); expect(host.querySelector('footer')!.textContent).toContain('JavaScript (브라우저)'); await click(button('실행')); await until(() => runs.length); expect(runs[0]).toEqual({ language: 'javascript', filename: '연습.js', code: 'x' }); await until(() => host.textContent!.includes('현재 위치에서 이 이름을 찾지 못했습니다.'));
     expect(db.loadWorkspaceSnapshotSync()!.session!.language).toBe('javascript');
   });
-  it('JavaScript를 쓰는 중에도 문제은행과 문법은 두 언어로 연다', async () => { await click(button('JavaScript')); await click(button('학습 모드')); expect(host.querySelector('[data-help="learn-hub"]')).toBeTruthy(); await openField(host, '문법'); await until(() => host.querySelector('[data-help="grammar-language"]')); expect(host.querySelector('[data-help="grammar-language"] [aria-pressed="true"]')!.textContent).toBe('Python'); });
+  it('JavaScript를 쓰는 중에도 문제은행과 문법은 두 언어로 연다', async () => { await click(button('JavaScript')); await click(button('학습 모드')); expect(host.querySelector('[data-help="learn-hub"]')).toBeTruthy(); await openField(host, '문법'); await until(() => host.querySelector('[data-help="grammar-list"]')); expect(host.querySelector('.learning-panel h2')!.textContent).toBe('Python 문법'); });
 });

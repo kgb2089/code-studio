@@ -16,7 +16,7 @@
 | 화면과 소스 | 맡은 일 |
 |---|---|
 | [TopBar](../../src/components/TopBar.tsx) · [StatusBar](../../src/components/StatusBar.tsx) | 언어와 실행 명령, 현재 상태 표시 |
-| [Sidebar](../../src/components/Sidebar.tsx) | 파일 트리와 프로젝트, 학습 목록 |
+| [Sidebar](../../src/components/Sidebar.tsx) | 폴더와 파일, 학습 목록 |
 | [EditorPane](../../src/components/EditorPane.tsx) · [AccessoryBar](../../src/components/AccessoryBar.tsx) | CodeMirror 편집기와 터치 보조 키 |
 | [DiagnosticGuide](../../src/components/DiagnosticGuide.tsx) · [explain](../../src/diagnostics/explain.ts) | 오류·경고의 한국어 안내, 진단 원문과 별도로 확인 순서 표시 |
 | [BottomPanel](../../src/components/BottomPanel.tsx) | 표준 입력, 출력, 테스트 사례, 오류와 디버그 정보 |
@@ -290,3 +290,7 @@ CS 이론의 과목 목록, 내용, 채점과 계산은 [cs](../../src/learning/
 시스템 프로그래밍의 설명과 문제는 [data](../../src/learning/cs/system/data.ts), [branch](../../src/learning/cs/system/branch.ts), [frame](../../src/learning/cs/system/frame.ts), [link](../../src/learning/cs/system/link.ts), [process](../../src/learning/cs/system/process.ts), [fileio](../../src/learning/cs/system/fileio.ts)입니다. 검사는 [cs-system](../../tests/cs-system.test.ts)과 [cs-system-ui](../../tests/cs-system-ui.test.ts)입니다.
 
 JavaScript를 화면에서 숨기고 보이는 값은 [shown](../../src/engines/shown.ts)에 있습니다. 검사는 [js-hidden](../../tests/js-hidden.test.ts)입니다.
+
+배우는 차례는 [index](../../src/learning/index.ts)와 [subjects](../../src/learning/cs/subjects.ts), 옛 기출과 중요도순은 [examScope](../../src/learning/examScope.ts), 피보나치 탐색은 [fibSearch](../../src/learning/labs/fibSearch.ts)에 있습니다. 검사는 [topic-order](../../tests/topic-order.test.ts), [language-follow-ui](../../tests/language-follow-ui.test.ts), [fib-search](../../tests/fib-search.test.ts)입니다.
+
+공간 단추는 [TopBar](../../src/components/TopBar.tsx), 이론 화면은 [CsDialog](../../src/components/CsDialog.tsx)와 [cs.css](../../src/components/cs.css), 폴더 목록은 [Sidebar](../../src/components/Sidebar.tsx), 다음에 배울 것은 [NextStep](../../src/components/NextStep.tsx)과 [next](../../src/learning/next.ts)에 있습니다. 검사는 [space-ui](../../tests/space-ui.test.ts)입니다.

@@ -27,7 +27,7 @@ const traced = '실행 추적을 한 번 누르면 나옵니다.', topicOpen = '
 const wrong = '한 번 틀린 뒤에 나옵니다.', wide = '화면이 넓을 때만 나옵니다.';
 export const mainNeeds = needs([
   ['engine', wide + ' 설정의 실행 엔진에서도 같은 것을 볼 수 있습니다.'],
-  ['file-recent', '파일을 두 개 넘게 열어 보면 나옵니다.'], ['file-row', '프로젝트에 파일이 있으면 나옵니다.'],
+  ['file-recent', '파일을 두 개 넘게 열어 보면 나옵니다.'], ['file-row', '파일이 있는 폴더를 누르면 펼쳐지면서 나옵니다.'],
   ['edit-tabs edit-stop edit-find edit-format edit-wide edit-code', fileOpen], ['edit-size', fileOpen + ' 휴대폰처럼 좁은 화면에서는 설정의 글꼴 크기를 쓰세요.'],
   ['result-status', '코드를 한 번 실행하면 나옵니다. 휴대폰처럼 좁은 화면에는 나오지 않습니다.'], ['result-keep', '코드를 실행하면 결과 아래에 나옵니다.'], ['result-body', '입력을 기다리는 동안에는 입력 칸이 함께 나옵니다.'],
   ['input-live', 'input이나 scanf가 있는 코드를 실행하면 나옵니다.'], ['input-way', '표준 입력 탭에 값을 적어 두면 나옵니다.'],
@@ -35,9 +35,9 @@ export const mainNeeds = needs([
   ['trace-start', '아직 추적하지 않은 파일에서 나옵니다. 이미 추적했으면 다시 실행을 쓰세요.'],
   ['trace-lines trace-play trace-bar trace-now trace-watch trace-find', traced], ['trace-stop', '실행 추적을 누르거나 중단점을 찍으면 나옵니다.'],
   ['trace-versus', '코드를 실행한 뒤 고치면 나옵니다.'], ['trace-shape', '리스트나 배열이 있는 코드를 추적하면 나옵니다.'],
-  ['topic-home', '왼쪽 목록에서 문법이나 CS 이론을 고르면 나옵니다.'], ['learn-list', '왼쪽 학습 목록이 보이지 않을 때 나옵니다.'],
+  ['space', '설정에서 CS 이론 보이기를 켜면 나옵니다.'], ['project-change file-add', '폴더를 펼치고 폴더 관리를 누르면 나옵니다.'], ['project-manage file-new', '폴더를 누르면 펼쳐지면서 나옵니다.'], ['topic-home', '왼쪽 목록에서 문법을 고르면 나옵니다.'], ['learn-sql', '이론을 숨겼을 때만 여기에 나옵니다. 보일 때는 위쪽의 이론을 눌러 여세요.'], ['learn-next', '문법, 자료구조나 알고리즘의 주제를 열고 맨 아래로 내리면 나옵니다.'], ['learn-list', '왼쪽 학습 목록이 보이지 않을 때 나옵니다.'],
   ['learn-lab', '심화 실습이 있는 주제에서 나옵니다. 주제 고르기에서 해시 테이블을 골라 보세요.'], ['learn-cost', '알고리즘 주제에서 나옵니다. 주제 고르기에서 버블 정렬을 골라 보세요.'],
-  ['grammar-language grammar-progress grammar-list', '문법의 주제 목록에서 나옵니다. 위쪽의 주제 목록을 누르세요.'],
+  ['grammar-progress grammar-list', '문법의 주제 목록에서 나옵니다. 위쪽의 주제 목록을 누르세요.'],
   ['grammar-view', topicOpen], ['grammar-copy', topicOpen + ' 설명의 예제마다 있습니다.'], ['grammar-run', topicOpen + ' 설명의 예제마다 있습니다.'], ['grammar-pick grammar-row', topicOpen + ' 위쪽에서 문제로 바꾸세요.'],
   ['grammar-ask grammar-check grammar-move', questionOpen], ['grammar-give', questionOpen + ' ' + wrong],
   ['state-run state-engine state-cursor state-online', wide],
@@ -60,7 +60,7 @@ export const windowNeeds: Partial<Record<WindowId, ReadonlyMap<string, string>>>
   reading: needs([['rd-kind rd-length rd-count rd-language rd-form rd-range rd-rules rd-start', '치르는 시험이 없을 때 나옵니다.'], ['rd-past', '시험을 한 번 보면 나옵니다.'], ['rd-time rd-pause rd-hand rd-number rd-answer rd-move rd-quit', examOn], ['rd-grade', '시험을 제출하면 채점하는 동안 나옵니다.'], ['rd-score rd-forms rd-review rd-weak', examDone], ['rd-look', '시험 결과에서 해설 보기를 누르면 나옵니다.']]),
   fix: needs([['fix-language fix-code fix-start', '목록에서 풀이를 하나 열면 나옵니다.'], ['fix-row', '조건에 맞는 풀이가 있으면 나옵니다.'], ['fix-score fix-view fix-find', '풀이 목록에서 나옵니다.']]),
   hand: needs([['hand-score hand-own hand-view hand-find', '문제 목록에서 나옵니다.'], ['hand-row', '조건에 맞는 문제가 있으면 나옵니다.'], ['hand-language', '목록에서 문제를 하나 열면 나옵니다.'], ['hand-mode hand-code hand-table hand-check', '문제를 하나 열거나 내 코드로 표를 만들면 나옵니다.'], ['hand-peek', '채점해서 틀린 줄이 있으면 나옵니다.']]),
-  cs: needs([['cs-subject cs-score cs-topic cs-asked', '주제 목록에서 나옵니다.'], ['cs-again', '마지막에 틀린 문제가 있으면 나옵니다.'], ['cs-view', '주제를 하나 열면 나옵니다.'], ['cs-scope', '주제를 열고 쉬운 설명을 고르면 나옵니다.'], ['cs-mode', '주제에서 직접 해 보기를 누르면 나옵니다. 규칙이 여럿인 주제에만 있습니다.'], ['cs-draw cs-guess cs-fresh', '주제에서 직접 해 보기를 누르면 나옵니다.'], ['cs-list', '주제에서 문제를 누르면 나옵니다.'], ['cs-ask cs-answer cs-check', '문제를 하나 열면 나옵니다.'], ['cs-give', '문제를 한 번 틀리면 나옵니다.']]),
+  cs: needs([['cs-resume cs-search cs-subject cs-sql', '이론의 첫 화면에서 나옵니다. 모든 과목을 누르세요.'], ['cs-score cs-topic cs-home', '과목을 하나 누르면 나옵니다.'], ['cs-again', '이론의 첫 화면에서, 마지막에 틀린 문제가 있으면 나옵니다.'], ['cs-view cs-next', '주제를 하나 열면 나옵니다.'], ['cs-scope', '주제를 열고 쉬운 설명을 고르면 나옵니다.'], ['cs-mode', '주제에서 직접 해 보기를 누르면 나옵니다. 규칙이 여럿인 주제에만 있습니다.'], ['cs-draw cs-guess cs-fresh', '주제에서 직접 해 보기를 누르면 나옵니다.'], ['cs-list', '주제에서 문제를 누르면 나옵니다.'], ['cs-ask cs-answer cs-check', '문제를 하나 열면 나옵니다.'], ['cs-give', '문제를 한 번 틀리면 나옵니다.']]),
   ask: needs([['ask-answer ask-check', '검사를 마친 뒤에는 다른 답 넣기를 누르면 다시 나옵니다.'], ['ask-pick ask-take', 'AI의 답을 붙여넣고 문제 검사하기를 누르면 나옵니다.'], ['ask-repair', '검사에서 떨어진 문제가 있으면 나옵니다.']]),
   own: needs([['own-row', '문제를 하나 만들거나 받으면 나옵니다.'], [work + ' own-manage own-send', problemOpen], ['own-pick own-take', '파일에서 받기로 문제 파일을 고르면 나옵니다.'], ['own-basic own-sample own-hidden own-answer own-save', writing], ['own-check own-fill', writing + ' 정답 코드를 적어야 쓸 수 있습니다.']]),
   history: needs([['his-row', '버전이 하나라도 있으면 나옵니다.'], ['his-keep his-open his-drop his-other his-change', versionOpen], ['his-back his-pin', versionOpen + ' 바뀐 파일을 펼치세요.']]),
@@ -70,10 +70,10 @@ export const windowNeeds: Partial<Record<WindowId, ReadonlyMap<string, string>>>
 
 const places: Record<WindowId, readonly string[]> = {
   settings: ['위쪽 막대', '설정'], package: ['설정', '패키지 관리'], save: ['아래쪽 줄', '저장 상태'], restore: ['설정', '백업 불러오기'], merge: ['설정', '백업 불러오기', '합치기'],
-  dashboard: ['학습 모드', '기록', '대시보드'], today: ['학습 모드', '기록', '오늘의 복습'], bank: ['학습 모드', '문제 풀기', '문제은행'], notes: ['학습 모드', '기록', '오답 노트'], exam: ['학습 모드', '문제 풀기', '모의시험'], reading: ['학습 모드', '문제 풀기', '모의시험', '코드 읽기'], fix: ['학습 모드', '문제 풀기', '틀린 풀이 고치기'], own: ['학습 모드', '문제 풀기', '내 문제'], hand: ['학습 모드', '문제 풀기', '손으로 추적하기'], ask: ['학습 모드', '문제 풀기', 'AI에게 문제 받기'], cs: ['왼쪽 목록', '학습', 'CS 이론'],
-  history: ['왼쪽 목록', '변경 이력'], book: ['학습 모드', '기록', '내 교재'], sql: ['학습 모드', '문제 풀기', 'SQL 실습'],
+  dashboard: ['학습 모드', '기록', '대시보드'], today: ['학습 모드', '기록', '오늘의 복습'], bank: ['학습 모드', '문제 풀기', '문제은행'], notes: ['학습 모드', '기록', '오답 노트'], exam: ['학습 모드', '문제 풀기', '모의시험'], reading: ['학습 모드', '문제 풀기', '모의시험', '코드 읽기'], fix: ['학습 모드', '문제 풀기', '틀린 풀이 고치기'], own: ['학습 모드', '문제 풀기', '내 문제'], hand: ['학습 모드', '문제 풀기', '손으로 추적하기'], ask: ['학습 모드', '문제 풀기', 'AI에게 문제 받기'], cs: ['위쪽 막대', '이론'],
+  history: ['왼쪽 목록', '변경 이력'], book: ['학습 모드', '기록', '내 교재'], sql: ['위쪽 막대', '이론', 'SQL 실습'],
 };
-const tabs: Record<string, [SidebarTab, string]> = { file: ['explorer', '탐색기'], project: ['projects', '프로젝트'], topic: ['learning', '학습'] };
+const tabs: Record<string, [SidebarTab, string]> = { file: ['explorer', '내 파일'], project: ['explorer', '내 파일'], topic: ['learning', '배우기'] };
 const outputs: Record<string, [BottomTab, string]> = { 'result-body': ['output', '실행 결과'], 'result-status': ['output', '실행 결과'], 'result-keep': ['output', '실행 결과'], 'input-live': ['output', '실행 결과'], 'input-way': ['stdin', '표준 입력'], 'input-text': ['stdin', '표준 입력'], 'case-problem': ['tests', '테스트 케이스'], 'case-add': ['tests', '테스트 케이스'], 'case-run': ['tests', '테스트 케이스'], 'case-box': ['tests', '테스트 케이스'], 'result-error': ['problems', '오류/경고'], 'result-debug': ['debug', '디버그 정보'] };
 function place(zone: ZoneId, name: string, id: string): Pick<Entry, 'place' | 'at'> {
   const kind = id.split('-')[0], hub = hubOf(id.replace('learn-', ''));
@@ -92,7 +92,7 @@ export const entryOf = (key: string) => byKey.get(key);
 
 const task = (id: string, title: string, to: string, steps: readonly string[], words?: string): Task => ({ id, title, to, steps, ...(words ? { words } : {}) });
 export const tasks: readonly Task[] = [
-  task('write', '새 코드를 써서 실행하기', 'file-new', ['왼쪽 목록의 탐색기에서 새 파일을 누릅니다.', '이름 끝에 ' + (showJavaScript ? '.py, .c나 .js를' : '.py나 .c를') + ' 붙입니다. 예: 연습.py', '가운데에 코드를 쓰고 위쪽의 실행을 누릅니다.'], '처음 시작 만들기 작성 파이썬 c언어 프로그램 새로 돌리기'),
+  task('write', '새 코드를 써서 실행하기', 'file-new', ['왼쪽 목록의 내 파일에서 폴더를 펼치고 새 파일을 누릅니다.', '이름 끝에 ' + (showJavaScript ? '.py, .c나 .js를' : '.py나 .c를') + ' 붙입니다. 예: 연습.py', '가운데에 코드를 쓰고 위쪽의 실행을 누릅니다.'], '처음 시작 만들기 작성 파이썬 c언어 프로그램 새로 돌리기'),
   ...showJavaScript ? [task('js', 'JavaScript 코드 실행하기', 'language', ['위쪽 막대에서 JS를 누릅니다.', '새 파일을 만들고 이름 끝에 .js를 붙입니다.', '코드를 쓰고 실행을 누릅니다. 내려받을 것은 없습니다.'], '자바스크립트 js node 노드 웹 console')] : [],
   task('input', '값을 입력받는 코드 실행하기', 'input-text', ['input이나 scanf가 있는 코드를 실행합니다.', '아래에 입력 칸이 나오면 값을 적고 Enter를 누릅니다.', '같은 값을 여러 번 쓰려면 표준 입력 탭에 미리 적어 둡니다.'], 'input scanf 입력값 stdin 키보드로 넣기'),
   task('wrong', '답이 왜 틀렸는지 찾기', 'trace', ['위쪽의 실행 추적을 누릅니다.', '오른쪽의 화살표로 한 단계씩 넘기며 변수를 봅니다.', '예상과 달라지는 첫 단계를 찾습니다.'], '디버깅 디버그 버그 원인 이유 잘못 이상 한 줄씩 단계별 변수 값'),
@@ -115,19 +115,19 @@ export const tasks: readonly Task[] = [
   task('again', '틀린 문제 다시 풀기', 'learn-today', ['학습 모드의 기록에서 오늘의 복습을 누릅니다.', '복습 시작을 누르고 차례대로 풉니다.', '맞히면 며칠 뒤에 한 번 더 나옵니다.'], '복습 오답 틀렸던 재도전 반복'),
   task('exam', '시간을 재고 시험 보기', 'exam/ex-start', ['학습 모드의 문제 풀기에서 모의시험을 고릅니다.', '코드 쓰기와 코드 읽기 가운데 고르고 길이와 범위를 정합니다.', '시험 시작을 누릅니다.'], '모의고사 테스트 타이머 실전 정보처리기사 기출 시험 연습'),
   task('own', '내가 만든 문제로 시험 보기', 'exam/ex-range', ['학습 모드의 문제 풀기에서 내 문제를 열어 문제를 만듭니다.', '문제 풀기로 돌아와 모의시험을 고릅니다.', '시험 범위에서 내 문제를 누르고 낼 문제를 체크합니다.'], '직접 만든 과제 학교 선생님'),
-  task('cs', '운영체제 같은 CS 이론 공부하기', 'cs/cs-topic', ['학습 모드를 누르고 왼쪽 목록에서 CS 이론을 고릅니다.', '주제를 고르고 쉬운 설명을 읽습니다.', '직접 해 보기에서 다음을 맞혀 본 뒤 문제를 풉니다.'], '전공 이론 시험 스케줄링 교착 페이징 인공지능 탐색 휴리스틱 정보처리기사 임용 면접'),
-  task('asked', '임용에 나온 주제만 골라 공부하기', 'topic-asked', ['왼쪽 목록의 학습을 누릅니다.', '분야를 고르고 기출만을 누릅니다.', '주제를 열고 맨 위에서 중요도, 나온 학년도와 모양을 봅니다.'], '임용고시 중등임용 기출 시험 범위 정보컴퓨터 전공 연도 중요도 별'),
+  task('cs', '운영체제 같은 CS 이론 공부하기', 'cs/cs-subject', ['위쪽 막대에서 이론을 누릅니다.', '과목을 고르고 쉬운 설명을 읽습니다.', '직접 해 보기에서 다음을 맞혀 본 뒤 문제를 풉니다.'], '전공 이론 시험 스케줄링 교착 페이징 인공지능 탐색 휴리스틱 정보처리기사 임용 면접'),
+  task('asked', '임용에 자주 나온 주제부터 공부하기', 'topic-sort', ['왼쪽 목록의 배우기를 누릅니다. 이론 과목은 위쪽의 이론을 누릅니다.', '중요도순을 누릅니다.', '주제를 열고 맨 위에서 중요도, 나온 학년도와 모양을 봅니다.'], '임용고시 중등임용 기출 시험 범위 정보컴퓨터 전공 연도 중요도 별'),
   task('ask', 'AI에게 새 문제 받아 풀기', 'ask/ask-copy', ['학습 모드의 문제 풀기에서 AI에게 문제 받기를 고릅니다.', '주제를 고르고 요청문을 복사해 쓰고 있는 AI에게 붙여넣습니다.', '받은 답을 붙여넣고 문제 검사하기를 누른 뒤 받습니다.'], '클로드 챗지피티 GPT 제미나이 인공지능 문제 생성 더 풀기'),
   task('share', '만든 문제를 친구에게 보내기', 'own/own-row', ['학습 모드의 문제 풀기에서 내 문제를 엽니다.', '보낼 문제를 열고 파일로 내보내기를 누릅니다.', '받은 사람은 내 문제에서 파일에서 받기를 누릅니다.'], '공유 전달 카톡 내보내기 받은 문제'),
   task('note', '배운 것을 모아 인쇄하기', 'book/book-new', ['코드를 실행하고 결과 아래의 교재에 담기를 누릅니다.', '학습 모드의 기록에서 내 교재를 열어 설명을 덧붙입니다.', '내보내기로 받은 파일을 열어 인쇄합니다.'], '정리 노트 프린트 종이 출력물 pdf 필기 교재'),
   task('pencil', 'Apple Pencil로 필기하기', 'file-write', ['필기할 코드를 엽니다.', '왼쪽 목록의 코드에 필기를 누릅니다.', '코드 위에 씁니다. 지우개는 획을 통째로 지웁니다.'], '애플펜슬 펜 손글씨 그리기 낙서 메모 손으로'),
-  task('sql', 'SQL 배우고 연습하기', 'sql/sql-tabs', ['학습 모드의 문제 풀기에서 SQL 실습을 누릅니다.', '처음이라면 위쪽에서 설명과 문제가 있는 화면으로 바꿉니다.', '질의를 쓰고 실행을 누릅니다.'], '데이터베이스 쿼리 select 표 조인 디비 db'),
+  task('sql', 'SQL 배우고 연습하기', 'sql/sql-tabs', ['위쪽의 이론을 누르고 SQL 실습을 누릅니다.', '처음이라면 위쪽에서 설명과 문제가 있는 화면으로 바꿉니다.', '질의를 쓰고 실행을 누릅니다.'], '데이터베이스 쿼리 select 표 조인 디비 db'),
   task('package', 'NumPy나 그래프 쓰기', 'package/pack-card', ['설정에서 패키지 관리를 누릅니다.', '쓸 패키지의 받기를 누릅니다. 인터넷이 필요합니다.', '예제 파일 열기로 쓰는 방법을 봅니다.'], '넘파이 판다스 pandas matplotlib 맷플롯립 라이브러리 모듈 설치 pip 차트 그래프 그리기'),
   task('goal', '하루 공부 목표 정하기', 'dashboard/dash-daily', ['학습 모드의 기록에서 대시보드를 누르고 목표와 기록을 엽니다.', '하루 목표에 횟수를 적고 저장합니다.', '최근 7일의 막대에서 채운 날을 봅니다.'], '계획 습관 매일 꾸준히 달력 출석 통계'),
   task('slow', '끝나지 않는 코드 멈추기', 'run', ['실행하는 동안 위쪽의 중단을 누릅니다.', '오래 걸리는 계산이면 설정에서 실행 시간 제한을 늘립니다.'], '무한 루프 멈춤 안 끝나 느려 오래 걸려 강제 종료 시간 초과'),
   task('update', '새 기능 받기', 'settings/set-update', ['인터넷에 연결합니다.', '설정에서 최신 버전 새로고침을 누릅니다.', '파일과 기록은 그대로 있습니다.'], '업데이트 새 버전 최신 갱신 안 보여'),
-  task('send', '파일이나 프로젝트를 밖으로 보내기', 'file-row', ['파일 하나는 왼쪽 목록에서 파일 오른쪽의 내보내기를 누릅니다.', '프로젝트 전체는 프로젝트 목록에서 ZIP 받기를 누릅니다.'], '내보내기 다운로드 저장 제출 과제 첨부 메일 공유 꺼내기'),
-  task('rename', '파일 이름 바꾸기와 폴더로 나누기', 'file-add', ['이름은 파일 오른쪽의 연필 단추로 바꿉니다.', '폴더는 탐색기 위쪽의 새 폴더로 만듭니다.', '파일 오른쪽의 옮기기로 폴더에 넣습니다.'], '이름변경 디렉터리 정리 이동 분류'),
+  task('send', '파일이나 폴더를 밖으로 보내기', 'project-manage', ['파일 하나는 왼쪽 목록에서 파일 오른쪽의 내보내기를 누릅니다.', '폴더 전체는 폴더를 펼치고 폴더 관리에서 ZIP 받기를 누릅니다.'], '내보내기 다운로드 저장 제출 과제 첨부 메일 공유 꺼내기'),
+  task('rename', '파일 이름 바꾸기와 폴더로 나누기', 'project-new', ['이름은 파일 오른쪽의 연필 단추로 바꿉니다.', '폴더는 내 파일의 맨 아래에 있는 새 폴더로 만듭니다.', '폴더 안을 다시 나누려면 폴더 관리의 안에 폴더를 누르고, 파일 오른쪽의 옮기기로 넣습니다.'], '이름변경 디렉터리 정리 이동 분류'),
 ];
 
 /** 뜻이 비슷한 말. 한쪽으로 찾아도 다른 말로 적힌 설명이 나온다. */
@@ -135,7 +135,7 @@ const alike = [
   ['되돌리', '복구', '되살리', '돌아가', '예전', '이전'], ['지우', '지워', '삭제', '없애'], ['키우', '확대', '크게', '키움'], ['에러', '오류', 'error'], ['버그', '디버그', '디버깅', '추적'], ['브레이크', '중단점'],
   ['다크', '어두', '라이트', '밝', '테마'], ['글자', '글꼴', '폰트', '글씨'], ['업데이트', '최신', '새버전'], ['오프라인', '인터넷', '비행기', '와이파이'], ['펜슬', '필기', '손글씨'], ['쿼리', '질의', 'sql'], ['복습', '다시풀', '오답'],
   ['시험', '모의고사'], ['라이브러리', '패키지', '모듈'], ['내보내', '공유', '보내'], ['가져오', '불러오', '받기'], ['단축키', 'cmd'], ['시각화', '그림', '애니메이션', '시뮬레이션'], ['함수', '재귀'], ['속도', '빠르', '느리', '효율'], ['진도', '진행'],
-  ['멈추', '멈춤', '중단', '정지'], ['저장', '보관'], ['인쇄', '프린트', 'pdf'], ['조건', '조건문'], ['펼치', '접기', '숨기'], ['전체화면', '넓히', '전체 화면'], ['해설', '정답', '풀이'],
+  ['폴더', '프로젝트', '디렉터리'], ['이론', '전공'], ['멈추', '멈춤', '중단', '정지'], ['저장', '보관'], ['인쇄', '프린트', 'pdf'], ['조건', '조건문'], ['펼치', '접기', '숨기'], ['전체화면', '넓히', '전체 화면'], ['해설', '정답', '풀이'],
 ].map(group => group.map(word => word.replace(/\s/g, '')));
 const idle = new Set('싶어 싶어요 싶은데 싶다 방법 방법은 어떻게 어떡해 하는 하는법 법 하고 해서 어디 어디서 어디에 어디에서 있어 있어요 있나요 있는지 해요 하나요 할수 할 수 알려줘 알려주세요 기능 때 것 거 좀 내가 나는 하기 하려면 하려고 사용법 어떻게해 어떻게하나요 되나요 돼요 보고 보는 쓰는 하는방법 뭐야 뭐예요 써 써요 쓰려면 이 그 저 the to how'.split(' '));
 const flat = (text: string) => text.normalize('NFC').toLowerCase().replace(/[\s·,.!?'"“”‘’()/~]+/g, '');

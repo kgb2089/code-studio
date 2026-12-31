@@ -39,10 +39,10 @@ it('연습 프로젝트에서 직접 해 보고, 끝나면 지우고 하던 파�
 });
 it('도중에 그만두거나 이어서 하고, 연습을 남길 수 있다', async () => {
   await begin('실행 과정을 눈으로 보기'); await click(button('따라 하기 그만하기', card())); expect(title()).toBe('여기까지 할까요?'); await click(button('계속하기', card())); expect(title()).toBe('실행 추적하기'); await click(button('건너뛰기', card())); expect(title()).toBe('한 단계씩 넘기기'); await click(button('이전', card())); expect(title()).toBe('실행 추적하기');
-  await click(button('따라 하기 그만하기', card())); await click(button('연습 프로젝트 남겨 두기', card())); expect(card()).toBeNull(); expect(editor.activeFile.name).toBe('따라하기.py'); await begin('코드 쓰고 실행하기'); expect(await projects()).toEqual(expect.arrayContaining(['따라 하기 연습', '따라 하기 연습 2']));
+  await click(button('따라 하기 그만하기', card())); await click(button('연습 폴더 남겨 두기', card())); expect(card()).toBeNull(); expect(editor.activeFile.name).toBe('따라하기.py'); await begin('코드 쓰고 실행하기'); expect(await projects()).toEqual(expect.arrayContaining(['따라 하기 연습', '따라 하기 연습 2']));
 });
 it('다른 파일을 열면 연습 파일로 돌아가게 한다', async () => {
-  await begin('코드 쓰고 실행하기'); const practice = editor.activeFile.id; await click(button('프로젝트', host.querySelector('[data-help="side-tabs"]')!)); await click(host.querySelector<HTMLElement>('[data-help="project-card"] button, [data-help="project-card"]')!); await until(() => editor.activeFile.id !== practice); expect(title()).toBe('다른 파일을 열었습니다'); await click(button('연습 파일로', card())); await until(() => editor.activeFile.id === practice); expect(title()).toBe('코드 고치기');
+  await begin('코드 쓰고 실행하기'); const practice = editor.activeFile.id; await click(button('내 파일', host.querySelector('[data-help="side-tabs"]')!)); await click(host.querySelector<HTMLElement>('[data-help="project-card"]')!); expect(editor.activeFile.id).toBe(practice); await click([...host.querySelectorAll<HTMLElement>('[data-help="file-row"]')].find(el => el.textContent!.includes('.py'))!); await until(() => editor.activeFile.id !== practice); expect(title()).toBe('다른 파일을 열었습니다'); await click(button('연습 파일로', card())); await until(() => editor.activeFile.id === practice); expect(title()).toBe('코드 고치기');
 });
 it('오류가 나면 연습 코드를 되돌릴 수 있다', async () => {
   await begin('코드 쓰고 실행하기'); const first = editor.activeFile.content; await write(first.replace("민지'", '수아')); await click(button('건너뛰기', card())); await click(button('실행')); await until(() => card().querySelector('.tour-note')); expect(title()).toBe('실행하기'); await click(button('코드 되돌리기', card())); expect(editor.activeFile.content).toBe(first); await click(button('실행')); await until(() => title() === '결과 읽기');

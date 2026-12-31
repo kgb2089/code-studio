@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, ChevronRight, Circle, CircleX, Maximize2, Minimize2, SpellCheck } from 'lucide-react';
 import type { StudyLanguage as Language } from '../types/ide';
-import { grammarLoaders, grammarTopics, languageOf, topicOf } from '../learning/grammar/topics';
+import { grammarLoaders, grammarTopics, topicOf } from '../learning/grammar/topics';
 import { emptyGrammar, markRead, recordAnswer, solvedIn, toReview, visitTopic, type GrammarBook } from '../learning/grammar/records';
 import { formNames, type GrammarContent, type GrammarTopic } from '../learning/grammar/types';
+import type { NextLesson } from '../learning/next';
+import { NextStep } from './NextStep';
 import { ScopeNote, ScopeTag } from './ExamScope';
 import { codeStyle, CodeView, GrammarQuestion, grammarButtons, InputText, Proof, Prose, type Draft, type GrammarTools } from './GrammarQuestion';
 import { useAnswered } from './useToday';
 
 /** 보고 있던 자리. 다른 화면에 다녀와도 이어지게 앱이 기억하고 저장하지 않는다. */
-export interface GrammarView { language?: Language; topicId?: string; questionId?: string; tab: 'lesson' | 'questions'; only: 'all' | 'left' | 'wrong' }
+export interface GrammarView { topicId?: string; questionId?: string; tab: 'lesson' | 'questions'; only: 'all' | 'left' | 'wrong' }
 export const firstGrammarView: GrammarView = { tab: 'lesson', only: 'all' };
 
 interface Props {
@@ -25,14 +27,16 @@ interface Props {
   locked?(id: string): boolean;
   isFullscreen: boolean;
   onToggleFullscreen(): void;
+  openNext?(next: NextLesson): void;
 }
 
 const { primary, secondary } = grammarButtons;
 const card = 'rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3';
 const chip = (on: boolean) => `min-h-11 flex-1 rounded-lg border px-2 text-xs font-semibold ${on ? 'border-transparent bg-[var(--learning-action)] text-white' : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'}`;
 
-export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, book, setBook, tools, locked, isFullscreen, onToggleFullscreen }: Props) {
-  const language = view.language ?? editorLanguage;
+export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, book, setBook, tools, locked, isFullscreen, onToggleFullscreen, openNext }: Props) {
+  // 목록은 위쪽에서 고른 언어를 따른다.
+  const language = editorLanguage;
   const topic = grammarTopics.find(item => item.id === view.topicId);
   const [loaded, setLoaded] = useState<{ id: string; content?: GrammarContent }>();
   const [attempt, setAttempt] = useState(0);
@@ -58,7 +62,7 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
   const go = (next: Partial<GrammarView>) => setView(old => ({ ...old, ...next }));
   function openTopic(id: string, next: Partial<GrammarView> = {}) {
     setBook?.(old => visitTopic(old, id));
-    go({ language: languageOf(id), topicId: id, questionId: undefined, tab: 'lesson', only: 'all', ...next });
+    go({ topicId: id, questionId: undefined, tab: 'lesson', only: 'all', ...next });
   }
   const topics = grammarTopics.filter(item => item.language === language);
   const total = topics.reduce((sum, item) => sum + item.count, 0);
@@ -82,7 +86,7 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
       {topic ? <button type="button" className="flex min-h-11 items-center gap-1 px-2 text-xs font-semibold"
         onClick={() => question ? go({ questionId: undefined }) : go({ topicId: undefined })}><ArrowLeft className="h-4 w-4" aria-hidden />{question ? '문제 목록' : '주제 목록'}</button>
         : <SpellCheck className="mx-2 h-4 w-4 text-[var(--learning-focus)]" aria-hidden />}
-      <h2 ref={heading} tabIndex={-1} style={{ outline: "none" }} className="min-w-0 flex-1 truncate text-sm font-bold outline-none">{topic ? `${topic.language === 'c' ? 'C17' : 'Python'} · ${topic.title}` : '문법'}</h2>
+      <h2 ref={heading} tabIndex={-1} style={{ outline: "none" }} className="min-w-0 flex-1 truncate text-sm font-bold outline-none">{topic ? `${topic.language === 'c' ? 'C17' : 'Python'} · ${topic.title}` : language === 'c' ? 'C17 문법' : 'Python 문법'}</h2>
       {question && <span className="text-xs">{at + 1} / {content!.questions.length}</span>}
       <button type="button" aria-label={isFullscreen ? '전체 화면 종료' : '문법 패널 전체 화면'} onClick={onToggleFullscreen} className="grid h-11 w-11 place-items-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]">
         {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}</button>
@@ -90,11 +94,9 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
 
     <div ref={body} className="learning-body scroll-pane min-h-0 min-w-0 flex-1 space-y-3">
       {!topic && <>
-        <div data-help="grammar-language" role="group" aria-label="문법 언어" className="flex gap-1.5">
-          {([['python', 'Python'], ['c', 'C17']] as const).map(([id, name]) => <button key={id} type="button" aria-pressed={language === id} className={chip(language === id)} onClick={() => go({ language: id })}>{name}</button>)}
-        </div>
         <section data-help="grammar-progress" className={card + ' space-y-2'} aria-label="문법 진도">
           <p className="text-sm font-bold">맞힌 문제 {solved} / {total}</p>
+          <p className="text-xs text-[var(--text-secondary)]">위쪽에서 {language === 'c' ? 'Python 3을 누르면 Python' : 'C17을 누르면 C17'} 문법이 나옵니다.</p>
           <progress className="block h-2 w-full accent-[var(--learning-focus)]" max={Math.max(1, total)} value={solved} aria-label="맞힌 문제" />
           {last && last.count > 0 && <button type="button" className={secondary + ' w-full'} onClick={() => openTopic(last.id, { tab: 'questions', only: solvedIn(book, last.id) < last.count ? 'left' : 'all' })}>이어서 하기 · {last.title}</button>}
         </section>
@@ -151,6 +153,7 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
               <ChevronRight className="h-4 w-4 shrink-0" aria-hidden /></button></li>)}
           </ul> : <p role="status" className={card + ' text-sm'}>{view.only === 'left' ? '이 주제의 문제를 모두 맞혔습니다.' : '다시 풀 문제가 없습니다.'}</p>}
         </>}
+        <NextStep from={topic.id} open={openNext} />
       </>}
 
       {topic && content && question && <>
@@ -161,6 +164,7 @@ export function GrammarPanel({ view, setView, drafts, setDraft, editorLanguage, 
           <button type="button" className={secondary} disabled={at === 0} onClick={() => go({ questionId: content.questions[at - 1].id })}>이전 문제</button>
           <button type="button" className={secondary} disabled={at === content.questions.length - 1} onClick={() => go({ questionId: content.questions[at + 1].id })}>다음 문제</button>
         </div>
+        {at === content.questions.length - 1 && <NextStep from={topic.id} open={openNext} />}
       </>}
     </div>
   </div>;

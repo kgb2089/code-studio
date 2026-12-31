@@ -38,8 +38,8 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it('위쪽 막대부터 번호를 붙이고, 번호를 누르면 설명이 바뀐다', async () => {
-  expect(where()).toMatch(/^위쪽 막대 1 \/ \d+$/); expect(title()).toBe('1왼쪽 목록 여닫기'); const names = marks(); expect(names).toEqual(expect.arrayContaining(['3번 실행', '4번 실행 추적', '5번 학습 모드'])); expect(names.at(-1)).toContain('설정');
-  await click(button('3번 실행', dialog())); expect(title()).toBe('3실행'); expect(dialog().textContent).toContain('Cmd+Enter'); expect(button('3번 실행', dialog()).getAttribute('aria-pressed')).toBe('true'); expect(dialog().querySelector('.help-now')).toBeTruthy();
+  expect(where()).toMatch(/^위쪽 막대 1 \/ \d+$/); expect(title()).toBe('1왼쪽 목록 여닫기'); const names = marks(); expect(names).toEqual(expect.arrayContaining(['2번 코딩과 이론', '4번 실행', '5번 실행 추적', '6번 학습 모드'])); expect(names.at(-1)).toContain('설정');
+  await click(button('4번 실행', dialog())); expect(title()).toBe('4실행'); expect(dialog().textContent).toContain('Cmd+Enter'); expect(button('4번 실행', dialog()).getAttribute('aria-pressed')).toBe('true'); expect(dialog().querySelector('.help-now')).toBeTruthy();
 });
 
 it('끝까지 넘기면 다음 구역으로 가고, 뒤로 가면 앞 구역의 마지막으로 간다', async () => {
@@ -54,7 +54,7 @@ it('접어 둔 목록과 패널은 설명하는 동안만 편다', async () => {
 
 it('학습 모드와 문법을 열어 두면 그 화면을 설명한다', async () => {
   await click(button('사용법 닫기')); await click(button('학습 모드')); await until(() => host.querySelector('[data-help="learn-topic"]')); await click(button('사용법')); await until(() => dialog()); await zone('학습 모드'); expect(marks()).toEqual(expect.arrayContaining(['1번 할 일 고르기', '2번 주제 고르기', '3번 주제 안에서 이동'])); await zone('왼쪽 목록'); expect(marks()).toEqual(expect.arrayContaining(['2번 주제 찾기', '3번 학습할 분야']));
-  await click(button('사용법 닫기')); await openField(host, '문법'); await until(() => host.querySelector('[data-help="grammar-list"]')); await click(button('사용법')); await zone('문법'); expect(marks()).toEqual(['1번 할 일 고르기', '2번 문법 언어', '3번 문법 진도', '4번 문법 주제']);
+  await click(button('사용법 닫기')); await openField(host, '문법'); await until(() => host.querySelector('[data-help="grammar-list"]')); await click(button('사용법')); await zone('문법'); expect(marks()).toEqual(['1번 할 일 고르기', '2번 문법 진도', '3번 문법 주제']);
 });
 
 it('화면에서 숨긴 단추는 빼고 번호를 매기고, 단추를 바로 눌러도 설명한다', async () => {
@@ -64,5 +64,5 @@ it('화면에서 숨긴 단추는 빼고 번호를 매기고, 단추를 바로 �
 });
 
 it('앱의 단추를 대신 누르거나 파일을 바꾸지 않는다', async () => {
-  const save = vi.spyOn(db, 'saveFileNode'); for (const name of ['왼쪽 목록', '코드 편집', '실행 결과', '실행 추적', '아래쪽 줄', '위쪽 막대']) await zone(name); await click(button('4번 실행 추적', dialog())); await pause(50); expect(save).not.toHaveBeenCalled(); expect(host.textContent).not.toContain('실행 추적 중'); expect(Object.keys(localStorage).filter(key => /help|guide/i.test(key))).toEqual([]);
+  const save = vi.spyOn(db, 'saveFileNode'); for (const name of ['왼쪽 목록', '코드 편집', '실행 결과', '실행 추적', '아래쪽 줄', '위쪽 막대']) await zone(name); await click(button('5번 실행 추적', dialog())); await pause(50); expect(save).not.toHaveBeenCalled(); expect(host.textContent).not.toContain('실행 추적 중'); expect(Object.keys(localStorage).filter(key => /help|guide/i.test(key))).toEqual([]);
 });

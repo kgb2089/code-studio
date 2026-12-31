@@ -60,7 +60,7 @@ export function LearningProgressBar({ title, item, index, count, hasRecords, lon
       <p className="text-[var(--text-secondary)]">마친 실습을 직접 표시하세요. 한 번 더 누르면 취소됩니다.</p>
       {activityIds.map(id => <CompletionButton key={id} activity={id} item={item} toggle={toggle} />)}
       {confirm ? <div className="mt-2 rounded-lg bg-[var(--bg-root)] p-2">
-        <p role="alert">{confirm === 'all' ? '모든 주제' : title}의 학습 위치와 완료 기록을 지울까요? 프로젝트 파일은 유지됩니다.</p>
+        <p role="alert">{confirm === 'all' ? '모든 주제' : title}의 학습 위치와 완료 기록을 지울까요? 내 파일은 유지됩니다.</p>
         <div className="flex gap-2">
           <button type="button" className="flex-1 rounded-lg bg-[var(--bg-elevated)]" onClick={() => setConfirm(undefined)}>취소</button>
           <button type="button" className="flex-1 rounded-lg bg-rose-700 text-white"

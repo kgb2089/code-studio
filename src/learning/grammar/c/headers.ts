@@ -131,6 +131,32 @@ void levelUp(void) {
       }),
       output: '3 / 3',
     },
+    {
+      title: '변수가 자리를 받는 네 가지 방법',
+      text: ['변수가 언제까지 있고 어디에서 보이는지 정하는 낱말이 넷 있습니다. **auto**는 블록 안의 보통 변수입니다. 안 적어도 auto라서 거의 쓰지 않습니다. 블록이 끝나면 자리를 돌려줍니다. **register**는 auto와 같지만 CPU의 레지스터에 두면 좋겠다고 부탁합니다. 그래서 `&`로 주소를 구할 수 없습니다.',
+        '**static**은 프로그램이 끝날 때까지 남고, **extern**은 다른 파일에 있는 것을 쓰겠다는 선언입니다. 함수 밖의 변수와 함수는 아무것도 적지 않으면 다른 파일에서도 보입니다.'],
+      code: sources({
+        'main.c': main(raw`for (register int i = 0; i < 3; i++) {
+    step();
+}
+printf("%d\n", total);`, ['step.h']),
+        'step.h': guard('STEP_H', 'extern int total;\nvoid step(void);'),
+        'step.c': raw`#include <stdio.h>
+#include "step.h"
+
+int total = 0;
+
+void step(void) {
+    static int kept = 1;
+    auto int fresh = 1;
+    kept++;
+    fresh++;
+    total += kept + fresh;
+    printf("%d %d\n", kept, fresh);
+}`,
+      }),
+      output: '2 2\n3 2\n4 2\n15',
+    },
   ],
   mistakes: [
     { wrong: '#include "calc.c"', why: '.c의 내용이 붙어 들어와 함수가 이 파일에도 생깁니다. 다른 파일도 calc.c를 쓰면 같은 함수가 두 번 정의됩니다. 헤더를 포함하세요.' },
@@ -398,6 +424,40 @@ int size(void) {
       tests: [{ input: 'push 3\npush 7\npop\nsize\npop\npop\n', output: '7\n1\n3\n-1' }, { input: 'size\npop\nsize\n', output: '0\n-1\n0' }, { input: 'push 1\npop\npush 2\npush 3\npop\npop\n', output: '1\n3\n2' }, { input: 'push -5\npush 0\nsize\npop\npop\nsize\n', output: '2\n0\n-5\n0' }],
       hint: '함수를 부를 때마다 값이 남아 있어야 하므로 함수 밖에 만듭니다. 이 파일에만 보이게 하는 낱말은 무엇인가요?',
       explain: 'items와 count를 함수 밖에 static으로 두면 부를 때마다 이어 쓰면서 다른 파일에서는 건드릴 수 없습니다. 비었을 때 count를 줄이면 -1번 칸을 읽게 되므로 먼저 살펴봅니다. 쓰는 쪽은 stack.h의 세 함수만 알면 되고, 나중에 배열을 연결 리스트로 바꾸어도 main.c는 그대로입니다.',
+    },
+    {
+      id: 'C-1211', form: 'output', level: '중급', title: '누구의 base일까',
+      ask: '`base`라는 이름이 두 번 만들어지고 `step`은 부를 때마다 이어집니다. 출력을 적어 보세요.',
+      code: sources({
+        'main.c': raw`#include <stdio.h>
+#include "add.h"
+
+int base = 10;
+
+int main(void) {
+    add();
+    {
+        int base = 1;
+        add();
+        printf("%d\n", base);
+    }
+    add();
+    return 0;
+}`,
+        'add.h': guard('ADD_H', 'extern int base;\nvoid add(void);'),
+        'add.c': raw`#include <stdio.h>
+#include "add.h"
+
+void add(void) {
+    static int step = 0;
+    step++;
+    base += step;
+    printf("%d\n", base);
+}`,
+      }),
+      output: '11\n13\n1\n16',
+      hint: 'add.c에서는 main 안의 블록에 있는 base가 보이지 않습니다. step은 다시 0이 되지 않습니다.',
+      explain: 'add.c의 base는 extern으로 이어진 main.c의 전역 변수입니다. step이 1, 2, 3이 되므로 10에서 11, 13, 16으로 늘어납니다. 블록 안의 base는 따로 있는 auto 변수라서 add가 바꾸지 못하고 1이 나옵니다.',
     },
   ],
 } satisfies GrammarContent as GrammarContent;

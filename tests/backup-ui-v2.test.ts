@@ -149,7 +149,7 @@ it('일반 소스 ZIP은 미리보기 확인 뒤 기존 프로젝트를 유지�
   expect(read().projects.length).toBe(count);
   const spy = vi.spyOn(db, 'saveProjectFiles');
   await act(async () => {
-    button('프로젝트 추가').click();
+    button('폴더 추가').click();
     await spy.mock.results[0].value;
   });
   await act(settle);
@@ -354,8 +354,8 @@ it('중복 경로의 단일 ZIP은 성공 안내와 다운로드 없이 전체 �
   await restorePathFixture('duplicate');
   const before = read().files;
   const download = vi.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(()=>{});
-  await click(button('프로젝트'));
-  await click(host.querySelector<HTMLButtonElement>('button[title="ZIP 백업 다운로드"]')!);
+  if (button('내 파일')) await click(button('내 파일'));
+  await click(host.querySelector<HTMLButtonElement>('[data-help="project-manage"]')!); await click(button('ZIP 받기'));
   expect(host.textContent).toContain('설정에서 전체 백업 (ZIP)을 시도하세요');
   expect(host.textContent).not.toContain('ZIP 다운로드를 요청했습니다');
   expect(download).not.toHaveBeenCalled();
@@ -367,7 +367,7 @@ it('폴더 이동 창은 자신과 모든 자손을 제외하고 최상위와 �
   const row = [...host.querySelectorAll('aside span')].find(el=>el.textContent==='위쪽')!.parentElement!.parentElement!;
   await click(row.querySelector<HTMLButtonElement>('button[title="폴더 이동"]')!);
   const options = [...host.querySelectorAll('[role=dialog] button span')].map(el=>el.textContent);
-  expect(options).toContain('프로젝트 루트 (최상위)');
+  expect(options).toContain('복원 대상 (맨 바깥)');
   expect(options).toContain('다른 위치');
   for(const label of ['위쪽','가지','잎']) expect(options).not.toContain(label);
   await click(button('다른 위치'));
@@ -377,7 +377,7 @@ it('폴더 이동 창은 자신과 모든 자손을 제외하고 최상위와 �
 
 it.each(['main','main.py','../main.py'])('새 파일 이름 %s의 자동 확장자와 경로를 확인한다', async name=>{
   const before = read().files;
-  await click(host.querySelector<HTMLButtonElement>('button[title="새 파일"]')!);
+  await click(button('새 파일'));
   const input = host.querySelector<HTMLInputElement>('[role=dialog] input')!;
   await act(async()=>{
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!.call(input,name);
@@ -494,7 +494,7 @@ it.each(['v1', 'v2', 'single'])('%s 진도 필드 없는 백업과 단일 프로
   }));
   if (version === 'single') {
     const spy = vi.spyOn(db, 'saveProjectFiles');
-    await act(async () => { button('프로젝트 추가').click(); await spy.mock.results[0].value; });
+    await act(async () => { button('폴더 추가').click(); await spy.mock.results[0].value; });
   } else {
     expect(host.querySelector('dialog')?.textContent).toContain('현재 학습 진도는 유지');
     await replace();
@@ -1046,7 +1046,7 @@ it.each(['v1','v2','진도만 있는 v2','단일 ZIP'])('%s 복원 시 노트가
     {format:'code-studio-all-v1',projects:data.projects,files:data.files,exportedAt:data.exportedAt} : data));
   if (version === '단일 ZIP') {
     const spy = vi.spyOn(db,'saveProjectFiles');
-    await act(async () => { button('프로젝트 추가').click(); await spy.mock.results[0].value; });
+    await act(async () => { button('폴더 추가').click(); await spy.mock.results[0].value; });
   } else {
     expect(host.querySelector('dialog')?.textContent).toContain('현재 노트를 유지');
     await replace();

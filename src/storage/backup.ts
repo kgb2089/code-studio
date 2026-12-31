@@ -119,8 +119,8 @@ async function readProject(zip: JSZip, filename: string): Promise<{ project: Pro
   const now = Date.now();
   const projectId = `proj_${now}_${Math.random().toString(36).slice(2, 7)}`;
 
-  let projectName = filename.replace(/\.zip$/i, '').replace(/_backup$/i, '') || '가져온 프로젝트';
-  let description = 'ZIP 백업에서 복원된 프로젝트';
+  let projectName = filename.replace(/\.zip$/i, '').replace(/_backup$/i, '') || '가져온 폴더';
+  let description = 'ZIP 백업에서 복원된 폴더';
 
   let appBackup = false;
   const metaEntry = zip.file('.code-studio.json');
@@ -245,20 +245,20 @@ export function parseWorkspace(raw: string): FullBackup {
   }
   const { projects, files } = data;
   if (!Array.isArray(projects) || projects.length === 0 || !projects.every(isProject)) {
-    throw new Error('프로젝트 목록이나 필수 정보가 올바르지 않습니다.');
+    throw new Error('폴더 목록이나 필수 정보가 올바르지 않습니다.');
   }
   if (!Array.isArray(files) || !files.every(isFileNode)) {
     throw new Error('파일 또는 폴더의 필수 정보가 올바르지 않습니다.');
   }
   const projectIds = new Set(projects.map(p => p.id));
-  if (projectIds.size !== projects.length) throw new Error('중복된 프로젝트 ID가 있습니다.');
+  if (projectIds.size !== projects.length) throw new Error('중복된 폴더 ID가 있습니다.');
   const nodes = new Map(files.map(f => [f.id, f]));
   if (nodes.size !== files.length) throw new Error('파일 또는 폴더 ID가 중복되었습니다.');
 
   // 부모가 뒤에 나와도 검사한다. 검사를 마친 경로는 다시 따라가지 않는다.
   const checked = new Set<string>();
   for (const file of files) {
-    if (!projectIds.has(file.projectId)) throw new Error('소속 프로젝트가 없는 항목이 있습니다.');
+    if (!projectIds.has(file.projectId)) throw new Error('소속 폴더가 없는 항목이 있습니다.');
     const path = new Set<string>();
     let node = file;
     while (node.parentId !== null && !checked.has(node.id)) {
@@ -266,7 +266,7 @@ export function parseWorkspace(raw: string): FullBackup {
       path.add(node.id);
       const parent = nodes.get(node.parentId);
       if (!parent || parent.type !== 'folder' || parent.projectId !== file.projectId) {
-        throw new Error('같은 프로젝트에 올바른 부모 폴더가 없습니다.');
+        throw new Error('올바른 부모 폴더가 없습니다.');
       }
       node = parent;
     }

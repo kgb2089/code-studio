@@ -22,7 +22,7 @@ interface Props {
   close(): void;
 }
 const plain = 'exam-button', main = 'study-action px-4 font-semibold';
-const kindText = { file: '파일', project: '프로젝트', own: '내 문제', book: '교재', base: '데이터베이스' };
+const kindText = { file: '파일', project: '폴더', own: '내 문제', book: '교재', base: '데이터베이스' };
 const when = (at: number) => new Date(at).toLocaleString('ko-KR', { ...(new Date(at).getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }), month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 function DifferenceRow({ item, choice, choose }: { item: Difference; choice: Choice; choose(choice: Choice): void }) {

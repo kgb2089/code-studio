@@ -97,7 +97,7 @@ export function HistoryDialog({ close, project, files, running, capture, restore
   const restore = (file: FileState) => work(async () => {
     // 되돌린 것을 다시 되돌릴 수 있게 지금 모습을 먼저 남긴다.
     const kept = await capture(project.id, 'restore');
-    if ('reason' in kept && kept.reason !== 'same' && kept.reason !== 'empty') { setMessage('지금 내용을 버전으로 남기지 못해 되돌리지 않았습니다. 대신 새 프로젝트로 열 수 있습니다.'); return; }
+    if ('reason' in kept && kept.reason !== 'same' && kept.reason !== 'empty') { setMessage('지금 내용을 버전으로 남기지 못해 되돌리지 않았습니다. 대신 새 폴더로 열 수 있습니다.'); return; }
     const done = await restoreFile(project.id, file);
     if (!done) { setMessage('되돌리지 못했습니다. 같은 이름의 폴더나 파일이 자리를 차지하고 있는지 확인하세요.'); return; }
     changed(); showToast(done === 'created' ? `${file.path}을(를) 다시 만들었습니다.` : `${file.path}을(를) 되돌렸습니다. 되돌리기 전 내용도 변경 이력에 있습니다.`); close();
@@ -112,7 +112,7 @@ export function HistoryDialog({ close, project, files, running, capture, restore
       <section className="exam-stack"><h3>#{item.no} · {when(item.at)}</h3><p>{kindText[item.kind]}{item.note && <> · <b>{item.note}</b></>} · 파일 {item.files.length}개</p>
         {name === undefined ? <div className="exam-row">
           <button data-guide="his-keep" type="button" className={plain} disabled={busy} onClick={() => setName(item.note ?? '')}>{item.kind === 'manual' ? '이름 고치기' : '이름 붙여 오래 두기'}</button>
-          <button data-guide="his-open" type="button" className={plain} disabled={busy || running} onClick={() => work(async () => { if (await openVersion(`${project.name} #${item.no}`, mine)) { changed(); showToast(`#${item.no} 버전을 새 프로젝트로 열었습니다.`); close(); } })}>새 프로젝트로 열기</button>
+          <button data-guide="his-open" type="button" className={plain} disabled={busy || running} onClick={() => work(async () => { if (await openVersion(`${project.name} #${item.no}`, mine)) { changed(); showToast(`#${item.no} 버전을 새 폴더로 열었습니다.`); close(); } })}>새 폴더로 열기</button>
           <button data-guide="his-drop" type="button" className={plain} disabled={busy} onClick={() => setAsking(true)}>버전 지우기</button></div>
           : <div className="exam-stack"><label className="own-field"><b>버전 이름</b><input type="text" maxLength={limits.note} value={name} placeholder="숙제 내기 전" onChange={event => setName(event.target.value)} /></label>
             <div className="exam-row"><button type="button" className={plain} onClick={() => setName(undefined)}>그만두기</button><button type="button" className={main} disabled={busy} onClick={() => void rename(item, name)}>저장</button></div></div>}

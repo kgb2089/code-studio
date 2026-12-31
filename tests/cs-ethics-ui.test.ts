@@ -11,7 +11,7 @@ const text = (el: Element | null) => el!.textContent!.replace(/\s+/g, ' ').trim(
 const button = (name: string) => buttons().find(el => text(el) === name || el.getAttribute('aria-label') === name)!, has = (part: string) => buttons().find(el => text(el).includes(part))!;
 const click = (el: HTMLElement) => act(async () => el.click());
 const until = async (check: () => unknown) => { for (let i = 0; i < 300; i++) { if (check()) return; await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); }); } throw new Error('기다린 화면이 나오지 않았습니다: ' + host.textContent!.slice(-300)); };
-const render = () => act(async () => root.render(React.createElement(CsDialog, { close() {}, memory, book, setBook: change => { book = change(book); void render(); } })));
+const render = () => act(async () => root.render(React.createElement(CsDialog, { memory, book, setBook: change => { book = change(book); void render(); } })));
 beforeEach(async () => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); host = document.createElement('div'); document.body.append(host); root = createRoot(host); memory = { current: undefined }; book = undefined; await render(); });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 
@@ -20,7 +20,7 @@ const finish = async () => { for (let i = 0; i < 40 && button('답 보고 넘기
 const lab = async (title: string, mode?: string) => { await click(has(title)); await until(() => host.querySelector('.cs-terms')); await click(button('직접 해 보기')); await until(draw); if (mode) await click(button(mode)); };
 const pick = (label: string) => click([...host.querySelectorAll<HTMLButtonElement>('.cs-picks button')].find(el => text(el.querySelector('b')) === label)!);
 beforeEach(async () => { await click(button('정보통신윤리')); });
-it.each(csSubjects[7].topics.map(topic => [topic.title] as const))('%s: 모든 방법을 끝까지 하고 새 값으로도 한다', async title => {
+it.each(csSubjects.find(subject => subject.id === 'IE')!.topics.map(topic => [topic.title] as const))('%s: 모든 방법을 끝까지 하고 새 값으로도 한다', async title => {
   await lab(title); for (const name of [...host.querySelectorAll('.cs-pick button')].map(text)) { await click(button(name)); await until(() => button('답 보고 넘기기')); await finish(); for (let i = 0; i < 4; i++) { await click(button('다른 값으로')); await finish(); } }
 }, 30000);
 it('허락이 필요한지 까닭과 결론을 채운다', async () => {

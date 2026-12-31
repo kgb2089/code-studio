@@ -1,4 +1,6 @@
 import { topicPacks } from '../learning/topicProblems';
+import type { NextLesson } from '../learning/next';
+import { NextStep } from './NextStep';
 import { ConceptGuide } from './ConceptGuide';
 import { EfficiencySection } from './EfficiencySection';
 import { ProblemBank } from './ProblemBank';
@@ -47,12 +49,16 @@ import {
   Minimize2,
   RotateCcw,
 } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ALL_LEARNING_TOPICS, generateLearningSteps, getLearningTopicById } from '../learning';
 import type { StudyLanguage as Language } from '../types/ide';
 import type { AlgoStep, LearningTopic } from '../types/learning';
 
 interface LearningPanelProps {
+  /** 위쪽에 켜져 있는 언어. 처음 여는 주제의 예제 코드가 이것으로 나온다. */
+  topLanguage?: Language;
+  /** 앱을 연 뒤에 위쪽에서 언어를 골랐다. 그 뒤로는 주제마다 기억해 둔 언어보다 앞선다. */
+  followTop?: boolean;
   runPractice: PracticeRunner;
   runPracticeOutput?: OutputRunner;
   busy: boolean;
@@ -69,6 +75,7 @@ interface LearningPanelProps {
   solver?: ProblemSolver;
   isFullscreen: boolean;
   onSelectTopic: (topicId: string) => void;
+  openNext?: (next: NextLesson) => void;
   onCopyToEditor: (
     code: string,
     language: Language,
@@ -795,10 +802,10 @@ export function LearningPanel({
   existingNames = [], solver,
   solvedDays, dailyLog, setDailyLog, topicId, progress = emptyProgress, setProgress, notebook = emptyNotebook, setNotebook, stopPractice,
   isFullscreen,
-  onSelectTopic,
+  onSelectTopic, openNext,
   onCopyToEditor,
   onToggleFullscreen,
-  enter, onEntered, cover, uncover,
+  enter, onEntered, cover, uncover, topLanguage = 'python', followTop = false,
 }: LearningPanelProps) {
   const topic = getLearningTopicById(topicId) || ALL_LEARNING_TOPICS[0];
 
@@ -824,7 +831,10 @@ export function LearningPanel({
   const [stepIdx, setStepIdx] = useState(saved?.step ?? 0);
   const [playing, setPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(750);
-  const [codeLang, setCodeLang] = useState<Language>(saved?.language ?? 'python');
+  const [codeLang, setCodeLang] = useState<Language>(followTop ? topLanguage : saved?.language ?? topLanguage);
+  // 위쪽에서 고른 언어를 따른다. 이 화면에서 잠깐 다른 언어를 볼 수는 있다.
+  const byTop = useRef(false);
+  useEffect(() => { if (followTop && topLanguage !== codeLang) { byTop.current = true; setCodeLang(topLanguage); } }, [followTop, topLanguage]);
   const [showHint, setShowHint] = useState(false);
   const [openLab, setOpenLab] = useState('');
   const [writeError, setWriteError] = useState('');
@@ -865,7 +875,7 @@ export function LearningPanel({
       setSortOriginal(saved?.original ?? initialInput);
       setDescending(saved?.descending ?? false);
       setGoal(saved?.goal);
-      if (saved) setCodeLang(saved.language);
+      if (followTop) setCodeLang(topLanguage); else if (saved) setCodeLang(saved.language);
     }
     setLoadedId(topic.id);
     entered.current = true;
@@ -915,6 +925,10 @@ export function LearningPanel({
       previous.current = position;
       return;
     }
+    // 위쪽에서 언어만 바꾼 것은 공부를 시작한 것으로 세지 않는다.
+    const switched = byTop.current;
+    byTop.current = false;
+    if (switched && !entered.current && !progress.topics[topic.id]) { previous.current = position; return; }
     if (!entered.current && previous.current === position && (!buffered.current || playing)) return;
     previous.current = position;
     entered.current = false;
@@ -952,7 +966,7 @@ export function LearningPanel({
     buffered.current = undefined;
     restoreDefaults();
     setShowHint(false);
-    setCodeLang('python');
+    setCodeLang(topLanguage);
     setProgress?.(old => resetProgress(old, all ? undefined : topic.id));
   }
 
@@ -1058,6 +1072,8 @@ export function LearningPanel({
     setDestination(undefined);
   }, [destination, loadedId, topic.id]);
 
+  // 맨 아래의 다음에 배울 것을 눌러도 새 주제는 처음부터 보인다.
+  useLayoutEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = 0; }, [topic.id]);
   useEffect(() => { setPart('overview'); jumped.current = -1000; }, [topic.id]);
   useEffect(() => { if (cover) setPlaying(false); }, [!cover]);
   useEffect(() => {
@@ -1521,6 +1537,7 @@ export function LearningPanel({
           {solver?.fix && <button type="button" className="min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 font-semibold text-[var(--text-primary)]" onClick={() => { setPlaying(false); solver.fix!.show(topic.id); }}>틀린 풀이 고치기</button>}
           {solver?.ask && <button type="button" className="min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 font-semibold text-[var(--text-primary)]" onClick={() => { setPlaying(false); solver.ask!.show(topic.id); }}>AI에게 새 문제 받기</button>}
         </section>}
+        <NextStep from={topic.id} open={openNext && (next => { setPlaying(false); openNext(next); })} />
       </div>
     </div>
     </ReviewContext.Provider>

@@ -664,7 +664,7 @@ export const EditorPane = forwardRef<EditorPaneHandle, EditorPaneProps>(function
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[var(--bg-surface)] text-[var(--text-muted)] gap-2 p-6 text-center">
             <FileCode2 className="w-10 h-10 opacity-40" />
             <p className="text-sm font-medium">열린 파일이 없습니다</p>
-            <p className="text-xs">좌측 파일 탐색기에서 파일을 선택하거나 새 파일을 만들어 보세요.</p>
+            <p className="text-xs">왼쪽의 내 파일에서 파일을 고르거나 새 파일을 만들어 보세요.</p>
           </div>
         )}
         <div data-help="edit-code" ref={containerRef} className="w-full h-full" />

@@ -24,9 +24,9 @@ beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.stubGloba
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it('세 묶음에 모든 기능이 한 번씩만 있다', async () => {
-  await mount(); expect(pressed()).toBe('배우기'); expect(new Set(hubIds).size).toBe(11);
+  await mount(); expect(pressed()).toBe('배우기'); expect(new Set(hubIds).size).toBe(10);
   for (const [name, groups] of [['문제 풀기', hubLists.solve], ['기록', hubLists.record]] as const) { await hub(name); expect(pressed()).toBe(name); expect([...host.querySelectorAll('[aria-haspopup="dialog"][data-help^="learn-"]')].map(el => el.getAttribute('aria-label'))).toEqual(groups.flatMap(([, rows]) => rows.map(([, title]) => title))); }
-  await click(button('탐색기')); for (const gone of ['내 교재', 'SQL 실습']) expect([...get('aside').querySelectorAll('button')].map(text)).not.toContain(gone);
+  await click(button('내 파일')); for (const gone of ['내 교재', 'SQL 실습']) expect([...get('aside').querySelectorAll('button')].map(text)).not.toContain(gone);
   for (const kept of ['새 파일', '변경 이력', '코드에 필기']) expect(button(kept, get('aside'))).toBeTruthy();
 });
 it.each(hubIds)('%s 창을 열고 닫으면 고르던 묶음에 남는다', async id => {
@@ -49,7 +49,7 @@ it('주제에 있는 구역만 차례대로 나오고 누른 곳을 표시한다
   await jumpPart(host, 'code'); expect(document.activeElement?.getAttribute('aria-label')).toBe('예제 코드'); expect(get('[data-part="code"]').getAttribute('aria-current')).toBe('true'); await openTopic(host, '자료구조·알고리즘', '스택'); expect(get('[data-part="overview"]').getAttribute('aria-current')).toBe('true');
 });
 it('왼쪽 학습 목록이 없을 때만 여는 단추가 있다', async () => {
-  await mount(); expect(host.querySelector('[data-help="learn-list"]')).toBeNull(); await click(button('탐색기')); await click(get('[data-help="learn-list"]')); expect(get('[data-help="topic-field"]')).toBeTruthy(); expect(host.querySelector('[data-help="learn-list"]')).toBeNull();
+  await mount(); expect(host.querySelector('[data-help="learn-list"]')).toBeNull(); await click(button('내 파일')); await click(get('[data-help="learn-list"]')); expect(get('[data-help="topic-field"]')).toBeTruthy(); expect(host.querySelector('[data-help="learn-list"]')).toBeNull();
   await click(button('사이드바 열기/닫기')); expect(host.querySelector('aside')).toBeNull(); await click(get('[data-help="learn-list"]')); expect(get('[data-help="topic-list"]')).toBeTruthy();
 });
 it('오늘 복습할 문제와 해결하지 않은 오답의 수를 보인다', async () => {

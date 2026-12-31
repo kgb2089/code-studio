@@ -31,7 +31,7 @@ export const grammarTopics: GrammarTopic[] = [
     ['포인터', '값이 놓인 자리의 주소를 다룹니다.', 10],
     ['구조체', '서로 다른 값을 하나로 묶습니다.', 10],
     ['동적 메모리', '실행 중에 필요한 만큼 자리를 빌립니다.', 10],
-    ['헤더와 파일 나누기', '큰 프로그램을 여러 파일로 나눕니다.', 10],
+    ['헤더와 파일 나누기', '큰 프로그램을 여러 파일로 나눕니다.', 11],
     ['비트 연산자', '정수를 비트로 보고 자리마다 켜고 끕니다.', 10],
     ['파일 입출력', '파일에 적고 다시 읽습니다.', 10],
   ]),
@@ -70,3 +70,7 @@ export const grammarLoaders: Record<string, () => Promise<{ default: GrammarCont
 export const topicOf = (id: string) => grammarTopics.find(topic => topic.id === id.slice(0, id.indexOf('-') + 3));
 export const languageOf = (id: string): Language => id.startsWith('PY') ? 'python' : 'c';
 export const fileOf = (id: string) => id + (languageOf(id) === 'python' ? '.py' : '.c');
+
+/** 두 언어에서 같은 것을 다루는 주제. 위쪽에서 언어를 바꾸면 짝으로 옮겨 간다. */
+const partners: readonly (readonly [string, string])[] = [['PY-01', 'C-01'], ['PY-02', 'C-02'], ['PY-03', 'C-03'], ['PY-04', 'C-04'], ['PY-05', 'C-05'], ['PY-06', 'C-08'], ['PY-07', 'C-07'], ['PY-09', 'C-06']];
+export const partnerOf = (id: string) => { const pair = partners.find(each => each.includes(id)); return pair && pair[pair[0] === id ? 1 : 0]; };

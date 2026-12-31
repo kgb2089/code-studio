@@ -10,7 +10,7 @@ interface InstallBannerProps {
  */
 export function InstallBanner({ onDismiss }: InstallBannerProps) {
   return (
-    <div className="ide-chrome flex items-center justify-between gap-2 px-3 py-1.5 bg-sky-500/15 border-b border-sky-500/30 text-xs text-sky-200 shrink-0">
+    <div className="install-banner ide-chrome flex items-center justify-between gap-2 px-3 py-1.5 bg-sky-500/15 border-b border-sky-500/30 text-xs text-sky-200 shrink-0">
       <div className="flex items-center gap-2 min-w-0">
         <Smartphone className="w-4 h-4 text-sky-400 shrink-0" />
         <span className="truncate">

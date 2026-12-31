@@ -66,7 +66,7 @@ export function thin(history: History, now: number): History {
 }
 
 export type Taken = { history: History; no: number } | { reason: 'same' | 'empty' | 'full' | 'large' };
-export const reasonText = { same: '마지막 버전에서 바뀐 것이 없습니다.', empty: '프로젝트에 파일이 없습니다.', full: `직접 남긴 버전은 ${limits.manual}개까지입니다. 쓰지 않는 버전을 지우고 다시 남기세요.`, large: '프로젝트가 커서 이력에 넣을 수 없습니다. ZIP으로 백업하세요.' };
+export const reasonText = { same: '마지막 버전에서 바뀐 것이 없습니다.', empty: '폴더에 파일이 없습니다.', full: `직접 남긴 버전은 ${limits.manual}개까지입니다. 쓰지 않는 버전을 지우고 다시 남기세요.`, large: '폴더가 커서 이력에 넣을 수 없습니다. ZIP으로 백업하세요.' };
 
 /** 지금의 파일들을 새 버전으로 남긴다. 마지막 버전과 같으면 남기지 않되, 직접 남길 때는 그 버전에 이름을 붙인다. */
 export function takeVersion(old: History | undefined, project: Pick<Project, 'id' | 'createdAt'>, files: readonly FileState[], kind: VersionKind, now: number, note?: string): Taken {

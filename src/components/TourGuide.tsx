@@ -72,9 +72,9 @@ export function TourGuide({ tour, state, away, show, back, reset, finish }: {
     <section ref={card} role="region" aria-label="따라 하기" className="tour-card" style={{ left: seat.x, top: y }}>
       {asking ? <>
         <h2 tabIndex={-1} ref={el => { el?.focus({ preventScroll: true }); }}>{ended ? '다 해냈습니다' : '여기까지 할까요?'}</h2>
-        <p>{ended ? `‘${tour.title}’를 마쳤습니다. ` : ''}{tour.code !== undefined ? '연습 프로젝트를 지우면 하던 파일로 돌아갑니다. 남겨 두면 이어서 고쳐 볼 수 있습니다.' : '하던 화면으로 돌아가거나, 지금 화면을 그대로 쓸 수 있습니다.'}</p>
+        <p>{ended ? `‘${tour.title}’를 마쳤습니다. ` : ''}{tour.code !== undefined ? '연습 폴더를 지우면 하던 파일로 돌아갑니다. 남겨 두면 이어서 고쳐 볼 수 있습니다.' : '하던 화면으로 돌아가거나, 지금 화면을 그대로 쓸 수 있습니다.'}</p>
         <div className="tour-move" data-column><button type="button" className="tour-next" onClick={() => finish(false)}>{tour.code !== undefined ? '연습을 지우고 돌아가기' : '하던 화면으로 돌아가기'}</button>
-          <button type="button" onClick={() => finish(true)}>{tour.code !== undefined ? '연습 프로젝트 남겨 두기' : '이 화면에 남기'}</button>
+          <button type="button" onClick={() => finish(true)}>{tour.code !== undefined ? '연습 폴더 남겨 두기' : '이 화면에 남기'}</button>
           {!ended && <button type="button" onClick={() => setLeaving(false)}>계속하기</button>}</div>
       </> : away ? <>
         <h2>다른 파일을 열었습니다</h2><p>따라 하기는 연습 파일에서 이어집니다.</p>

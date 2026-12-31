@@ -39,7 +39,7 @@ it('창 안의 단추는 창을 연 뒤에 가리키고, 설명을 닫아도 창
   await click(button('사용법 닫기', guide())); expect(guide()).toBeNull(); expect(host.querySelector('[data-guide-zone="settings"]')).toBeTruthy(); await pause(120); expect(document.activeElement!.getAttribute('aria-label')).toBe('이 창의 사용법');
 });
 it('접어 둔 목록과 숨은 탭을 열고, 닫아도 그대로 둔다', async () => {
-  if (host.querySelector('[data-help-zone="side"]')) await click(button('사이드바 열기/닫기')); await open('프로젝트 만들기'); await click(row('프로젝트 만들기')); await until(guide); expect(title()).toMatch(/프로젝트 만들기$/); await click(button('사용법 닫기', guide())); expect(host.querySelector('[data-help-zone="side"] [data-help="project-new"]')).toBeTruthy();
+  if (host.querySelector('[data-help-zone="side"]')) await click(button('사이드바 열기/닫기')); await open('프로젝트 만들기'); await click(row('폴더 만들기')); await until(guide); expect(title()).toMatch(/폴더 만들기$/); await click(button('사용법 닫기', guide())); expect(host.querySelector('[data-help-zone="side"] [data-help="project-new"]')).toBeTruthy();
   await open('케이스 추가'); await click(row('케이스 추가')); await until(guide); await click(button('사용법 닫기', guide())); expect(host.querySelector('[data-help="case-add"]')).toBeTruthy();
 });
 it('학습 모드의 문제은행, 오답 노트와 대시보드도 연다', async () => {

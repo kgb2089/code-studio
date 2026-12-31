@@ -86,7 +86,7 @@ export function SavePanel({ status, file, running, onClose, onSave, onBackup, on
       </div>
       <section className="border-t border-[var(--border-subtle)] py-4 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0 flex-1 basis-48"><h3 className="font-semibold">변경 이력</h3>
-          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">프로젝트의 이전 모습을 견주고 되돌립니다.</p></div>
+          <p className="text-xs leading-relaxed text-[var(--text-secondary)]">폴더의 이전 모습을 견주고 되돌립니다.</p></div>
         <button data-guide="save-history" className={button} onClick={onHistory}>변경 이력 보기</button>
       </section>
       <section className="border-t border-[var(--border-subtle)] pt-4 space-y-3">

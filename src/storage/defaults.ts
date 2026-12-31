@@ -24,7 +24,7 @@ export function createInitialData(): {
   const projects: Project[] = [
     {
       id: userProjectId,
-      name: '내 학습 프로젝트',
+      name: '내 학습 폴더',
       description: '직접 코드를 작성하고 실험하는 개인 작업 공간',
       isExample: false,
       createdAt: now,

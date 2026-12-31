@@ -14,16 +14,16 @@ const until = async (check: () => unknown) => { for (let i = 0; i < 300; i++) { 
 beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); host = document.createElement('div'); document.body.append(host); root = createRoot(host); });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 
-it('탐색기의 주제마다 표시가 붙고 기출만 남길 수 있다', async () => {
-  const props = { tab: 'learning', projects: [], files: [], recentFileIds: [], openFileIds: [], study: { field: 'learning', progress: { version: 1, topics: {} }, current: { learning: 'ds-array' }, showTheory: true, open() {} } } as unknown as React.ComponentProps<typeof Sidebar>;
+it('탐색기의 주제마다 표시가 붙고 중요한 것부터 볼 수 있다', async () => {
+  const props = { tab: 'learning', projects: [], files: [], recentFileIds: [], openFileIds: [], study: { field: 'learning', language: 'python', progress: { version: 1, topics: {} }, current: { learning: 'ds-array' }, showTheory: true, open() {} } } as unknown as React.ComponentProps<typeof Sidebar>;
   await show(React.createElement(Sidebar, props));
   const list = () => [...host.querySelectorAll<HTMLElement>('[data-help=topic-list] button')].map(text);
-  expect(list()).toHaveLength(34); expect(list().find(each => each.startsWith('덱'))).toContain('더 알아보기'); expect(list().find(each => each.startsWith('스택'))).toContain('범위'); expect(list().find(each => each.startsWith('재귀'))).toContain('기출 6');
+  expect(list()).toHaveLength(34); expect(list().find(each => each.startsWith('덱'))).toContain('더 알아보기'); expect(list().find(each => each.startsWith('스택'))).toContain('옛 기출 2016'); expect(list().find(each => each.startsWith('선형'))).toContain('범위'); expect(list().find(each => each.startsWith('재귀'))).toContain('기출 6');
   expect(host.querySelector('[aria-label="임용 기출 6문항, 중요도 높음"]')).toBeTruthy();
-  await click(has('기출만'));
-  expect(has('기출만').getAttribute('aria-pressed')).toBe('true'); expect(list()).toHaveLength(24); expect(list().every(each => each.includes('기출'))).toBe(true);
-  await click(buttons().find(el => text(el) === '알고리즘')!); expect(list()).toHaveLength(13);
-  await click(has('기출만')); expect(list()).toHaveLength(20);
+  await click(has('중요도순'));
+  expect(has('중요도순').getAttribute('aria-pressed')).toBe('true'); expect(list()).toHaveLength(34); expect(list().slice(0, 3).map(each => each.replace(/기출.*/, ''))).toEqual(['문자열자료구조', '재귀알고리즘', '동적 계획법알고리즘']); expect(list().slice(0, 24).every(each => each.includes('★'))).toBe(true); expect(list().slice(24, 26).every(each => each.includes('옛 기출'))).toBe(true); expect(list().at(-1)).toContain('덱');
+  await click(buttons().find(el => text(el) === '알고리즘')!); expect(list()).toHaveLength(20); expect(list()[0]).toMatch(/^재귀기출/);
+  await click(has('배울 차례')); expect(list()).toHaveLength(20); expect(list()[0]).toContain('선형 탐색');
 });
 it('주제의 맨 위에 평가 요소, 학년도와 나온 모양을 보인다', async () => {
   await show(React.createElement(ScopeNote, { topicId: 'algo-quick-sort' }));
@@ -33,10 +33,10 @@ it('주제의 맨 위에 평가 요소, 학년도와 나온 모양을 보인다'
   await show(React.createElement(ScopeNote, { topicId: 'ds-deque' })); expect(text(host)).toContain('임용 더 알아보기'); expect(text(host)).not.toContain('평가 요소 ·');
   await show(React.createElement(ScopeNote, { topicId: '없음' })); expect(text(host)).toBe('');
 });
-it('CS 이론에서도 기출만 남기고, 주제를 보고 돌아와도 그대로다', async () => {
+it('CS 이론에서도 중요한 것부터 보고, 주제를 보고 돌아와도 그대로다', async () => {
   const memory: { current: CsMemory | undefined } = { current: undefined }, rows = () => host.querySelectorAll('.cs-topics li').length;
-  await show(React.createElement(CsDialog, { close() {}, memory }));
-  await click(has('네트워크')); expect(rows()).toBe(10); await click(has('임용 기출이 있는 주제만')); expect(rows()).toBe(9); expect(has('계층 모델')).toBeUndefined();
+  await show(React.createElement(CsDialog, { memory }));
+  const first = () => text(host.querySelector('.cs-topics li b')); await click(has('네트워크')); expect(rows()).toBe(10); expect(first()).toContain('1. 계층 모델'); await click(has('중요도순')); expect(rows()).toBe(10); expect(first()).toContain('2. 신호와 전송');
   await click(has('TCP 연결')); await until(() => host.querySelector('.scope-note')); expect(text(host.querySelector('[data-guide=cs-scope]'))).toContain('2022, 2023, 2025, 2026');
-  await click(has('목록')); expect(rows()).toBe(9); await click(has('임용 기출이 있는 주제만')); expect(rows()).toBe(10);
+  await click(has('목록')); expect(first()).toContain('신호와 전송'); await click(has('배울 차례')); expect(first()).toContain('계층 모델');
 });

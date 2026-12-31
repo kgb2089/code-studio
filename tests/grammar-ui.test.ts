@@ -63,7 +63,7 @@ describe('문법 메뉴', () => {
     const names = () => [...host.querySelectorAll('ul[aria-label="문법 주제"] b')].map(el => el.textContent);
     expect(names()).toHaveLength(12); expect(names().some(name => name.startsWith('컴프리헨션'))).toBe(true);
     expect([...host.querySelectorAll<HTMLButtonElement>('ul[aria-label="문법 주제"] button')].filter(el => !el.disabled)).toHaveLength(python.length);
-    await click([...host.querySelectorAll<HTMLButtonElement>('[aria-label="문법 언어"] button')][1]); expect(names().some(name => name.startsWith('포인터'))).toBe(true);
+    await click(host.querySelectorAll<HTMLButtonElement>('[data-help=language] button')[1]); expect(names().some(name => name.startsWith('포인터'))).toBe(true);
     await press('학습 모드'); expect(host.querySelector('select[aria-label="학습 주제 선택"]')).not.toBeNull();
   });
   it('왼쪽 학습 목록에서도 연다', async () => {

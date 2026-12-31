@@ -11,13 +11,13 @@ const text = (el: Element | null) => el!.textContent!.replace(/\s+/g, ' ').trim(
 const button = (name: string) => buttons().find(el => text(el) === name || el.getAttribute('aria-label') === name)!, has = (part: string) => buttons().find(el => text(el).includes(part))!;
 const click = (el: HTMLElement) => act(async () => el.click());
 const until = async (check: () => unknown) => { for (let i = 0; i < 300; i++) { if (check()) return; await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); }); } throw new Error('기다린 화면이 나오지 않았습니다: ' + host.textContent!.slice(-300)); };
-const render = () => act(async () => root.render(React.createElement(CsDialog, { close() {}, memory, book, setBook: change => { book = change(book); void render(); } })));
+const render = () => act(async () => root.render(React.createElement(CsDialog, { memory, book, setBook: change => { book = change(book); void render(); } })));
 beforeEach(async () => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); host = document.createElement('div'); document.body.append(host); root = createRoot(host); memory = { current: undefined }; book = undefined; await render(); });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 
 it('과목을 바꾸면 그 과목의 주제와 점수가 나오고, 주제에서 돌아와도 그 과목이 그대로다', async () => {
-  for (const subject of csSubjects) { await click(button(subject.title)); expect(button(subject.title).getAttribute('aria-pressed')).toBe('true'); expect(text(host)).toContain(`맞힌 문제 0 / ${subject.topics.reduce((sum, topic) => sum + topic.count, 0)}`); for (const topic of subject.topics) expect(has(topic.title)).toBeTruthy(); }
-  const last = csSubjects.at(-1)!; await click(has(last.topics[0].title)); await until(() => button('쉬운 설명')); await click(button('목록')); expect(button(last.title).getAttribute('aria-pressed')).toBe('true');
+  for (const subject of csSubjects) { if (button('모든 과목')) await click(button('모든 과목')); await click(button(subject.title)); expect(text(host.querySelector('h2'))).toBe(subject.title); expect(text(host)).toContain(`맞힌 문제 0 / ${subject.topics.reduce((sum, topic) => sum + topic.count, 0)}`); for (const topic of subject.topics) expect(has(topic.title)).toBeTruthy(); }
+  const last = csSubjects.at(-1)!; await click(has(last.topics[0].title)); await until(() => button('쉬운 설명')); await click(button('목록')); expect(text(host.querySelector('h2'))).toBe(last.title);
 });
 const topics = csSubjects.filter(subject => subject.id !== 'OS').flatMap(subject => subject.topics.map(topic => [topic.title, topic.id, subject.title] as const));
 it.each(topics)('%s: 설명과 실습을 끝까지 넘기고 모든 문제를 연다', async (title, id, subject) => {
