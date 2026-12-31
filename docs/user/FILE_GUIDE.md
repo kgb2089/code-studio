@@ -272,3 +272,7 @@ CS 이론의 과목 목록, 내용, 채점과 계산은 [cs](../../src/learning/
 비트 연산자와 파일 입출력의 설명과 문제는 [bits](../../src/learning/grammar/c/bits.ts)와 [files](../../src/learning/grammar/c/files.ts), 검사는 [grammar-c-more](../../tests/grammar-c-more.test.ts)입니다.
 
 연결 리스트 응용과 한정 분기의 설명은 [listApplication](../../src/learning/guides/listApplication.ts)과 [branchBound](../../src/learning/guides/branchBound.ts), 단계는 [polynomial](../../src/learning/polynomial.ts)과 [branchBound](../../src/learning/branchBound.ts), 그림은 [DesignFigures](../../src/components/DesignFigures.tsx), 검사는 [last-topics](../../tests/last-topics.test.ts)입니다.
+
+임용 표시의 자료는 [examScope](../../src/learning/examScope.ts), 과목별 표는 [임용 범위](../developer/EXAM_SCOPE.md)입니다.
+
+2027학년도에서 드러난 빈칸의 답은 [exam-gaps](../../tests/exam-gaps.test.ts)에서 다시 계산합니다. 차분 맨체스터의 전압은 [signal](../../src/learning/cs/net/engine/signal.ts)의 `turns`에 있습니다.

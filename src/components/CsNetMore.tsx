@@ -3,7 +3,7 @@ import { josa } from '../learning/cs/josa';
 import { circuitSteps, firstCircuit, firstGram, firstHome, follow, gramSteps, homeSteps, local, outside, pieces, randomCircuit, randomGram, randomHome, server } from '../learning/cs/net/engine/address';
 import { airSteps, airtime, busSteps, checksum, crc, crcSteps, divide, firstAir, firstBus, firstFrame, firstMessage, four, knows, names, place, polynomials, randomAir, randomBus, randomFrame, randomMessage, received, sumSteps, winner, wrap } from '../learning/cs/net/engine/link';
 import { alphabet, firstLetter, firstPair, firstSecret, letterSteps, pairSteps, phi, power, randomLetter, randomPair, randomSecret, secretSteps, slide } from '../learning/cs/net/engine/secure';
-import { arrives, delaySteps, depth, firstBits, firstSound, firstTrip, going, halves, levels, lineSteps, nearest, randomBits, randomSound, randomTrip, sending, soundSteps, three } from '../learning/cs/net/engine/signal';
+import { arrives, delaySteps, depth, firstBits, firstSound, firstTrip, going, halves, levels, lineSteps, nearest, randomBits, randomSound, randomTrip, sending, soundSteps, three, turns } from '../learning/cs/net/engine/signal';
 import { CsGantt } from './CsGantt';
 import { CsModes, CsWalk, useFresh } from './CsWalk';
 
@@ -12,11 +12,11 @@ const Bits = ({ text, label, lit }: { text: string; label: string; lit?: number 
 /** 전압을 따라가는 선. parts는 고르게 나눈 칸마다의 높낮이다. */
 const wave = (parts: readonly number[], step: number, left: number, top: number) => parts.map((high, i) => `${i ? 'V' : `M${left} `}${top + (high ? 0 : 26)}H${left + (i + 1) * step}`).join('');
 function LineSim() {
-  const { value: bits, turn, fresh } = useFresh(firstBits, () => randomBits(Math.random)), steps = useMemo(() => lineSteps(bits), [bits]), wide = 60, left = 20;
-  return <CsWalk key={turn} steps={steps} fresh={fresh} rule="같은 비트를 세 가지 전압으로 보냅니다. NRZ-I는 낮은 전압에서 시작해 1이면 뒤집습니다. 맨체스터는 1이면 가운데에서 올라가고 0이면 내려갑니다."
-    end={{ title: `${josa(bits, '을', '를')} 세 가지로 보냈습니다`, text: 'NRZ는 같은 전압이 길게 이어질 수 있어 받는 쪽이 박자를 놓치기 쉽습니다. 맨체스터는 비트마다 바뀌어 박자를 맞추지만, 전압이 두 배 자주 바뀝니다.' }}
-    draw={at => { const second = Math.max(0, at - bits.length), rows: [string, string][] = [['NRZ-L', wave([...bits].map(Number), wide, left, 48)], ['NRZ-I', wave(levels(bits).slice(0, at), wide, left, 108)], ['맨체스터', wave(halves(bits).slice(0, second * 2), wide / 2, left, 168)]]; return <><svg className="cs-chart cs-wave" viewBox="0 0 340 206" role="img" aria-label={`비트 ${bits}. NRZ-I ${levels(bits).slice(0, at).map(high => high ? '높음' : '낮음').join(', ') || '아직 없음'}. 맨체스터 ${[...bits].slice(0, second).map(bit => bit === '1' ? '올라감' : '내려감').join(', ') || '아직 없음'}`}>
-      {[...bits].map((bit, i) => <g key={i}><rect x={left + i * wide} y="24" width={wide} height="176" className="cs-band" data-now={at < steps.length && at % bits.length === i || undefined} /><text x={left + (i + .5) * wide} y="17" textAnchor="middle" className="cs-bit">{bit}</text></g>)}
+  const { value: bits, turn, fresh } = useFresh(firstBits, () => randomBits(Math.random)), steps = useMemo(() => lineSteps(bits), [bits]), wide = 75, left = 20;
+  return <CsWalk key={turn} steps={steps} fresh={fresh} rule="같은 비트를 네 가지 전압으로 보냅니다. NRZ-I는 1이면 뒤집습니다. 맨체스터는 1이면 가운데에서 올라가고 0이면 내려갑니다. 차분 맨체스터는 가운데에서 늘 바뀌고, 0이면 비트의 시작에서도 바뀝니다. 모두 낮은 전압에서 시작합니다."
+    end={{ title: `${josa(bits, '을', '를')} 네 가지로 보냈습니다`, text: 'NRZ는 같은 전압이 길게 이어질 수 있어 받는 쪽이 박자를 놓치기 쉽습니다. 두 맨체스터는 비트마다 바뀌어 박자를 맞추지만, 전압이 두 배 자주 바뀝니다.' }}
+    draw={at => { const second = Math.min(bits.length, Math.max(0, at - bits.length)), third = Math.max(0, at - bits.length * 2), rows: [string, string][] = [['NRZ-L', wave([...bits].map(Number), wide, left, 48)], ['NRZ-I', wave(levels(bits).slice(0, at), wide, left, 108)], ['맨체스터', wave(halves(bits).slice(0, second * 2), wide / 2, left, 168)], ['차분 맨체스터', wave(turns(bits).slice(0, third * 2), wide / 2, left, 228)]]; return <><svg className="cs-chart cs-wave" viewBox="0 0 340 266" role="img" aria-label={`비트 ${bits}. NRZ-I ${levels(bits).slice(0, at).map(high => high ? '높음' : '낮음').join(', ') || '아직 없음'}. 맨체스터 ${[...bits].slice(0, second).map(bit => bit === '1' ? '올라감' : '내려감').join(', ') || '아직 없음'}. 차분 맨체스터 ${[...bits].slice(0, third).map((_, i) => turns(bits)[i * 2] ? '내려감' : '올라감').join(', ') || '아직 없음'}`}>
+      {[...bits].map((bit, i) => <g key={i}><rect x={left + i * wide} y="24" width={wide} height="236" className="cs-band" data-now={at < steps.length && at % bits.length === i || undefined} /><text x={left + (i + .5) * wide} y="17" textAnchor="middle" className="cs-bit">{bit}</text></g>)}
       {rows.map(([name, path], i) => <g key={name}><text x={left + 2} y={40 + i * 60} className="cs-small">{name}</text>{path && <path d={path} className="cs-path" />}</g>)}</svg><p className="exam-note">위가 높은 전압입니다. NRZ-L은 1이면 높고 0이면 낮습니다.</p></>; }} />;
 }
 function SoundSim() {

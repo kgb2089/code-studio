@@ -16,6 +16,8 @@ const numbers = (question: CsQuestion) => question.code!.split(' ').map(Number),
 /** 문제의 표에서 프로세스를 읽는다. */
 const jobs = (grid: Grid): Job[] => grid.rows.map(row => ({ name: row[0], come: row.length > 2 ? Number(row[1]) : 0, need: Number(row.at(-1)) }));
 
+/** 처음 만든 뒤에 더한 문제의 수. 번호를 바꾸지 않으므로 맨 뒤에 있다. */
+const more: Record<string, number> = { 'OS-07': 1, 'OS-10': 2, 'CA-06': 1, 'NW-04': 1, 'NW-07': 1, 'AI-06': 1, 'AI-07': 1, 'AI-09': 2 };
 describe('과목과 주제', () => {
   it('번호가 겹치지 않고 다른 문제의 번호와도 섞이지 않는다', async () => {
     expect(Object.keys(csLoaders)).toEqual(csTopics.map(topic => topic.id)); expect(new Set(csSubjects.map(subject => subject.id)).size).toBe(csSubjects.length);
@@ -23,8 +25,8 @@ describe('과목과 주제', () => {
     expect(csTopicOf('OS-0204')?.id).toBe('OS-02'); expect(csTopicOf('OS-02')?.title).toBe('CPU 스케줄링'); for (const id of ['OS-9901', 'CS-101', 'OS', 'OS-020']) expect(csTopicOf(id), id).toBeUndefined(); expect(subjectOf('OS-0101')?.title).toBe('운영체제'); expect(subjectOf('ZZ-0101')).toBeUndefined();
     expect(loadedCs('OS-01')).toBe(await loadCs('OS-01'));
   });
-  it('주제마다 10문제나 11문제이고 난이도와 문제 종류가 섞여 있다', () => {
-    for (const subject of csSubjects) expect(subject.topics.map(topic => topic.count), subject.title).toEqual([...Array(['DB', 'AI'].includes(subject.id) ? 0 : 6).fill(11), ...Array({ OS: 4, CA: 6, NW: 4, DB: 8, AI: 10 }[subject.id]!).fill(10)]); expect(questions).toHaveLength(18 * 11 + 32 * 10);
+  it('주제마다 10~12문제이고 난이도와 문제 종류가 섞여 있다', () => {
+    for (const subject of csSubjects) expect(subject.topics.map(topic => topic.count - (more[topic.id] ?? 0)), subject.title).toEqual([...Array(['DB', 'AI'].includes(subject.id) ? 0 : 6).fill(11), ...Array({ OS: 4, CA: 6, NW: 4, DB: 8, AI: 10 }[subject.id]!).fill(10)]); expect(questions).toHaveLength(18 * 11 + 32 * 10 + 10);
     for (const { topic, content } of all) {
       expect(content.questions.map(question => question.id)).toEqual(Array.from({ length: topic.count }, (_, i) => topic.id + String(i + 1).padStart(2, '0')));
       const levels = content.questions.map(question => question.level); expect(levels, topic.id).toEqual([...levels].sort((a, b) => ['입문', '기초', '중급'].indexOf(a) - ['입문', '기초', '중급'].indexOf(b))); expect(levels.filter(level => level === '입문')).toHaveLength(3); expect(levels.filter(level => level === '중급').length).toBeGreaterThanOrEqual(3);

@@ -92,7 +92,7 @@ describe('술어 논리', () => {
     const { table } = find('AI-0704', 'fill'), people = table!.rows.map(row => row.slice(1).map(cell => cell === '예')), text = (value: boolean) => value ? '참' : '거짓'; expect(blanks('AI-0704')).toEqual([people.every(([s, c]) => !s || c), people.some(([s, , g]) => s && !g), people.every(([s, , g]) => s || g), people.some(([, c, g]) => !c && !g)].map(text));
     const facts = [...find('AI-0708', 'number').code!.split('\n')[0].matchAll(/부모\((\S+), (\S+)\)/g)].map(([, a, b]) => [a, b]); expect(facts).toHaveLength(3); expect(facts.flatMap(([a, b]) => facts.filter(([c]) => c === b).map(([, d]) => a + d))).toHaveLength(number('AI-0708'));
     const atom = (text: string): Atom => { const [, name, args] = /^(.+)\((.+)\)$/.exec(text)!; return { name, args: args.split(', ') }; }, pair = (text: string) => { const [a, b] = text.split('), '); return unify(atom(a + ')'), atom(b)); };
-    expect(find('AI-0707', 'fill').grid.rows.flatMap(row => Object.values(pair(row[0])!))).toEqual(blanks('AI-0707')); expect(contents[2].parts[4].table!.rows.map(([text]) => pair(text))).toEqual([{ x: '영희' }, { x: '영희', y: '민수' }, undefined]);
+    expect(find('AI-0707', 'fill').grid.rows.flatMap(row => Object.values(pair(row[0])!))).toEqual(blanks('AI-0707')); expect(contents[2].parts[5].table!.rows.map(([text]) => pair(text))).toEqual([{ x: '영희' }, { x: '영희', y: '민수' }, undefined]);
   });
   it('서술형은 4점이다', () => { for (const question of questions) if (question.form === 'essay') expect(fullMarks(question)).toBe(4); });
 });

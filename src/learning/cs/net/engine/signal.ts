@@ -6,12 +6,15 @@ import { listed, numbered, type WalkStep } from '../../walk';
 export const levels = (bits: string) => [...bits].reduce<number[]>((all, bit) => [...all, bit === '1' ? 1 - (all.at(-1) ?? 0) : all.at(-1) ?? 0], []);
 /** 맨체스터(IEEE 802.3). 1이면 가운데에서 올라가고 0이면 내려간다. */
 export const halves = (bits: string) => [...bits].flatMap(bit => bit === '1' ? [0, 1] : [1, 0]);
-export const firstBits = '10011';
-export function randomBits(random: Random): string { for (;;) { const bits = Array.from({ length: 5 }, () => between(random, 0, 1)).join(''), ones = [...bits].filter(bit => bit === '1').length; if (ones > 1 && ones < 4 && /00|11/.test(bits)) return bits; } }
+/** 차분 맨체스터. 낮은 전압에서 시작한다. 0이면 비트의 시작에서도 바뀌고, 가운데에서는 늘 바뀐다. */
+export const turns = (bits: string) => [...bits].reduce<number[]>((all, bit) => { const last = all.at(-1) ?? 0, start = bit === '0' ? 1 - last : last; return [...all, start, 1 - start]; }, []);
+export const firstBits = '1001';
+export function randomBits(random: Random): string { for (;;) { const bits = Array.from({ length: 4 }, () => between(random, 0, 1)).join(''), ones = [...bits].filter(bit => bit === '1').length; if (ones > 1 && ones < 4 && /00|11/.test(bits)) return bits; } }
 export function lineSteps(bits: string): WalkStep[] {
-  const all = levels(bits);
+  const all = levels(bits), both = turns(bits);
   return [...[...bits].map((bit, i): WalkStep => ({ now: `NRZ-I · ${i + 1}번째 비트 ${bit}`, ask: '이 비트의 전압은?', ...listed(all[i] ? '높음' : '낮음', ['높음', '낮음']), told: bit === '1' ? `1이므로 앞의 전압을 뒤집습니다. ${all[i] ? '높아집니다' : '낮아집니다'}.` : `0이므로 앞의 전압을 그대로 둡니다.`, why: () => `${josa(bit, '은', '는')} ${bit === '1' ? '뒤집으라는' : '그대로 두라는'} 뜻입니다. 앞의 전압은 ${(i ? all[i - 1] : 0) ? '높았습니다' : '낮았습니다'}.` })),
-    ...[...bits].map((bit, i): WalkStep => ({ now: `맨체스터 · ${i + 1}번째 비트 ${bit}`, ask: '비트의 가운데에서 전압은?', ...listed(bit === '1' ? '올라간다' : '내려간다', ['올라간다', '내려간다']), told: `${josa(bit, '은', '는')} 가운데에서 ${bit === '1' ? '올라갑니다' : '내려갑니다'}.`, why: () => '여기서는 1이면 올라가고 0이면 내려갑니다. 앞 비트는 보지 않습니다.' }))];
+    ...[...bits].map((bit, i): WalkStep => ({ now: `맨체스터 · ${i + 1}번째 비트 ${bit}`, ask: '비트의 가운데에서 전압은?', ...listed(bit === '1' ? '올라간다' : '내려간다', ['올라간다', '내려간다']), told: `${josa(bit, '은', '는')} 가운데에서 ${bit === '1' ? '올라갑니다' : '내려갑니다'}.`, why: () => '여기서는 1이면 올라가고 0이면 내려갑니다. 앞 비트는 보지 않습니다.' })),
+    ...[...bits].map((bit, i): WalkStep => { const last = i ? both[i * 2 - 1] : 0, up = both[i * 2] === 0; return { now: `차분 맨체스터 · ${i + 1}번째 비트 ${bit}`, ask: `앞 비트는 ${last ? '높은' : '낮은'} 전압으로 끝났습니다. 이 비트의 가운데에서 전압은?`, ...listed(up ? '올라간다' : '내려간다', ['올라간다', '내려간다']), told: bit === '0' ? `0이므로 시작에서 ${last ? '낮아졌다가' : '높아졌다가'} 가운데에서 ${up ? '올라갑니다' : '내려갑니다'}.` : `1이므로 시작에서는 그대로이고 가운데에서 ${up ? '올라갑니다' : '내려갑니다'}.`, why: () => `${josa(bit, '은', '는')} 비트의 시작에서 ${bit === '0' ? '바뀐다는' : '바뀌지 않는다는'} 뜻입니다. 시작한 뒤의 전압을 먼저 정하고 가운데에서 뒤집으세요.` }; })];
 }
 
 /** 소리를 디지털로. 표본은 0부터 7까지의 눈금 위에 놓인다. */

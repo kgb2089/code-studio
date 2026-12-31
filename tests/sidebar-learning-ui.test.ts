@@ -25,7 +25,7 @@ it('고른 주제를 분야와 함께 알린다', async () => {
 });
 it('보던 과목에서 시작하고 지금 주제와 맞힌 수를 표시한다', async () => {
   await show({ field: 'cs', current: { cs: 'DB-07' }, theory: { version: 1, read: { 'DB-08': 1 }, answers: { 'DB-0701': { tries: 1, wrong: 0, last: 'right', at: 1, solvedAt: 1 } } } }); expect(heads()).toEqual(['데이터베이스 (8)']); expect(rows().filter(row => row.getAttribute('aria-current')).map(text)).toEqual(['ER 모델과 설계기출 41/10']); expect(text(rows()[7])).toContain('0/10'); expect(text(rows()[0])).not.toContain('/10');
-  await click(button('기출만')); expect(rows()).toHaveLength(7); await click(button('컴퓨터 구조')); expect(rows()).toHaveLength(11);
+  await click(button('기출만')); expect(rows()).toHaveLength(7); await click(button('컴퓨터 구조')); expect(rows()).toHaveLength(12);
 });
 it('한 번에 세 분야에서 찾고 없으면 알린다', async () => {
   await find('트리'); expect(heads().map(head => head.replace(/ \(.*/, ''))).toEqual(['자료구조', '데이터베이스']); expect(host.querySelector('[data-help=topic-field]')).toBeNull(); await find('배열'); expect(heads()).toEqual(expect.arrayContaining(['자료구조 (1)', 'C17 문법 (2)'])); await find('heap'); expect(rows().map(text).join()).toContain('힙 정렬'); await find('없는말'); expect(text(host)).toContain('찾는 주제가 없습니다.'); await find(''); expect(rows()).toHaveLength(34);

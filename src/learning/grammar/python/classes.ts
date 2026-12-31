@@ -4,7 +4,7 @@ export default {
   parts: [
     {
       title: '자료를 담는 틀',
-      text: ['클래스는 함께 다니는 자료와 기능을 묶은 틀이고, 틀로 만든 하나하나를 **객체**라고 합니다. `Dog("초코")`처럼 부르면 객체가 만들어집니다.',
+      text: ['클래스는 함께 다니는 자료와 기능을 묶은 틀이고, 틀로 만든 하나하나를 **객체**라고 합니다. 어느 클래스에서 만들었는지 밝힐 때는 그 클래스의 **인스턴스**라고 부릅니다. 초코는 Dog 클래스의 인스턴스입니다. `Dog("초코")`처럼 부르면 객체가 만들어집니다.',
         '만들어질 때 `__init__`이 저절로 실행됩니다. 첫 번째로 받는 `self`는 **지금 만드는 그 객체**입니다. `self.name = name`은 객체마다 따로 갖는 값을 정합니다.'],
       code: `class Dog:
     def __init__(self, name, age):
@@ -354,6 +354,28 @@ print(kinds[kind](name).receipt(int(won)))
       tests: [{ input: '실버 민지 10000\n', output: '민지 9000원' }, { input: '골드 하린 10000\n', output: '하린 8000원' }, { input: '일반 서준 10000\n', output: '서준 10000원' }, { input: '골드 지우 1000\n', output: '지우 0원' }, { input: '실버 도윤 10\n', output: '도윤 9원' }, { input: '골드 유나 1120\n', output: '유나 8원' }],
       hint: 'receipt는 다시 적지 않아도 됩니다. Gold가 Silver를 물려받으면 이미 할인된 값을 불러올 수 있습니다.',
       explain: 'price만 다시 적으면 물려받은 receipt가 객체에 맞는 price를 씁니다. Gold는 super().price(won)으로 Silver의 값을 구한 뒤 1000원을 더 뺍니다. 할인율이 바뀌어도 Silver 한 곳만 고치면 됩니다. won * 0.9로 구하면 9000.0처럼 소수가 되므로 정수로 계산합니다.',
+    },
+    {
+      id: 'PY-1211', form: 'output', level: '중급', title: '클래스와 인스턴스 가려내기',
+      ask: '클래스는 하나이고 인스턴스는 몇 개인지 세어 보세요. `isinstance`는 어느 클래스의 인스턴스인지 알려 줍니다.',
+      code: `class Fruit:
+    count = 0
+
+    def set(self, name, size):
+        self.name = name
+        self.size = size
+        Fruit.count += 1
+
+a = Fruit()
+b = Fruit()
+a.set("사과", "큼")
+b.set("귤", "작음")
+b.size = "큼"
+print(a.name, b.size, Fruit.count)
+print(isinstance(b, Fruit), isinstance(Fruit, Fruit))`,
+      output: '사과 큼 2\nTrue False',
+      hint: 'count 앞에는 self가 아니라 Fruit가 붙어 있습니다. 마지막 줄의 둘째 값은 틀 자신을 물어본 것입니다.',
+      explain: 'Fruit는 클래스이고 a와 b는 인스턴스입니다. name과 size는 인스턴스마다 따로 있지만 Fruit.count는 클래스에 하나뿐이라 set을 두 번 부르면 2가 됩니다. 클래스인 Fruit 자신은 Fruit의 인스턴스가 아니므로 마지막은 False입니다.',
     },
   ],
 } satisfies GrammarContent as GrammarContent;

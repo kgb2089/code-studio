@@ -28,8 +28,8 @@ it('탐색기의 주제마다 표시가 붙고 기출만 남길 수 있다', asy
 it('주제의 맨 위에 평가 요소, 학년도와 나온 모양을 보인다', async () => {
   await show(React.createElement(ScopeNote, { topicId: 'algo-quick-sort' }));
   const note = host.querySelector('.scope-note')!;
-  expect(text(note)).toContain('임용 기출2019, 2021'); expect(text(note)).toContain('평가 요소 · 정렬 알고리즘(퀵)'); expect(text(note.querySelector('summary'))).toBe('나온 모양 · 실행 결과 쓰기'); expect(note.querySelectorAll('li')).toHaveLength(2);
-  await show(React.createElement(ScopeNote, { topicId: 'algo-bfs' })); expect(text(host)).toContain('임용 범위2018~2026학년도에는 나오지 않았습니다.'); expect(host.querySelector('details')).toBeNull();
+  expect(text(note)).toContain('임용 기출2019, 2021, 2027'); expect(text(note)).toContain('평가 요소 · 정렬 알고리즘(퀵)'); expect(text(note.querySelector('summary'))).toBe('나온 모양 · 빈칸에 코드 쓰기, 실행 결과 쓰기, 값 구하기'); expect(note.querySelectorAll('li')).toHaveLength(3);
+  await show(React.createElement(ScopeNote, { topicId: 'algo-bfs' })); expect(text(host)).toContain('임용 범위2018~2027학년도에는 나오지 않았습니다.'); expect(host.querySelector('details')).toBeNull();
   await show(React.createElement(ScopeNote, { topicId: 'ds-deque' })); expect(text(host)).toContain('임용 더 알아보기'); expect(text(host)).not.toContain('평가 요소 ·');
   await show(React.createElement(ScopeNote, { topicId: '없음' })); expect(text(host)).toBe('');
 });

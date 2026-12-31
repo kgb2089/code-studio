@@ -71,6 +71,28 @@ printf("%d\n", count());`, raw`int count(void) {
 }`),
       output: '31',
     },
+    {
+      title: '같은 이름이 안쪽에 또 있으면',
+      text: ['중괄호 `{ }`로 묶은 곳을 **블록**이라고 합니다. 블록 안에서 만든 변수는 그 블록에서만 쓸 수 있습니다. 바깥에 같은 이름이 있으면 안쪽 변수가 바깥 변수를 **가립니다**. 블록이 끝나면 바깥 변수가 다시 보입니다.',
+        '함수 안의 이름이 어느 변수인지는 **함수가 적힌 곳**에서 가까운 쪽부터 찾습니다. 부른 곳의 변수는 보이지 않습니다. 아래 `add`의 s는 main의 s가 아니라 맨 위의 s입니다.'],
+      code: program(raw`int s = 100;
+{
+    int s = 5;
+    s++;
+    printf("%d\n", s);
+}
+add(3);
+printf("%d %d\n", s, total());`, raw`int s = 10;
+
+void add(int n) {
+    s += n;
+}
+
+int total(void) {
+    return s;
+}`),
+      output: '6\n100 13',
+    },
   ],
   mistakes: [
     { wrong: 'int twice(int n) {\n    n * 2;\n}', why: 'return이 없어 돌려받은 값을 알 수 없습니다. 컴파일할 때 경고가 나옵니다. return n * 2;로 적으세요.' },
@@ -255,6 +277,33 @@ printf("%d\n", count);`, raw`int isPrime(int n) {
       tests: [{ input: '10\n', output: '4' }, { input: '1\n', output: '0' }, { input: '2\n', output: '1' }, { input: '100\n', output: '25' }, { input: '10000\n', output: '1229' }, { input: '9\n', output: '4' }],
       hint: '나누어떨어지는 수를 찾으면 바로 0을 돌려줄 수 있습니다. 1을 돌려주는 줄은 어디에 있어야 할까요?',
       explain: '한 수가 소수인지 판단하는 일을 함수로 떼어 내면 세는 코드가 단순해집니다. 나누어떨어지면 return으로 바로 끝내고, 모두 지나온 뒤에야 1을 돌려줍니다. return 1을 반복 안에 두면 첫 수만 보고 끝나 9를 소수로 셉니다.',
+    },
+    {
+      id: 'C-0611', form: 'output', level: '중급', title: '어느 s일까',
+      ask: '이름이 s인 변수가 네 곳에 있습니다. 줄마다 어느 s인지 적어 가며 따라가 보세요.',
+      code: program(raw`int s = 1;
+for (int i = 1; i <= 3; i++) {
+    int s = i * 10;
+    push(s);
+}
+s = grow(s, 4);
+printf("%d %d\n", s, peek());`, raw`int s = 0;
+
+void push(int n) {
+    s = s + n;
+}
+
+int grow(int s, int n) {
+    s = s * n;
+    return s;
+}
+
+int peek(void) {
+    return s;
+}`),
+      output: '4 60',
+      hint: 'push와 peek에는 s를 만든 줄이 없습니다. 그렇다면 함수가 적힌 곳의 바깥에 있는 s입니다.',
+      explain: 'push는 부른 곳의 s가 아니라 전역 변수 s에 10, 20, 30을 더해 60을 만듭니다. for 안의 s는 반복할 때마다 새로 생겼다가 사라집니다. grow의 s는 받은 값 1을 복사한 것이고, 돌려준 4가 main의 s에 담깁니다. 전역 변수 s는 main에서 가려져 있지만 peek으로 볼 수 있습니다.',
     },
   ],
 } satisfies GrammarContent as GrammarContent;

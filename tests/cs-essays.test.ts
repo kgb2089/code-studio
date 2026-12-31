@@ -5,12 +5,12 @@ import { answerText, fullMarks, gradeCs } from '../src/learning/cs/check';
 import { csSubjects, loadCs } from '../src/learning/cs/subjects';
 import { subnet, sameNet } from '../src/learning/cs/net/engine/subnetting';
 
-const topics = csSubjects.filter(subject => subject.id !== 'DB').flatMap(subject => subject.topics).filter(topic => topic.count === 11), contents = await Promise.all(topics.map(topic => loadCs(topic.id)));
-const essays = contents.map(content => { const found = content.questions.at(-1)!; if (found.form !== 'essay') throw new Error(found.id); return found; });
+const topics = csSubjects.filter(subject => subject.id !== 'DB').filter(subject => subject.id !== 'AI').flatMap(subject => subject.topics.slice(0, 6)), contents = await Promise.all(topics.map(topic => loadCs(topic.id)));
+const essays = contents.map(content => { const found = content.questions[10]; if (found.form !== 'essay') throw new Error(found.id); return found; });
 const find = (id: string) => essays.find(essay => essay.id === id)!, plain = (text: string) => text.replace(/[`*]/g, '');
 
 describe('세 과목의 서술형', () => {
-  it('열여덟 주제마다 마지막에 하나씩 있고 앞의 열 문제는 서술형이 아니다', () => { expect(essays).toHaveLength(18); for (const [i, content] of contents.entries()) { expect(topics[i].count).toBe(11); expect(essays[i].id).toBe(`${topics[i].id}11`); expect(content.questions.slice(0, 10).some(question => question.form === 'essay')).toBe(false); } expect(new Set(essays.map(essay => essay.title)).size).toBe(18); });
+  it('열여덟 주제마다 마지막에 하나씩 있고 앞의 열 문제는 서술형이 아니다', () => { expect(essays).toHaveLength(18); for (const [i, content] of contents.entries()) { expect(topics[i].count).toBeGreaterThanOrEqual(11); expect(essays[i].id).toBe(`${topics[i].id}11`); expect(content.questions.slice(0, 10).some(question => question.form === 'essay')).toBe(false); } expect(new Set(essays.map(essay => essay.title)).size).toBe(18); });
   it.each(essays.map(essay => [essay.id, essay.title, essay] as const))('%s %s: 만점은 4점이고 기준과 모범 답안이 갖추어져 있다', (_, __, essay) => {
     expect(essay.level).toBe('중급'); expect(fullMarks(essay)).toBe(4); expect(essay.marks.length).toBe(3); expect(essay.lines.length).toBeGreaterThanOrEqual(3); expect(answerText(essay)).toBe(essay.lines.join('\n'));
     // 까닭을 묻는 기준이 있고, 기준은 채점하는 사람이 고를 수 있게 "…썼다"나 "…설명했다"로 끝난다.

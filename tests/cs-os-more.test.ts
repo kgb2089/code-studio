@@ -89,5 +89,5 @@ describe('문제의 답은 계산기와 같다', () => {
     const order = find('OS-1004', 'order'), fat = Object.fromEntries(order.table!.rows); let now = '6'; const path = [now]; while (fat[now] !== '끝') path.push(now = fat[now]); expect(order.items).toEqual(path.map(block => `${block}번 블록`)); expect(2 ** 30 / 4096 / 8 / 1024).toBe(number('OS-1005')); expect(512 - 1).toBe(number('OS-1006')); expect(Math.ceil(1024 / (1024 / 4 - 1))).toBe(number('OS-1008'));
     find('OS-1007', 'fill').grid.rows.forEach((row, i) => { const bits = row.slice(1).filter(cell => !cell.startsWith('[[')).map(cell => parseInt(cell, 2)); expect(bits).toHaveLength(3); expect(fourBits(bits[0] ^ bits[1] ^ bits[2])).toBe(blanks('OS-1007')[i]); });
   });
-  it('서술형은 주제마다 마지막 하나이고 만점은 4점이다', () => { for (const content of contents) { const essays = content.questions.filter(question => question.form === 'essay'); expect(essays).toEqual([content.questions.at(-1)]); expect(fullMarks(essays[0])).toBe(4); expect(answerText(essays[0]).split('\n')).toHaveLength(3); } });
+  it('서술형은 주제마다 열 번째 하나이고 만점은 4점이다', () => { for (const content of contents) { const essays = content.questions.filter(question => question.form === 'essay'); expect(essays).toEqual([content.questions[9]]); expect(fullMarks(essays[0])).toBe(4); expect(answerText(essays[0]).split('\n')).toHaveLength(3); } });
 });
