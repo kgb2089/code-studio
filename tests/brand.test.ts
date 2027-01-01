@@ -12,7 +12,11 @@ it('탭, 로딩 화면, 설치 정보와 위쪽 막대의 이름이 같다', () 
 });
 it('설치 정보에 적은 아이콘이 모두 있고 크기가 맞다', () => {
   for (const { src, sizes, type } of manifest.icons) { const path = 'public/' + src.replace('./', ''); expect(existsSync(path), src).toBe(true); if (type === 'image/png') expect(sizeOf(path).join('x')).toBe(sizes); }
-  expect(sizeOf('public/icons/apple-touch-icon.png')).toEqual([180, 180]); expect(sizeOf('public/icons/favicon-32.png')).toEqual([32, 32]); expect(manifest.icons.filter((icon: { purpose: string }) => icon.purpose === 'maskable')).toHaveLength(1);
+  expect(sizeOf('public/icons/tracelab-180.png')).toEqual([180, 180]); expect(sizeOf('public/icons/tracelab-32.png')).toEqual([32, 32]); expect(manifest.icons.filter((icon: { purpose: string }) => icon.purpose === 'maskable')).toHaveLength(1);
+});
+it('기기가 기억한 옛 그림이 나오지 않게 아이콘의 주소에 새 이름을 쓴다', () => {
+  const used = [...page.matchAll(/\.\/icons\/([^"]+)/g)].map(found => found[1]).concat(manifest.icons.map((icon: { src: string }) => icon.src.replace('./icons/', ''))); expect(used.length).toBeGreaterThan(6);
+  for (const file of used) expect(file).toMatch(/^tracelab[-.]/); expect(new Set(used)).toEqual(new Set(readdirSync('public/icons')));
 });
 it('이름을 바꾸어도 주소와 저장하는 곳은 그대로다', () => {
   expect([manifest.start_url, manifest.scope]).toEqual(['./', './']); const db = read('src/storage/db.ts'), backup = read('src/storage/backup.ts');

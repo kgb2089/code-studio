@@ -1,6 +1,6 @@
 # 검증 절차와 기준 결과
 
-2026-12-31 · 앱 v1.0.0 · 5차 개발 136단계 완료 · 135단계까지 배포 완료 [81cba5a](https://github.com/kgb2089/code-studio/commit/81cba5a716ee7556937dbcd609c23a4ac35deeef) · 136단계는 배포 전
+2026-12-31 · 앱 v1.0.0 · 5차 개발 137단계 완료 · 136단계까지 배포 완료 [2bc1f8f](https://github.com/kgb2089/code-studio/commit/2bc1f8f9a641b39be4ffa07121f2c7bf645d2a9d) · 137단계는 배포 전
 
 ## 재현 순서
 
@@ -200,9 +200,10 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [language-follow-ui](../../tests/language-follow-ui.test.ts) | 3 | 위쪽 언어를 따르는 문법 목록과 주제, 예제 코드, 언어만 바꾸었을 때의 기록 |
 | [fib-search](../../tests/fib-search.test.ts) | 16 | 피보나치 탐색의 자리와 견준 횟수, 예측의 답, 입력 오류, 두 언어 코드의 실제 출력 |
 | [space-ui](../../tests/space-ui.test.ts) | 18 | 두 공간을 오갈 때의 코드와 단축키, 이론을 숨겼을 때, 이어서 배우기와 다음 과목, 용어 찾기, 복습 알림, 폴더 펼치기와 관리, 백업 다시 읽기 |
-| [brand](../../tests/brand.test.ts) | 3 | 화면과 설치 정보의 이름, 아이콘 파일과 크기, 바꾸지 않은 주소와 저장 이름 |
+| [brand](../../tests/brand.test.ts) | 4 | 화면과 설치 정보의 이름, 아이콘 파일과 크기, 바꾸지 않은 주소와 저장 이름 |
 | [safe-top](../../tests/safe-top.test.ts) | 10 | 위쪽을 비우는 높이를 한 곳에서 정하는지, 모든 창이 그 아래에서 시작하는지, 설명 카드의 자리 |
 | [app-update](../../tests/app-update.test.ts) | 12 | 저절로 바꾸는 때와 알리는 때, 횟수 제한, 실패와 다른 탭, 지금 버전과 README의 번호, 보던 이론으로 돌아오기 |
+| [phone-layout](../../tests/phone-layout.test.ts) | 4 | 휴대폰 세 크기에서 코드와 결과 칸이 지키는 높이, 학습 화면과 iPad 배치는 그대로인지 |
 | [run-diff](../../tests/run-diff.test.ts) | 149 | 예제 28개와 예시 풀이 24개에 뜻이 바뀌지 않는 수정을 해도 차이 없음, 틀린 풀이 24개를 고친 경우, 갈라진 줄과 값, 이름 변경, 주소와 초기화하지 않은 값, 한도와 오류 |
 | [run-diff-ui](../../tests/run-diff-ui.test.ts) | 8 | 자동 기억과 고정, 같은 입력으로 이어서 실행, 달라진 곳 이동, 중단, 결과 비우기, 파일별 기억, 저장소 보존과 재시작 |
 | [record-search](../../tests/record-search.test.ts) | 124 | 예제 28개와 예시 풀이 24개에서 조건부 중단점의 실제 결과와 기록 검색 대조, 큰 수·문자열·중첩 자료, 기록에 없는 값, 두 시점의 차이 |
@@ -231,7 +232,13 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [workflow](../../tests/workflow.test.ts) | 8 | Python·C17 각각 백업 v1·v2에서 편집·저장·실행·추적·채점과 재시작 후 결과 대조, 깊이 1·36 |
 | [deep-paths](../../tests/deep-paths.test.ts) | 31 | 전체 경로, 진단 ID, 순환·누락·충돌, 단일 및 전체 ZIP, 빈 폴더, 이름 길이와 부가 정보 구별 |
 
-총 211개 파일 8,242건이 통과했다. 135단계의 8,230건에 12건을 추가했다. [brand](../../tests/brand.test.ts), [space-ui](../../tests/space-ui.test.ts)와 [textbook-ui](../../tests/textbook-ui.test.ts)는 앱 이름만 고쳤다. [help-windows-ui](../../tests/help-windows-ui.test.ts)는 설정의 설명이 하나 늘어 마지막 번호 하나만 고쳤다. 나머지 파일과 파일별 통과 수는 135단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+총 212개 파일 8,247건이 통과했다. 136단계의 8,242건에 5건을 추가했다. [brand](../../tests/brand.test.ts)는 아이콘의 새 파일 이름으로 고치고 주소를 보는 검사 1건을 더했다. 나머지 파일과 파일별 통과 수는 136단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+
+### 137단계 · 휴대폰 화면과 아이콘
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. Chrome을 폭 440, 높이 560~956으로 열어 사용자의 사진과 같은 모습을 만들었다. 136단계에서는 코드 칸이 0~24px이었고 137단계에서는 134~182px이었다. 높이 956에서는 전과 같았다.
+3. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
 
 ### 136단계 · 새 버전 알아서 적용
 

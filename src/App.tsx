@@ -166,6 +166,8 @@ export function App() {
   // 레이아웃 상태
   const viewport = useVisualViewport();
   const isCompact = viewport.width < 768;
+  // 휴대폰에서 그림 칸과 결과 칸이 높이를 다 차지해도 코드가 몇 줄은 보이게 한다. 화면 키보드가 올라오면 입력칸에 내준다.
+  const editorRoom = viewport.keyboardOpen ? 0 : Math.max(120, Math.min(190, Math.round(viewport.height * 0.24))), bottomRoom = viewport.keyboardOpen ? 0 : 96;
   const isNarrowSidebar = viewport.width < 960;
   // 사용법을 여는 동안만 접어 둔 구역을 편다. 처음 모습을 기억해 두었다가 되돌린다.
   const [helpLayout, setHelpLayout] = useState<{ side: boolean; right: boolean; folded: boolean; fullscreen: typeof fullscreen; start?: Start }>();
@@ -990,8 +992,9 @@ export function App() {
 
         {/* 중앙: 코드 에디터 + 보조 키 바 + 하단 패널 */}
         {fullscreen !== 'visualizer' && (
-          <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden">
-            <div data-help-zone="edit" className="flex-1 min-h-0 overflow-hidden">
+          <div className="flex flex-col flex-1 min-w-0 min-h-0 overflow-hidden"
+            style={isCompact && fullscreen === 'none' && rightPanelOpen && rightPanelMode === 'trace' ? { minHeight: editorRoom && editorRoom + (bottomCollapsed ? 36 : bottomRoom + 12) } : undefined}>
+            <div data-help-zone="edit" style={{ minHeight: editorRoom }} className="flex-1 overflow-hidden">
               <EditorPane
                 key={editorKey}
                 ref={editorRef}
@@ -1061,8 +1064,8 @@ export function App() {
                 <div
                   ref={bottomRef}
                   data-help-zone="result"
-                  style={{ height: bottomCollapsed ? 36 : bottomHeight }}
-                  className="shrink-0 min-h-0 overflow-hidden"
+                  style={bottomCollapsed ? { height: 36, flexShrink: 0 } : { height: bottomHeight, minHeight: bottomRoom, flexShrink: viewport.keyboardOpen ? 0 : 1 }}
+                  className="overflow-hidden"
                 >
                   <BottomPanel
                     tab={bottomTab}
@@ -1172,7 +1175,7 @@ export function App() {
                   ? 'flex-1 h-full min-h-0'
                   : isCompact
                     // 좁은 화면에서는 입력을 주고받는 동안만 입력칸에 자리를 내준다. 보던 내용은 없애지 않는다.
-                    ? live ? 'hidden' : 'shrink-0 min-h-0 overflow-hidden'
+                    ? live ? 'hidden' : `${rightPanelMode === 'trace' ? 'shrink' : 'shrink-0'} min-h-0 overflow-hidden`
                     : 'shrink-0 h-full min-h-0 overflow-hidden'
               }
             >

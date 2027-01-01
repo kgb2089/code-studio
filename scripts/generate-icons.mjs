@@ -21,7 +21,7 @@ const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
   <path d="M133 128l18 12-18 12z" fill="${deep}" stroke="${deep}" stroke-width="5" stroke-linejoin="round"/>
 </svg>
 `;
-fs.writeFileSync(path.join(iconsDir, 'icon.svg'), svgIcon);
+fs.writeFileSync(path.join(iconsDir, 'tracelab.svg'), svgIcon);
 
 // Minimal PNG encoder using Node zlib
 function crc32(buf) {
@@ -115,12 +115,13 @@ function renderIconPng(size, shapes, { scale = 1, round = false } = {}) {
   ]);
 }
 
+// iPhone과 iPad는 아이콘을 주소로 기억한다. 그림을 바꾸면 파일 이름도 바꿔야 새 그림이 나온다.
 const targets = [
-  ['favicon-32.png', 32, small, { round: true }],
-  ['apple-touch-icon.png', 180, picture],
-  ['icon-192.png', 192, picture],
-  ['icon-512.png', 512, picture],
-  ['icon-maskable-512.png', 512, picture, { scale: 0.78 }],
+  ['tracelab-32.png', 32, small, { round: true }],
+  ['tracelab-180.png', 180, picture],
+  ['tracelab-192.png', 192, picture],
+  ['tracelab-512.png', 512, picture],
+  ['tracelab-maskable-512.png', 512, picture, { scale: 0.78 }],
 ];
 
 for (const [name, size, shapes, options] of targets) {
