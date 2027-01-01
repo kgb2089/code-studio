@@ -62,7 +62,7 @@ export function SavePanel({ status, file, running, onClose, onSave, onBackup, on
     : status.pending ? '저장 중' : status.manual ? '수동 저장 필요' : '정상';
   return (
     <dialog data-guide-zone="save" ref={dialog} aria-labelledby="save-title" onCancel={onClose}
-      className="m-auto w-[min(92vw,29rem)] max-h-[88dvh] overflow-y-auto rounded-2xl p-5 text-sm shadow-2xl bg-[var(--bg-panel)] text-[var(--text-primary)] backdrop:bg-black/60">
+      className="m-auto w-[min(92vw,29rem)] safe-sheet overflow-y-auto rounded-2xl p-5 text-sm shadow-2xl bg-[var(--bg-panel)] text-[var(--text-primary)] backdrop:bg-black/60">
       <header className="flex items-center justify-between mb-3">
         <h2 id="save-title" className="text-lg font-semibold">저장 상태 및 복구</h2>
         <HelpButton window="save" />

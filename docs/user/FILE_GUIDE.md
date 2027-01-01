@@ -296,3 +296,5 @@ JavaScript를 화면에서 숨기고 보이는 값은 [shown](../../src/engines/
 공간 단추는 [TopBar](../../src/components/TopBar.tsx), 이론 화면은 [CsDialog](../../src/components/CsDialog.tsx)와 [cs.css](../../src/components/cs.css), 폴더 목록은 [Sidebar](../../src/components/Sidebar.tsx), 다음에 배울 것은 [NextStep](../../src/components/NextStep.tsx)과 [next](../../src/learning/next.ts)에 있습니다. 검사는 [space-ui](../../tests/space-ui.test.ts)입니다.
 
 이름과 아이콘은 [앱 매니페스트](../../public/manifest.webmanifest), [index.html](../../index.html)과 [아이콘 생성기](../../scripts/generate-icons.mjs)에 있습니다. 검사는 [brand](../../tests/brand.test.ts)입니다.
+
+위쪽을 비우는 높이는 [index.css](../../src/index.css)의 --safe-top, 공간 단추의 자리는 [TopBar](../../src/components/TopBar.tsx), 이론의 사용법은 [WindowHelp](../../src/components/WindowHelp.tsx)에 있습니다. 검사는 [safe-top](../../tests/safe-top.test.ts)과 [space-ui](../../tests/space-ui.test.ts)입니다.

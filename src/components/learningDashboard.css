@@ -14,11 +14,11 @@
 }
 .study-board {
   position: fixed;
-  inset: 0;
+  inset: var(--safe-top) 0 env(safe-area-inset-bottom, 0px);
   width: min(780px, 96vw);
   max-width: 96vw;
   max-height: 92vh;
-  max-height: 92dvh;
+  max-height: min(92dvh, calc(100dvh - var(--safe-top) - env(safe-area-inset-bottom, 0px) - 12px));
   margin: auto;
   padding: 0;
   overflow: hidden;

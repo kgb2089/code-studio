@@ -29,7 +29,7 @@ html.light .help-need b, html.light .help-when b { color: #92400e; }
 .help-move button { min-width: 62px; min-height: 44px; border: 1px solid var(--border-strong); border-radius: 10px; background: transparent; color: inherit; font-size: 15px; font-weight: 600; }
 .help-move .help-next { min-width: 74px; border-color: transparent; background: #ffb224; color: #1a1200; font-weight: 700; }
 .help-zones { position: absolute; z-index: 3; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); display: flex; gap: 6px; padding: 5px; border: 1px solid var(--border-strong); border-radius: 16px; background: var(--bg-panel); box-shadow: 0 10px 30px rgb(2 6 23 / 60%); }
-.help-zones[data-above] { bottom: auto; top: max(8px, env(safe-area-inset-top)); }
+.help-zones[data-above] { bottom: auto; top: max(8px, var(--safe-top)); }
 .help-zones > div { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .help-zones > div::-webkit-scrollbar { display: none; }
 .help-zones button { min-height: 44px; border: 0; border-radius: 11px; background: transparent; color: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; }

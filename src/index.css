@@ -2,6 +2,8 @@
 
 :root {
   --app-height: 100dvh;
+  /* 화면 맨 위에서 글자나 단추를 두면 안 되는 높이. 창과 목록도 모두 이 값을 쓴다. */
+  --safe-top: env(safe-area-inset-top, 0px);
   --bg-root: #0f172a;
   --bg-panel: #111827;
   --bg-surface: #1e293b;
@@ -104,13 +106,14 @@ body,
   padding-top: calc(env(safe-area-inset-top, 0px) + 6px);
 }
 @media (display-mode: standalone) {
-  .safe-top {
-    padding-top: max(calc(env(safe-area-inset-top, 0px) + 28px), 54px);
-  }
+  :root { --safe-top: max(calc(env(safe-area-inset-top, 0px) + 28px), 54px); }
+  .safe-top { padding-top: var(--safe-top); }
 }
-html.pwa-standalone .safe-top {
-  padding-top: max(calc(env(safe-area-inset-top, 0px) + 28px), 54px);
-}
+html.pwa-standalone { --safe-top: max(calc(env(safe-area-inset-top, 0px) + 28px), 54px); }
+html.pwa-standalone .safe-top { padding-top: var(--safe-top); }
+/* 가운데에 뜨는 창. 흐려지는 위쪽을 뺀 나머지에서 가운데에 놓는다. */
+.safe-sheet { inset-block: var(--safe-top) env(safe-area-inset-bottom, 0px); max-height: min(92dvh, calc(100dvh - var(--safe-top) - env(safe-area-inset-bottom, 0px) - 12px)); }
+.safe-overlay { padding-top: calc(var(--safe-top) + 12px); }
 .safe-bottom {
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4px);
 }
@@ -156,21 +159,27 @@ html.pwa-standalone .safe-top {
 .toolbar-space { display: flex; flex: none; gap: 2px; padding: 3px; border-radius: 12px; background: var(--bg-elevated); }
 .toolbar-space button { padding: 0 16px; border-radius: 9px; font-size: 14px; font-weight: 700; color: var(--text-secondary); }
 .toolbar-space button[aria-pressed=true] { color: white; background: #4338ca; }
-@media (max-width: 1100px) { .toolbar-space button { padding: 0 13px; } } @media (max-width: 1000px) { .app-toolbar[data-space=code] .app-name { display: none; } }
+@media (max-width: 1100px) { .toolbar-space button { padding: 0 13px; } } @media (max-width: 1000px) { .app-toolbar .app-name { display: none; } }
 /* 공간 단추가 있으면 자리가 모자라 추적과 학습은 그림만 남긴다. */
 @media (max-width: 860px) { .app-toolbar[data-split] > .toolbar-actions button:not([data-help=run]) span { display: none; } }
 /* 좁은 화면에서도 실행과 학습 버튼, 테마 선택이 겹치지 않도록 그룹 단위로 나눈다. */
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .app-toolbar { flex-wrap: wrap; gap: 4px; padding-inline: 6px; }
   .app-toolbar > .toolbar-actions button { flex: 1; justify-content: center; padding-inline: 4px; }
   .app-toolbar > .toolbar-settings { gap: 0; }
   .toolbar-space { padding: 2px; } .toolbar-space button { padding: 0 12px; }
-  /* 코딩에서는 공간과 실행 단추가 둘째 줄에 놓인다. 이론에서는 위쪽 단추가 적어 한 줄이면 된다. */
-  .app-toolbar[data-space=code] > :is(.toolbar-space, .toolbar-actions) { order: 1; } .app-toolbar[data-space=code] > .toolbar-actions { flex: 1; min-width: 0; }
+  .app-toolbar > .toolbar-actions { flex: 1 0 auto; }
+  .toolbar-brand { display: none; } .app-toolbar[data-split] > .toolbar-settings { margin-left: auto; } .app-toolbar[data-split] > .toolbar-language { margin-right: 0; }
+  .app-toolbar:not([data-split]) > .toolbar-actions { order: 1; }
   .app-toolbar[data-space=code]:not([data-split]) > .toolbar-actions { width: 100%; }
   .app-toolbar[data-space=code]:not([data-split]) > .toolbar-actions span { display: inline; }
 }
-@media (max-width: 360px) { .app-toolbar [data-help=language] button { padding-inline: 6px; } .app-toolbar > .toolbar-settings button { min-width: 38px; } }
+/* 공간 단추는 늘 첫 줄의 왼쪽에 있다. 휴대폰에서는 코드를 쓸 때의 단추가 둘째 줄로 내려간다. */
+@media (max-width: 580px) {
+  .app-toolbar[data-split][data-space=code] > :is(.toolbar-language, .toolbar-actions) { order: 1; }
+  .app-toolbar[data-split][data-space=code]::after { content: ''; flex: 0 0 100%; margin-top: -4px; }
+}
+@media (max-width: 360px) { .toolbar-space button { padding: 0 10px; } .app-toolbar [data-help=language] button { padding-inline: 6px; } .app-toolbar > .toolbar-settings button { min-width: 38px; } }
 /* 밝은 화면에서 하늘색 글자가 바탕에 묻히지 않게 한다. */
 html.light .install-banner, html.light .install-banner * { color: #0c4a6e; }
 html.light aside.ide-chrome .text-sky-300 { color: #075985; }

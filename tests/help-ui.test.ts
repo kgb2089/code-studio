@@ -38,7 +38,7 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it('위쪽 막대부터 번호를 붙이고, 번호를 누르면 설명이 바뀐다', async () => {
-  expect(where()).toMatch(/^위쪽 막대 1 \/ \d+$/); expect(title()).toBe('1왼쪽 목록 여닫기'); const names = marks(); expect(names).toEqual(expect.arrayContaining(['2번 코딩과 이론', '4번 실행', '5번 실행 추적', '6번 학습 모드'])); expect(names.at(-1)).toContain('설정');
+  expect(where()).toMatch(/^위쪽 막대 1 \/ \d+$/); expect(title()).toBe('1코딩과 이론'); const names = marks(); expect(names).toEqual(expect.arrayContaining(['2번 왼쪽 목록 여닫기', '4번 실행', '5번 실행 추적', '6번 학습 모드'])); expect(names.at(-1)).toContain('설정');
   await click(button('4번 실행', dialog())); expect(title()).toBe('4실행'); expect(dialog().textContent).toContain('Cmd+Enter'); expect(button('4번 실행', dialog()).getAttribute('aria-pressed')).toBe('true'); expect(dialog().querySelector('.help-now')).toBeTruthy();
 });
 

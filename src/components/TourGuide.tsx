@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
-import { itemElements, measure, zoneElement } from '../help/measure';
+import { itemElements, measure, safeTop, zoneElement } from '../help/measure';
 import { placeCard, type Rect } from '../help/place';
 import { helpZones, type ZoneId } from '../help/topics';
 import type { Tour, TourState } from '../help/tours';
 import './tour.css';
 
 const spot = (zoneId: ZoneId, at: string) => { const zone = helpZones.find(each => each.id === zoneId)!; return { ...zone, items: zone.items.filter(item => item.id === at) }; };
-const eye = (): Rect => { const vv = window.visualViewport; return { x: 0, y: vv ? Math.max(0, vv.offsetTop) : 0, w: vv?.width ?? innerWidth, h: vv?.height ?? innerHeight }; };
+const eye = (): Rect => { const vv = window.visualViewport, top = vv ? Math.max(0, vv.offsetTop) : 0, gap = Math.max(0, safeTop() - top); return { x: 0, y: top + gap, w: vv?.width ?? innerWidth, h: (vv?.height ?? innerHeight) - gap }; };
 
 /** 진짜 화면 위에 다음에 누를 곳을 가리킨다. 화면을 막지 않으므로 사용자가 직접 누른다. */
 export function TourGuide({ tour, state, away, show, back, reset, finish }: {

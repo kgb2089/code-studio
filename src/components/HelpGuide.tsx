@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import { itemElements, measure, zoneElement, type AnyZone, type Layout } from '../help/measure';
+import { itemElements, measure, safeTop, zoneElement, type AnyZone, type Layout } from '../help/measure';
 import { placeCard, placeMarks, type Rect } from '../help/place';
 import { helpZones, type HelpItem } from '../help/topics';
 import './help.css';
@@ -68,7 +68,7 @@ export function HelpGuide<Id extends string>({ close, zones = helpZones as unkno
   }, [current, view, above]);
   useEffect(() => { card.current?.focus({ preventScroll: true }); }, []);
 
-  const open: Rect = { ...view, y: above ? navHeight : 0, h: view.h - navHeight };
+  const top = safeTop(), open: Rect = { ...view, y: above ? navHeight : top, h: view.h - navHeight - (above ? 0 : top) };
   const marks = useMemo(() => layout.zone ? placeMarks(layout.zone, layout.spots.map(spot => spot.rect), open) : [], [layout, open.y, open.h, open.w]);
   const at = placeCard(size, open, current?.rect, marks, layout.zone, marks[index]);
   const pick = (id: string) => { scrolled.current = undefined; setItemId(id); };

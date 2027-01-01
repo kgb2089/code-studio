@@ -111,6 +111,8 @@ const TourGuide = lazy(() => import('./components/TourGuide').then(module => ({ 
   <LoadFailed name="따라 하기" close={() => finish(false)}>따라 하기를 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 쓰던 파일은 그대로 있습니다.</LoadFailed> })));
 const WindowLanding = lazy(() => import('./components/WindowHelp').then(module => ({ default: module.WindowLanding }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="사용법" close={close}>사용법을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 쓰던 내용은 그대로 있습니다.</LoadFailed> })));
+const TheoryHelp = lazy(() => import('./components/WindowHelp').then(module => ({ default: module.TheoryHelp }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="사용법" close={close}>사용법을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 쓰던 내용은 그대로 있습니다.</LoadFailed> })));
 const ReadingDialog = lazy(() => import('./components/ReadingDialog').then(module => ({ default: module.ReadingDialog }), () => ({ default: ({ reading }: { reading: { close(): void } }) =>
   <LoadFailed name="코드 읽기 시험" close={reading.close}>코드 읽기 시험을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 적은 답은 그대로 있습니다.</LoadFailed> })));
 const TodayDialog = lazy(() => import('./components/TodayDialog').then(module => ({ default: module.TodayDialog }), () => ({ default: ({ close }: { close(): void }) =>
@@ -909,7 +911,7 @@ export function App() {
               style={{ width: isNarrowSidebar ? Math.min(300, viewport.width * 0.82) : sidebarWidth }}
               className={
                 isNarrowSidebar
-                  ? 'fixed inset-y-0 left-0 z-40 shadow-2xl pt-[env(safe-area-inset-top)]'
+                  ? 'fixed inset-y-0 left-0 z-40 shadow-2xl bg-[var(--bg-panel)] pt-[var(--safe-top)]'
                   : 'shrink-0 h-full min-h-0'
               }
             >
@@ -1335,7 +1337,7 @@ export function App() {
           book={sql} setBook={hydrated && !restoring ? setSql : undefined} showToast={showToast} />
       </Suspense></div>}
       {helpLayout && <Suspense fallback={null}>
-        <HelpGuide key={helpLayout.start?.item.id} start={helpLayout.start} find={() => { closeHelp(); setFinding(true); }} close={closeHelp} show={showHelpZone} names={{ right: rightPanelMode === 'trace' ? '실행 추적' : hub !== 'learn' ? hubNames[hub] : rightPanelMode === 'grammar' ? '문법' : '학습 모드' }} />
+        {inTheory ? <TheoryHelp find={() => { closeHelp(); setFinding(true); }} close={closeHelp} /> : <HelpGuide key={helpLayout.start?.item.id} start={helpLayout.start} find={() => { closeHelp(); setFinding(true); }} close={closeHelp} show={showHelpZone} names={{ right: rightPanelMode === 'trace' ? '실행 추적' : hub !== 'learn' ? hubNames[hub] : rightPanelMode === 'grammar' ? '문법' : '학습 모드' }} />}
       </Suspense>}
       {finding && <Suspense fallback={null}><HelpFinder close={() => setFinding(false)} back={() => { setFinding(false); openHelp(); }} go={goToHelp} learn={learnFromHelp} follow={tour => void startTour(tour)} canAsk={canWaitForInput()} /></Suspense>}
       {touring && <Suspense fallback={null}><TourGuide tour={touring.tour} show={showTourZone} finish={keep => void endTour(keep)}

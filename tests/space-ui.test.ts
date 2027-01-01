@@ -52,6 +52,15 @@ describe('코딩과 이론', () => {
     expect(editor.activeFile.id).toBe(file); for (const gone of ['실행', '실행 추적', '학습 모드', '사이드바 열기/닫기', 'C17']) expect(button(gone, get('.app-toolbar')), gone).toBeUndefined(); expect(button('설정 및 엔진 관리')).toBeTruthy();
     await click(button('코딩')); expect(box()).toBeNull(); expect(editor.activeFile.content).toBe('print(7)'); expect(button('실행')).toBeTruthy();
   });
+  it('공간 단추의 앞에는 두 공간에서 늘 같은 것만 있어 자리가 움직이지 않는다', async () => {
+    const before = () => { const bar = get('header.app-toolbar'), at = [...bar.children].indexOf(get('[data-help="space"]')); return [...bar.children].slice(0, at).map(el => el.outerHTML); };
+    await mount(); const coding = before(); expect(coding).toHaveLength(1); expect(coding[0]).toContain('합격 실습실'); expect(coding[0]).not.toContain('<button'); await theory(); expect(before()).toEqual(coding);
+  });
+  it('이론에도 사용법이 있고 이론 화면과 위쪽 막대를 설명한다', async () => {
+    await mount(); await theory(); await click(button('사용법')); const guide = () => get('dialog.help'); await until(() => guide()?.querySelector('.help-zones')); expect([...guide().querySelectorAll('.help-zones > div button')].map(text)).toEqual(['이론 화면', '위쪽 막대']);
+    await click(button('위쪽 막대', guide())); expect(button('위쪽 막대', guide()).getAttribute('aria-pressed')).toBe('true'); await click(button('사용법 찾기', guide())); await until(() => get('dialog.find')); await click(button('번호로 보는 설명으로')); await until(() => button('이론 화면', guide()));
+    await click(button('사용법 닫기')); expect(guide()).toBeNull(); expect(box()).toBeTruthy(); await click(all('[data-help="space"] button')[0]); await click(button('사용법')); await until(() => guide()?.querySelector('.help-zones')); expect(button('코드 편집', guide())).toBeTruthy();
+  });
   it('이론에서는 단축키로 보이지 않는 코드를 실행하지 않는다', async () => {
     await mount(); await theory(); const side = !!get('aside'); for (const init of [{ key: 'Enter', metaKey: true }, { key: 'b', metaKey: true }, { key: 'j', metaKey: true }]) expect((await press(init)).defaultPrevented).toBe(true); expect(text(host)).not.toContain('중단'); await click(button('코딩')); expect(!!get('aside')).toBe(side);
     await theory(); await click(button('설정 및 엔진 관리')); await press({ key: 'Escape' }); expect(get('[data-guide-zone="settings"]')).toBeNull(); expect(box()).toBeTruthy();

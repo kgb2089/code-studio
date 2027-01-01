@@ -53,7 +53,7 @@ export function RestoreDialog({ imported, previous, onClose, onConfirm, onMerge 
 
   return (
     <dialog data-guide-zone="restore" ref={dialog} aria-labelledby="restore-title" onCancel={onClose}
-      className="m-auto w-[min(94vw,32rem)] max-h-[92dvh] overflow-auto rounded-2xl bg-[var(--bg-panel)] text-[var(--text-primary)] shadow-2xl backdrop:bg-black/65">
+      className="m-auto w-[min(94vw,32rem)] safe-sheet overflow-auto rounded-2xl bg-[var(--bg-panel)] text-[var(--text-primary)] shadow-2xl backdrop:bg-black/65">
       <header className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border-subtle)]">
         <ArchiveRestore size={18} className="text-[var(--accent)]" />
         <h2 id="restore-title" className="font-semibold flex-1">{previous ? '복원 전 사본' : all ? '전체 백업 복원' : '폴더 가져오기'}</h2>

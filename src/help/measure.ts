@@ -33,3 +33,6 @@ export function measure(zone: AnyZone, view: Rect, root: ParentNode = document):
     return [{ item, ...(place ? { rect: place } : {}) }];
   }) };
 }
+
+/** 홈 화면 앱에서 흐려지는 위쪽의 높이. 설명 카드를 그 아래에 놓는다. 브라우저에서는 0이다. */
+export function safeTop() { const bar = document.querySelector('.safe-top'), pad = bar ? parseFloat(getComputedStyle(bar).paddingTop) || 0 : 0; return pad > 20 ? pad : 0; }

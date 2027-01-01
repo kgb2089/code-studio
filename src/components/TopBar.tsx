@@ -78,33 +78,32 @@ export function TopBar({
 
   return (
     <header data-help-zone="top" data-space={space} data-split={!!onChangeSpace || undefined} className="app-toolbar ide-chrome safe-top flex items-center justify-between gap-2 px-2.5 pb-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] shrink-0">
-      {/* 왼쪽 목록 여닫기와 이름. 공간을 고르는 단추는 어느 화면에서나 바로 옆에 있다. */}
+      {/* 이름과 공간 단추. 두 공간에서 자리가 같아야 하므로 앞에는 어느 공간에서나 나오는 것만 둔다. */}
       <div className="toolbar-brand flex shrink-0 items-center gap-2">
-        {coding && <button data-help="toggle"
-          type="button"
-          onClick={onToggleSidebar}
-          aria-label="사이드바 열기/닫기"
-          className={`p-2 rounded-lg transition-colors ${
-            sidebarOpen
-              ? 'bg-[var(--bg-elevated)] text-[var(--accent)]'
-              : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
-          }`}
-        >
-          <PanelLeft className="w-4 h-4" />
-        </button>}
-
         <div className="hidden md:flex items-center gap-1.5 pr-1">
           <svg className="h-7 w-7 shrink-0" viewBox="0 0 192 192" aria-hidden><rect width="192" height="192" rx="43" fill="#0f766e" /><path d="M50 62l34 34-34 34M102 132h40" fill="none" stroke="#fff" strokeWidth="19" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <span className="app-name font-bold text-sm tracking-tight text-[var(--text-primary)]">
             합격 실습실
           </span>
         </div>
-
       </div>
 
       {onChangeSpace && <div data-help="space" role="group" aria-label="공간" className="toolbar-space">
         {([['code', '코딩'], ['theory', '이론']] as const).map(([id, name]) => <button key={id} type="button" aria-pressed={space === id} onClick={() => onChangeSpace(id)}>{name}</button>)}
       </div>}
+
+      {coding && <button data-help="toggle"
+        type="button"
+        onClick={onToggleSidebar}
+        aria-label="사이드바 열기/닫기"
+        className={`toolbar-side p-2 rounded-lg transition-colors ${
+          sidebarOpen
+            ? 'bg-[var(--bg-elevated)] text-[var(--accent)]'
+            : 'text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
+        }`}
+      >
+        <PanelLeft className="w-4 h-4" />
+      </button>}
 
       <div className="toolbar-language">
         {/* 언어 선택 세그먼트 */}
@@ -209,7 +208,7 @@ export function TopBar({
 
       {/* 우측: 엔진 상태 + 우측패널 + 테마 + 전체화면 + 설정 */}
       <div className="toolbar-settings flex items-center gap-1">
-        {coding && <button
+        <button
           type="button"
           onClick={onOpenHelp}
           aria-label="사용법"
@@ -218,7 +217,7 @@ export function TopBar({
         >
           <CircleHelp className="w-4 h-4" />
           <span className="hidden lg:inline">사용법</span>
-        </button>}
+        </button>
         {coding && <button data-help="engine"
           type="button"
           onClick={onOpenSettings}
