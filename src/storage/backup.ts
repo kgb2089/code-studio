@@ -94,7 +94,7 @@ export async function exportAllProjectsAsZip(projects: Project[], files: FileNod
   zip.file('code-studio-workspace.json', serializeBackup(projects, files, extras && { ...extras, ...(textbooks ? { textbooks } : {}), ...(databases ? { databases } : {}) }));
   const blob = await zip.generateAsync({ type: 'blob' });
   const dateStr = new Date().toISOString().slice(0, 10);
-  triggerDownload(blob, `합격실습실_전체백업_${dateStr}.zip`);
+  triggerDownload(blob, `TraceLab_전체백업_${dateStr}.zip`);
   return { missingBooks: !!readBooks && !textbooks, missingBases: !!readBases && !databases };
 }
 

@@ -42,7 +42,7 @@ afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi
 
 it('설정 창에서 누르면 그 창의 것만 설명하고, 마지막 다음에는 처음으로 돌아온다', async () => {
   await click(button('설정 및 엔진 관리')); await ask('settings'); expect(names()).toEqual(helpWindow('settings').items.map(item => item.name)); expect(title()).toBe('1실행 엔진'); expect(guide().querySelectorAll('nav button')).toHaveLength(1); expect(guide().querySelector('nav p')!.textContent).toContain('설정');
-  await click(button('이전', guide())); expect(title()).toBe('12최신 버전'); await click(button('다음', guide())); expect(title()).toBe('1실행 엔진'); await press('ArrowRight'); expect(title()).toBe('2패키지 관리');
+  await click(button('이전', guide())); expect(title()).toBe('13최신 버전'); await click(button('다음', guide())); expect(title()).toBe('1실행 엔진'); await press('ArrowRight'); expect(title()).toBe('2패키지 관리');
 });
 
 it('설명을 닫아도 창은 그대로 있고, 설명하는 동안 창의 단추는 눌리지 않는다', async () => {

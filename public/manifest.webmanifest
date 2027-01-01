@@ -1,6 +1,6 @@
 {
-  "name": "합격 실습실",
-  "short_name": "합격 실습실",
+  "name": "TraceLab",
+  "short_name": "TraceLab",
   "description": "코딩과 컴퓨터 이론을 직접 해 보며 배우는 앱. 인터넷 없이 Python 3와 C17을 실행합니다.",
   "start_url": "./",
   "scope": "./",

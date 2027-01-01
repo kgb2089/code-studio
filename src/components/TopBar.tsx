@@ -83,7 +83,7 @@ export function TopBar({
         <div className="hidden md:flex items-center gap-1.5 pr-1">
           <svg className="h-7 w-7 shrink-0" viewBox="0 0 192 192" aria-hidden><rect width="192" height="192" rx="43" fill="#0f766e" /><path d="M50 62l34 34-34 34M102 132h40" fill="none" stroke="#fff" strokeWidth="19" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <span className="app-name font-bold text-sm tracking-tight text-[var(--text-primary)]">
-            합격 실습실
+            TraceLab
           </span>
         </div>
       </div>

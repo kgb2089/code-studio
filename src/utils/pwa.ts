@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { createUpdates, type Updates, type UpdateState } from './appUpdate';
 
 export function isStandaloneMode(): boolean {
   if (typeof window === 'undefined') return false;
@@ -28,11 +29,23 @@ export function syncThemeColor(theme: 'dark' | 'light'): void {
   document.body.style.backgroundColor = color;
 }
 
+let updates: Updates | undefined;
+const still = () => () => undefined;
+/** 새 버전이 어디까지 왔는지 화면에 알린다. */
+export const useUpdateState = (): UpdateState => useSyncExternalStore(updates?.subscribe ?? still, updates?.get ?? (() => 'none' as const));
+
 export async function registerServiceWorker(): Promise<void> {
   if (import.meta.env.DEV || typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+  let memory: Storage | undefined;
+  try { memory = window.sessionStorage; } catch { /* 셀 수 없으면 알리기만 한다. */ }
+  updates = createUpdates({ container: navigator.serviceWorker, activate: updateAppShell, reload: () => window.location.reload(), memory });
+  for (const kind of ['pointerdown', 'keydown'] as const) window.addEventListener(kind, () => updates!.touch(), { capture: true, once: true, passive: true });
   try {
     const swUrl = new URL('./sw.js', window.location.href).href;
     const reg = await navigator.serviceWorker.register(swUrl, { scope: './', updateViaCache: 'none' });
+    updates!.start(reg);
+    const look = () => { if (navigator.onLine) reg.update().catch(() => {}); };
+    look(); window.addEventListener('online', look);
     // 앱이 다시 열릴 때 백그라운드로 새 버전 확인
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && navigator.onLine) {
@@ -47,7 +60,8 @@ export async function registerServiceWorker(): Promise<void> {
 // 설치 실패 시 사용 중인 앱과 캐시를 그대로 둔다.
 export async function updateAppShell(reg: ServiceWorkerRegistration): Promise<void> {
   if (!reg.waiting && !reg.installing) await reg.update();
-  const next = reg.waiting || reg.installing;
+  // 받아 둔 것보다 더 새로운 것을 받는 중이면 그것을 기다린다.
+  const next = reg.installing || reg.waiting;
   if (!next) return;
   await new Promise<void>((resolve, reject) => {
     const finish = (ok: boolean) => {
@@ -70,7 +84,14 @@ export async function updateAppShell(reg: ServiceWorkerRegistration): Promise<vo
 export async function forceRefreshAppShell(): Promise<void> {
   if ('serviceWorker' in navigator) {
     const reg = await navigator.serviceWorker.getRegistration();
-    if (reg) await updateAppShell(reg);
+    if (reg) {
+      updates?.hold(true);
+      try {
+        // 받아 둔 버전이 있어도 그 뒤에 나온 것이 있는지 먼저 본다.
+        await reg.update().catch(error => { if (!reg.waiting && !reg.installing && updates?.get() !== 'replaced') throw error; });
+        if (reg.waiting || reg.installing) await updateAppShell(reg);
+      } catch (error) { updates?.hold(false); throw error; }
+    }
   }
   window.location.reload();
 }

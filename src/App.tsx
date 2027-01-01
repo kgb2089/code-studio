@@ -6,6 +6,8 @@ import { BottomPanel } from './components/BottomPanel';
 import { DialogModal, type DialogRequest } from './components/DialogModal';
 import { EditorPane, type EditorPaneHandle } from './components/EditorPane';
 import { InstallBanner } from './components/InstallBanner';
+import { UpdateBar } from './components/UpdateBar';
+import { leavePlace, takePlace } from './utils/returnPlace';
 import { firstGrammarView, GrammarPanel } from './components/GrammarPanel';
 import type { Draft } from './components/GrammarQuestion';
 import { recordAnswer, solvedByDay, visitTopic } from './learning/grammar/records';
@@ -81,6 +83,7 @@ import {
   forceRefreshAppShell,
   isIPadOrTouchDevice,
   isStandaloneMode,
+  useUpdateState,
   useVisualViewport,
 } from './utils/pwa';
 
@@ -701,6 +704,25 @@ export function App() {
   useEffect(() => { if (rightPanelMode !== 'trace') setStudyField(rightPanelMode); }, [rightPanelMode]);
   // 파일을 열거나 풀이를 시작하면 코드를 쓰는 화면으로 온다.
   useEffect(() => { setSpace('code'); }, [activeFileId]);
+  // 새 버전으로 바꾸기 전에 이론을 보고 있었으면 그 주제로 돌아온다.
+  useEffect(() => {
+    const view = hydrated && takePlace();
+    if (view) { csMemory.current = { view, drafts: new Map() }; setSpace('theory'); }
+  }, [hydrated]);
+  const updateState = useUpdateState();
+  const applyUpdate = async () => {
+    if (!navigator.onLine && updateState === 'none') { showToast('오프라인 상태입니다. 와이파이 연결 후 업데이트해 주세요.'); return; }
+    if (getJobKind()) { showToast('실행이나 채점이 끝난 뒤 적용하세요.'); return; }
+    await handleSave();
+    showToast('최신 버전을 불러오는 중입니다...');
+    if (inTheory) leavePlace(csMemory.current?.view);
+    try {
+      await forceRefreshAppShell();
+    } catch {
+      takePlace();
+      showToast('주의 · 업데이트를 확인하지 못했습니다. 연결과 저장 공간을 확인하고 다시 시도하세요.');
+    }
+  };
   /** 찾은 설명이 있는 화면을 열고 그 단추를 가리킨다. 설명을 닫아도 연 화면은 그대로 둔다. */
   const goToHelp = ({ key, item, need, at }: Entry) => {
     setFinding(false);
@@ -887,6 +909,7 @@ export function App() {
         onOpenHelp={openHelp}
       />
 
+      {!viewport.keyboardOpen && !touring && <UpdateBar state={updateState} busy={!!jobKind} apply={applyUpdate} />}
       {!viewport.keyboardOpen && <ExamBar exam={exam} />}
       {!viewport.keyboardOpen && !exam.sheet && <ReadingBar reading={reading} />}
       {!viewport.keyboardOpen && reviewing && <TodayBar open={() => setTodayOpen(true)} />}
@@ -1287,18 +1310,8 @@ export function App() {
         onImportBackupZip={handleImportProjectZip}
         onOpenPrevious={() => handleImportProjectZip()}
         onOpenPackages={() => { setSettingsOpen(false); setPackageView({}); }}
-        onRefreshApp={async () => {
-          if (!navigator.onLine) {
-            showToast('오프라인 상태입니다. 와이파이 연결 후 업데이트해 주세요.');
-            return;
-          }
-          showToast('최신 버전을 불러오는 중입니다...');
-          try {
-            await forceRefreshAppShell();
-          } catch {
-            showToast('주의 · 업데이트를 확인하지 못했습니다. 연결과 저장 공간을 확인하고 다시 시도하세요.');
-          }
-        }}
+        updateState={updateState}
+        onRefreshApp={() => void applyUpdate()}
         onOpenDialog={setDialog}
       />
 

@@ -1,14 +1,14 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
-const read = (path: string) => readFileSync(path, 'utf8'), name = '합격 실습실', page = read('index.html'), manifest = JSON.parse(read('public/manifest.webmanifest'));
+const read = (path: string) => readFileSync(path, 'utf8'), name = 'TraceLab', page = read('index.html'), manifest = JSON.parse(read('public/manifest.webmanifest'));
 /** PNG의 너비와 높이 */
 const sizeOf = (path: string) => { const head = readFileSync(path); return [head.readUInt32BE(16), head.readUInt32BE(20)]; };
 
 it('탭, 로딩 화면, 설치 정보와 위쪽 막대의 이름이 같다', () => {
   expect(page).toContain(`<title>${name}</title>`); expect(page).toContain(`<meta name="apple-mobile-web-app-title" content="${name}" />`); expect(page).toContain(`<div class="splash-title">${name}</div>`); expect([manifest.name, manifest.short_name]).toEqual([name, name]); expect(read('src/components/TopBar.tsx')).toContain(name);
   const sources = (readdirSync('src', { recursive: true }) as string[]).map(file => 'src/' + file).filter(file => /\.(tsx?|json|css)$/.test(file)); expect(sources.length).toBeGreaterThan(100);
-  for (const file of ['index.html', 'public/manifest.webmanifest', ...sources]) expect(read(file), file).not.toContain('Code Studio');
+  for (const file of ['index.html', 'public/manifest.webmanifest', ...sources]) expect(read(file), file).not.toMatch(/Code Studio|합격 ?실습실/);
 });
 it('설치 정보에 적은 아이콘이 모두 있고 크기가 맞다', () => {
   for (const { src, sizes, type } of manifest.icons) { const path = 'public/' + src.replace('./', ''); expect(existsSync(path), src).toBe(true); if (type === 'image/png') expect(sizeOf(path).join('x')).toBe(sizes); }

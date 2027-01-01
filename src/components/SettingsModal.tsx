@@ -1,3 +1,5 @@
+import type { UpdateState } from '../utils/appUpdate';
+import { versionText } from '../version';
 import { showJavaScript } from '../engines/shown';
 import { useRef } from 'react';
 import {
@@ -32,9 +34,13 @@ interface SettingsModalProps {
   onImportBackupZip: (file: File) => void;
   onOpenPrevious: () => void;
   onOpenPackages: () => void;
+  /** 새 버전이 어디까지 왔는지 */
+  updateState?: UpdateState;
   onRefreshApp: () => void;
   onOpenDialog: (dialog: DialogRequest) => void;
 }
+
+const updateText: Record<UpdateState, string> = { none: '새 버전이 나오면 저절로 받습니다.', getting: '새 버전을 받는 중입니다.', ready: '새 버전을 받아 두었습니다. 누르면 바뀝니다.', replaced: '다른 탭에서 새 버전으로 바꾸었습니다. 누르면 다시 엽니다.' };
 
 const OPEN_SOURCE_LICENSES = [
   { name: 'React / React DOM', license: 'MIT', purpose: 'UI 프레임워크' },
@@ -62,6 +68,7 @@ export function SettingsModal({
   onImportBackupZip,
   onOpenPrevious,
   onOpenPackages,
+  updateState = 'none',
   onRefreshApp,
   onOpenDialog,
 }: SettingsModalProps) {
@@ -180,7 +187,7 @@ export function SettingsModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="ide-chrome flex items-center justify-between px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-root)]">
-          <h2 className="text-sm font-bold m-0">합격 실습실 설정 및 오프라인 엔진 관리</h2>
+          <h2 className="text-sm font-bold m-0">TraceLab 설정 및 오프라인 엔진 관리</h2>
           <HelpButton window="settings" />
           <button
             type="button"
@@ -320,6 +327,18 @@ export function SettingsModal({
             </div>
           </section>
 
+          {/* 지금 버전. Safari와 홈 화면 앱을 나란히 열어 번호를 견준다. */}
+          <section aria-label="지금 버전" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+            <div data-guide="set-version" className="min-w-0 flex-1 basis-52 space-y-1">
+              <p className="m-0 text-sm font-bold">지금 버전 {versionText()}</p>
+              <p className="m-0 text-xs text-[var(--text-secondary)]">{updateText[updateState]} Safari와 홈 화면 앱은 저장 공간이 달라 따로 바뀝니다.</p>
+            </div>
+            <button data-guide="set-update" type="button" onClick={onRefreshApp} title="새 버전 설치를 확인한 뒤 앱을 다시 엽니다"
+              className="flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]">
+              <RefreshCw className="h-3.5 w-3.5 text-amber-400" /><span>최신 버전 새로고침</span>
+            </button>
+          </section>
+
           {/* 3. 개인정보 보호 & 데이터 백업/복원 */}
           <section className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex flex-col gap-3">
             <div className="space-y-1">
@@ -356,15 +375,6 @@ export function SettingsModal({
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-strong)] text-xs font-semibold">
                 <Archive className="w-3.5 h-3.5" />
                 <span>복원 전 사본 열기</span>
-              </button>
-              <button data-guide="set-update"
-                type="button"
-                onClick={onRefreshApp}
-                title="새 버전 설치를 확인한 뒤 앱을 다시 엽니다"
-                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-strong)] text-[var(--text-primary)] font-semibold text-xs shrink-0"
-              >
-                <RefreshCw className="w-3.5 h-3.5 text-amber-400" />
-                <span>최신 버전 새로고침</span>
               </button>
               <input
                 ref={backupInputRef}

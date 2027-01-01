@@ -54,7 +54,7 @@ describe('코딩과 이론', () => {
   });
   it('공간 단추의 앞에는 두 공간에서 늘 같은 것만 있어 자리가 움직이지 않는다', async () => {
     const before = () => { const bar = get('header.app-toolbar'), at = [...bar.children].indexOf(get('[data-help="space"]')); return [...bar.children].slice(0, at).map(el => el.outerHTML); };
-    await mount(); const coding = before(); expect(coding).toHaveLength(1); expect(coding[0]).toContain('합격 실습실'); expect(coding[0]).not.toContain('<button'); await theory(); expect(before()).toEqual(coding);
+    await mount(); const coding = before(); expect(coding).toHaveLength(1); expect(coding[0]).toContain('TraceLab'); expect(coding[0]).not.toContain('<button'); await theory(); expect(before()).toEqual(coding);
   });
   it('이론에도 사용법이 있고 이론 화면과 위쪽 막대를 설명한다', async () => {
     await mount(); await theory(); await click(button('사용법')); const guide = () => get('dialog.help'); await until(() => guide()?.querySelector('.help-zones')); expect([...guide().querySelectorAll('.help-zones > div button')].map(text)).toEqual(['이론 화면', '위쪽 막대']);

@@ -298,3 +298,5 @@ JavaScript를 화면에서 숨기고 보이는 값은 [shown](../../src/engines/
 이름과 아이콘은 [앱 매니페스트](../../public/manifest.webmanifest), [index.html](../../index.html)과 [아이콘 생성기](../../scripts/generate-icons.mjs)에 있습니다. 검사는 [brand](../../tests/brand.test.ts)입니다.
 
 위쪽을 비우는 높이는 [index.css](../../src/index.css)의 --safe-top, 공간 단추의 자리는 [TopBar](../../src/components/TopBar.tsx), 이론의 사용법은 [WindowHelp](../../src/components/WindowHelp.tsx)에 있습니다. 검사는 [safe-top](../../tests/safe-top.test.ts)과 [space-ui](../../tests/space-ui.test.ts)입니다.
+
+새 버전을 적용하는 때는 [appUpdate](../../src/utils/appUpdate.ts), 알림 줄은 [UpdateBar](../../src/components/UpdateBar.tsx), 지금 버전의 번호는 [version](../../src/version.ts), 보던 자리는 [returnPlace](../../src/utils/returnPlace.ts)에 있습니다. 검사는 [app-update](../../tests/app-update.test.ts)입니다.
