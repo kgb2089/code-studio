@@ -33,6 +33,8 @@ let updates: Updates | undefined;
 const still = () => () => undefined;
 /** 새 버전이 어디까지 왔는지 화면에 알린다. */
 export const useUpdateState = (): UpdateState => useSyncExternalStore(updates?.subscribe ?? still, updates?.get ?? (() => 'none' as const));
+/** 새 버전을 받은 비율. 모르면 0이다. */
+export const useUpdatePercent = (): number => useSyncExternalStore(updates?.subscribe ?? still, updates?.percent ?? (() => 0));
 
 export async function registerServiceWorker(): Promise<void> {
   if (import.meta.env.DEV || typeof window === 'undefined' || !('serviceWorker' in navigator)) return;

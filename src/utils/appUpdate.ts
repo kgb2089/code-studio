@@ -14,7 +14,7 @@ interface Parts {
 const autoKey = 'code-studio-auto-update', again = 120000, most = 2;
 
 export function createUpdates({ container, activate, reload, now = Date.now, memory }: Parts) {
-  let state: UpdateState = 'none', touched = false, applying = false, controlled = !!container.controller, current: ServiceWorkerRegistration | undefined;
+  let state: UpdateState = 'none', percent = 0, touched = false, applying = false, controlled = !!container.controller, current: ServiceWorkerRegistration | undefined;
   const listeners = new Set<() => void>();
   const set = (next: UpdateState) => { if (state === next) return; state = next; for (const each of [...listeners]) each(); };
   /** 바꾸자마자 또 바꾸는 일이 되풀이되지 않게 짧은 동안의 횟수를 센다. 셀 수 없으면 알리기만 한다. */
@@ -45,6 +45,8 @@ export function createUpdates({ container, activate, reload, now = Date.now, mem
   }
   return {
     get: () => state,
+    /** 새 버전을 얼마나 받았는가 */
+    percent: () => percent,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     /** 사용자가 무언가를 누르거나 적었다. 이제부터는 묻지 않고 바꾸지 않는다. */
     touch() { touched = true; },
@@ -58,7 +60,12 @@ export function createUpdates({ container, activate, reload, now = Date.now, mem
         if (first || applying) return;
         set('replaced'); if (quiet()) { applying = true; reload(); }
       });
-      reg.addEventListener('updatefound', () => follow(reg.installing));
+      container.addEventListener('message', event => {
+        const { type, percent: next } = ((event as MessageEvent).data ?? {}) as { type?: unknown; percent?: unknown };
+        if (type !== 'UPDATE_PROGRESS' || typeof next !== 'number' || next === percent) return;
+        percent = next; for (const each of [...listeners]) each();
+      });
+      reg.addEventListener('updatefound', () => { percent = 0; follow(reg.installing); });
       if (reg.waiting && controlled) ready(); else follow(reg.installing);
     },
   };

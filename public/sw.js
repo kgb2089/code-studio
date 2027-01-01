@@ -75,19 +75,58 @@ async function migrate(lang, info, keys) {
   }
 }
 
+const olderApps = keys => keys.filter(k => /^code-studio-app-[a-f0-9]{24}:/.test(k) && k.endsWith(suffix) && k !== app);
+
+// 135단계까지의 화면은 새 버전을 스스로 적용하지 못한다. 이름이 TraceLab이 된 136단계부터는 화면이 때를 고른다.
+async function needsPush(keys) {
+  for (const key of olderApps(keys)) {
+    const found = await (await caches.open(key)).match(absolute('manifest.webmanifest')).catch(() => null);
+    if (found && !(await found.text()).includes('"TraceLab"')) return true;
+  }
+  return false;
+}
+
+async function tell(message) {
+  const all = await self.clients.matchAll?.({ type: 'window', includeUncontrolled: true }).catch(() => []);
+  for (const client of all ?? []) client.postMessage(message);
+}
+
+// 파일이 수백 개라 하나씩 받으면 휴대폰에서 1분 가까이 걸린다. 바뀌지 않은 파일은 쓰던 것을 옮기고 나머지는 함께 받는다.
+async function fill(keys) {
+  const sources = await Promise.all(olderApps(keys).map(key => caches.open(key)));
+  const left = [...BUILD.files];
+  let done = 0, told = 0, failed;
+  async function work() {
+    for (let file = left.shift(); file && !failed; file = left.shift()) {
+      let previous;
+      for (const source of sources) {
+        const found = await source.match(absolute(file.path)).catch(() => null);
+        if (found?.headers.get(marker) === file.sha256) { previous = found; break; }
+      }
+      await obtain(app, file, true, previous);
+      const percent = Math.floor(++done / BUILD.files.length * 100);
+      if (percent >= told + 5 || (percent === 100 && told < 100)) { told = percent; void tell({ type: 'UPDATE_PROGRESS', percent }); }
+    }
+  }
+  // 하나라도 실패하면 모두 멈춘 뒤에 알린다. 받은 것은 남아 다음에 이어서 받는다.
+  await Promise.all(Array.from({ length: 8 }, () => work().catch(error => { failed ??= error; })));
+  if (failed) throw failed;
+}
+
 async function install() {
   const keys = await caches.keys();
-  for (const file of BUILD.files) await obtain(app, file, true);
+  await fill(keys);
   for (const [lang, info] of Object.entries(BUILD.engines)) await migrate(lang, info, keys);
   // 기존 v1 앱은 대기 워커에 전환 메시지를 보낼 수 없다.
   if (keys.some(k => /^code-studio-(app|engine-(python|c))-v1$/.test(k)) &&
       !keys.some(k => k.startsWith('code-studio-app-') && k.endsWith(suffix) && k !== app)) {
     await self.skipWaiting();
-  }
+  } else if (await needsPush(keys)) await self.skipWaiting();
 }
 
 async function activate() {
   const allowed = new Set([app, ...engines.map(e => e.cacheName + suffix)]);
+  const push = await needsPush(await caches.keys());
   await self.clients.claim();
   for (const key of await caches.keys()) {
     if (allowed.has(key)) continue;
@@ -103,6 +142,8 @@ async function activate() {
       if (!(await legacy.keys()).length) await caches.delete(key);
     }
   }
+  // 옛 화면을 새 화면으로 다시 연다. 기다리면 이 워커가 켜지기를 서로 기다리게 되므로 맡겨만 둔다.
+  if (push) for (const client of await self.clients.matchAll({ type: 'window' })) client.navigate(client.url).catch(() => {});
 }
 
 // 실행 중인 프로그램의 입력. 워커의 동기 요청을 화면이 보낸 답이 올 때까지 잡아 둔다. 캐시에는 남기지 않는다.

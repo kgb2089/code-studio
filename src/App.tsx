@@ -83,6 +83,7 @@ import {
   forceRefreshAppShell,
   isIPadOrTouchDevice,
   isStandaloneMode,
+  useUpdatePercent,
   useUpdateState,
   useVisualViewport,
 } from './utils/pwa';
@@ -711,17 +712,19 @@ export function App() {
     const view = hydrated && takePlace();
     if (view) { csMemory.current = { view, drafts: new Map() }; setSpace('theory'); }
   }, [hydrated]);
-  const updateState = useUpdateState();
+  const updateState = useUpdateState(), updatePercent = useUpdatePercent(), [updating, setUpdating] = useState(false);
   const applyUpdate = async () => {
     if (!navigator.onLine && updateState === 'none') { showToast('오프라인 상태입니다. 와이파이 연결 후 업데이트해 주세요.'); return; }
     if (getJobKind()) { showToast('실행이나 채점이 끝난 뒤 적용하세요.'); return; }
+    if (updating) return;
+    setUpdating(true); setSettingsOpen(false);
     await handleSave();
-    showToast('최신 버전을 불러오는 중입니다...');
+    showToast(null);
     if (inTheory) leavePlace(csMemory.current?.view);
     try {
       await forceRefreshAppShell();
     } catch {
-      takePlace();
+      takePlace(); setUpdating(false);
       showToast('주의 · 업데이트를 확인하지 못했습니다. 연결과 저장 공간을 확인하고 다시 시도하세요.');
     }
   };
@@ -911,7 +914,7 @@ export function App() {
         onOpenHelp={openHelp}
       />
 
-      {!viewport.keyboardOpen && !touring && <UpdateBar state={updateState} busy={!!jobKind} apply={applyUpdate} />}
+      {!viewport.keyboardOpen && !touring && <UpdateBar state={updateState} percent={updatePercent} working={updating} busy={!!jobKind} apply={applyUpdate} />}
       {!viewport.keyboardOpen && <ExamBar exam={exam} />}
       {!viewport.keyboardOpen && !exam.sheet && <ReadingBar reading={reading} />}
       {!viewport.keyboardOpen && reviewing && <TodayBar open={() => setTodayOpen(true)} />}

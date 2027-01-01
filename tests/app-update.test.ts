@@ -19,7 +19,7 @@ function setup({ first = false, waiting, installing, memory = sessionStorage, no
   const container = Object.assign(new EventTarget(), { controller: first ? null : {} }), reg = Object.assign(new EventTarget(), { waiting: waiting ?? null, installing: installing ?? null }), activate = vi.fn(async () => {}), reload = vi.fn(), seen: UpdateState[] = [];
   const updates = createUpdates({ container: container as any, activate, reload, memory, now }); updates.subscribe(() => seen.push(updates.get()));
   const arrive = () => { const next = worker('installing'); reg.installing = next; reg.dispatchEvent(new Event('updatefound')); return next; };
-  return { updates, reg, activate, reload, seen, arrive, start: () => updates.start(reg as any), taken: () => container.dispatchEvent(new Event('controllerchange')) };
+  return { updates, reg, container, activate, reload, seen, arrive, start: () => updates.start(reg as any), taken: () => container.dispatchEvent(new Event('controllerchange')) };
 }
 beforeEach(() => { sessionStorage.clear(); localStorage.clear(); });
 
@@ -44,6 +44,10 @@ describe('새 버전을 적용하는 때', () => {
   it('받다가 실패하면 알리지 않고, 바꾸다 실패하면 다시 누를 수 있다', async () => {
     const app = setup(); app.start(); app.updates.touch(); turn(app.arrive(), 'redundant'); expect(app.seen).toEqual(['getting', 'none']);
     turn(app.arrive(), 'installed'); app.activate.mockRejectedValueOnce(new Error('시간 초과')); await expect(app.updates.apply()).rejects.toThrow('시간 초과'); expect(app.reload).not.toHaveBeenCalled(); await app.updates.apply(); expect(app.reload).toHaveBeenCalledOnce();
+  });
+  it('받은 비율을 전하고 모르는 말은 흘려듣는다', () => {
+    const app = setup(); app.start(); app.arrive(); const say = (data: unknown) => app.container.dispatchEvent(Object.assign(new Event('message'), { data })), count = app.seen.length; say({ type: 'UPDATE_PROGRESS', percent: 40 }); expect(app.updates.percent()).toBe(40); expect(app.seen).toHaveLength(count + 1);
+    for (const other of [undefined, { type: '다른 말', percent: 9 }, { type: 'UPDATE_PROGRESS', percent: '50' }, { type: 'UPDATE_PROGRESS', percent: 40 }]) say(other); expect(app.updates.percent()).toBe(40); expect(app.seen).toHaveLength(count + 1); app.arrive(); expect(app.updates.percent()).toBe(0);
   });
   it('다른 탭이 먼저 바꾸면 쓰던 탭에는 알리고, 직접 바꾸는 탭에는 알리지 않는다', async () => {
     const app = setup(); app.start(); app.updates.touch(); app.taken(); expect(app.updates.get()).toBe('replaced'); expect(app.reload).not.toHaveBeenCalled(); await app.updates.apply(); expect(app.activate).not.toHaveBeenCalled(); expect(app.reload).toHaveBeenCalledOnce();
@@ -74,6 +78,10 @@ describe('화면', () => {
     await bar('ready', true); expect(text(host)).toContain('실행이 끝나면'); expect(button('지금 적용').disabled).toBe(true);
     const apply = await bar('ready'); expect(text(host)).toContain('새 버전이 있습니다. 쓰던 파일과 기록은 그대로입니다.'); await click(button('지금 적용')); expect(apply).toHaveBeenCalledOnce();
     await click(button('새 버전 알림 닫기')); expect(host.textContent).toBe(''); await bar('replaced'); expect(text(host)).toContain('다른 탭에서');
+  });
+  it('누른 뒤에는 닫지 말라는 말과 받은 비율이 보인다', async () => {
+    const show = (percent: number) => act(async () => root.render(React.createElement(UpdateBar, { state: 'getting', percent, working: true, busy: false, apply: async () => {} })));
+    await show(0); expect(text(host)).toContain('새 버전으로 바꾸는 중입니다. 앱을 닫지 말고'); expect(host.querySelector('progress')!.hasAttribute('value')).toBe(false); expect(host.querySelector('button')).toBeNull(); await show(45); expect(text(host)).toContain('45%'); expect(host.querySelector('progress')!.value).toBe(45);
   });
   it('설정에 지금 버전이 보이고, 바꾸기 전에 보던 이론에서 다시 시작한다', async () => {
     const data = createInitialData(); await db.replaceWorkspaceInDB(data.projects, data.files, DEFAULT_SETTINGS, data.session); leavePlace({ subjectId: 'OS', topicId: 'OS-03', tab: 'read' });
