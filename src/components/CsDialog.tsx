@@ -15,7 +15,7 @@ import './own.css';
 import './sql.css';
 import './cs.css';
 
-/** 직접 해 보기는 과목마다 따로 불러온다. */
+/** 직접 해 보기는 과목마다 따로 불러온다. 정보교과교육론처럼 여기에 없는 과목은 설명과 문제만 있다. */
 const simOf = (load: () => Promise<{ csSims: Record<string, ComponentType> }>) => lazy(() => load().then(({ csSims }) => ({ default: ({ topicId }: { topicId: string }) => { const Found = csSims[topicId]; return Found ? <Found /> : <p>이 주제에는 직접 해 보기가 없습니다.</p>; } }),
   () => ({ default: () => <p role="alert" className="exam-alert">화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요.</p> })));
 const sims: Record<string, ReturnType<typeof simOf>> = { OS: simOf(() => import('./CsSims')), CA: simOf(() => import('./CsArch')), NW: simOf(() => import('./CsNet')), DB: simOf(() => import('./CsData')), AI: simOf(() => import('./CsAi')), SE: simOf(() => import('./CsSoftware')), DM: simOf(() => import('./CsDiscrete')), IE: simOf(() => import('./CsEthics')), PL: simOf(() => import('./CsLanguage')), SP: simOf(() => import('./CsSystem')) };
@@ -49,13 +49,13 @@ function useContent(topicId: string | undefined) {
   return { content, failed, retry: () => setTurn(n => n + 1) };
 }
 
-function Lesson({ topic, content, read, start }: { topic: CsTopic; content: CsContent; read: boolean; start(): void }) {
+function Lesson({ topic, content, read, then, start }: { topic: CsTopic; content: CsContent; read: boolean; /** 읽고 나서 할 일. 직접 해 보기가 없는 과목은 바로 문제로 간다. */ then: string; start(): void }) {
   return <><p className="cs-text">{topic.summary}</p><div data-guide="cs-scope"><ScopeNote topicId={topic.id} /></div>
     {content.parts.map((part, i) => <section key={part.title} className="exam-stack"><h3>{i + 1}. {part.title}</h3>{part.text.map(line => <p key={line} className="cs-text"><Prose text={line} /></p>)}
       {part.list && <ul className="cs-list">{part.list.map(line => <li key={line}><Prose text={line} /></li>)}</ul>}{part.code && <pre className="sql-code">{part.code}</pre>}{part.table && <CsGrid grid={part.table} />}</section>)}
     <section className="exam-stack"><h3>시험에 나오는 말</h3><dl className="cs-terms">{content.terms.map(([term, meaning]) => <div key={term}><dt>{term}</dt><dd>{meaning}</dd></div>)}</dl></section>
     <section className="exam-stack"><h3>자주 하는 오해</h3>{content.mistakes.map(({ wrong, why }) => <div key={wrong} className="cs-wrong"><p><CircleX size={16} aria-hidden /><span>{wrong}</span></p><p className="cs-text"><Prose text={why} /></p></div>)}</section>
-    <button type="button" className={main} onClick={start}>{read ? '직접 해 보기' : '다 읽었습니다. 직접 해 보기'}</button></>;
+    <button type="button" className={main} onClick={start}>{read ? then : `다 읽었습니다. ${then}`}</button></>;
 }
 
 /** 주제 목록. 앞의 번호는 어떻게 늘어놓아도 배우는 차례다. */
@@ -131,6 +131,9 @@ export function CsDialog({ memory, book, setBook, wide = false, openSql, today }
   const review = toReview(book).filter(id => { const found = csTopicOf(id); return found && Number(id.slice(-2)) <= found.count; });
   const lined = (item: CsSubject) => sort === 'weight' ? byWeight(item.topics) : item.topics, next = topic && nextCs(topic.id), leap = next && subjectOf(next.id) !== subject;
   const sqlButton = openSql && <button data-guide="cs-sql" type="button" className="cs-extra" onClick={openSql}><b>SQL 실습</b><small>데이터베이스를 배우며 바로 써 보기</small></button>;
+  // 정보윤리와 저작권은 교과교육에서 다시 만들지 않고 이미 있는 과목으로 보낸다.
+  const ethics = csSubjects.find(item => item.id === 'IE')!, ethicsButton = <button data-guide="cs-ethics" type="button" className="cs-extra" onClick={() => enter(ethics)}><b>{ethics.title}</b><small>정보윤리와 저작권은 이 과목에서 배우기</small></button>;
+  const beside = (item: CsSubject) => item.id === 'DB' ? sqlButton : item.id === 'ED' ? ethicsButton : undefined;
   const onward = next && <button data-guide="cs-next" type="button" className="cs-next" onClick={() => open(next.id, view.subjectId ? { subjectId: subjectOf(next.id)!.id } : {})}><span><small>{leap ? '다음 과목' : '다음에 배울 것'}</small><b>{leap ? `${subjectOf(next.id)!.title} · 1. ` : `${subject!.topics.indexOf(topic) + 2}. `}{next.title}</b></span><ArrowRight size={19} aria-hidden /></button>;
 
   const helper = <HelpButton window="cs" />;
@@ -139,14 +142,14 @@ export function CsDialog({ memory, book, setBook, wide = false, openSql, today }
     : !content ? <p role="status">내용을 불러오는 중…</p>
     : question ? <><CsQuestionView key={question.id} question={question} book={book} setBook={setBook} drafts={drafts} next={at + 1 < content.questions.length ? () => go({ questionId: content.questions[at + 1].id }) : undefined} />{at + 1 === content.questions.length && onward}</>
     : <>
-      {view.tab === 'read' && <Lesson topic={topic} content={content} read={!!book?.read[topic.id]} start={() => { setBook?.(old => visitTopic(markRead(old, topic.id), topic.id)); go({ tab: 'try' }); }} />}
+      {view.tab === 'read' && <Lesson topic={topic} content={content} read={!!book?.read[topic.id]} then={Sim ? '직접 해 보기' : '문제 풀기'} start={() => { setBook?.(old => visitTopic(markRead(old, topic.id), topic.id)); go({ tab: Sim ? 'try' : 'ask' }); }} />}
       {view.tab === 'try' && Sim && <Suspense fallback={<p role="status">화면을 불러오는 중…</p>}><Sim topicId={topic.id} /></Suspense>}
       {view.tab === 'ask' && <ul data-guide="cs-list" className="exam-list" aria-label="문제">{content.questions.map((item, i) => <li key={item.id}><button type="button" className="exam-line sql-line" onClick={() => go({ questionId: item.id })}><Mark state={state(item.id)} />
         <span><b>{i + 1}. {item.title}</b><small>{item.level} · {formNames[item.form]}</small></span><ChevronRight size={16} aria-hidden /></button></li>)}</ul>}
       {onward}</>;
   else if (view.again) page = <div className="exam-stack">{review.length ? <p className="cs-text">마지막에 틀린 문제입니다. 맞히면 여기에서 빠집니다.</p> : <p className="cs-text">다시 풀 문제가 없습니다.</p>}
     {csSubjects.map(item => { const mine = review.filter(id => subjectOf(id) === item); return mine.length > 0 && <section key={item.id} className="exam-stack"><h3>{item.title}</h3><div className="exam-row">{mine.map(id => { const found = csTopicOf(id)!; return <button key={id} type="button" className={plain} onClick={() => open(found.id, { tab: 'ask', questionId: id })}>{found.title} {Number(id.slice(-2))}번</button>; })}</div></section>; })}</div>;
-  else if (subject) page = <><p className="cs-text">{subject.summary}</p><Score topics={subject.topics} book={book} /><SortPick sort={sort} pick={sort => go({ sort })} />{sort === 'weight' && <SortNote />}<Topics label={`${subject.title} 주제`} topics={lined(subject)} book={book} open={open} />{subject.id === 'DB' && sqlButton}</>;
+  else if (subject) page = <><p className="cs-text">{subject.summary}</p><Score topics={subject.topics} book={book} /><SortPick sort={sort} pick={sort => go({ sort })} />{sort === 'weight' && <SortNote />}<Topics label={`${subject.title} 주제`} topics={lined(subject)} book={book} open={open} />{beside(subject)}</>;
   else {
     const last = csTopics.find(item => item.id === (lastOf(book) ?? view.seen)), done = last && solvedIn(book, last.id) >= last.count, go1 = last ? done ? nextCs(last.id) ?? last : last : csTopics[0];
     page = <>
@@ -165,13 +168,13 @@ export function CsDialog({ memory, book, setBook, wide = false, openSql, today }
     {side && <nav aria-label={`${side.title}의 주제`} className="cs-nav"><button data-guide="cs-home" type="button" className="cs-home" onClick={home}><ArrowLeft size={17} aria-hidden />모든 과목</button>
       <h3>{side.title} <small>{side.topics.length}주제</small></h3><Score topics={side.topics} book={book} /><SortPick sort={sort} pick={sort => go({ sort })} />
       <ul data-guide="cs-topic" className="scroll-pane" aria-label={`${side.title} 주제`}>{lined(side).map(item => { const count = solvedIn(book, item.id); return <li key={item.id}><button type="button" aria-current={item === topic || undefined} onClick={() => open(item.id, { subjectId: side.id })}>
-        <i>{side.topics.indexOf(item) + 1}</i><span>{item.title} <ScopeTag topicId={item.id} /></span>{(count > 0 || book?.read[item.id]) && <small data-done={count >= item.count || undefined}>{count}/{item.count}</small>}</button></li>; })}{side.id === 'DB' && sqlButton && <li>{sqlButton}</li>}</ul></nav>}
+        <i>{side.topics.indexOf(item) + 1}</i><span>{item.title} <ScopeTag topicId={item.id} /></span>{(count > 0 || book?.read[item.id]) && <small data-done={count >= item.count || undefined}>{count}/{item.count}</small>}</button></li>; })}{beside(side) && <li>{beside(side)}</li>}</ul></nav>}
     <div className="cs-main">
       {place && <header className="flex items-center gap-2">{(!side || question) && <button data-guide={side ? undefined : 'cs-home'} type="button" className="flex shrink-0 items-center gap-1 px-1" onClick={back}><ArrowLeft size={17} aria-hidden />{question ? '문제' : topic ? '목록' : '모든 과목'}</button>}
         <h2 ref={title} tabIndex={-1} className="min-w-0 flex-1 font-bold leading-tight">{place}{topic && !side && <small> {subject!.title}</small>}</h2>
         {question && <span className="shrink-0">{at + 1} / {content!.questions.length}</span>}
         {helper}</header>}
-      {topic && content && !question && <div data-guide="cs-view" className="study-filters" role="group" aria-label="학습 방법">{([['read', '쉬운 설명'], ['try', '직접 해 보기'], ['ask', `문제 ${solvedIn(book, topic.id)}/${topic.count}`]] as const).map(([tab, name]) => <button key={tab} type="button" aria-pressed={view.tab === tab} onClick={() => go({ tab })}>{name}</button>)}</div>}
+      {topic && content && !question && <div data-guide="cs-view" className="study-filters" role="group" aria-label="학습 방법">{([['read', '쉬운 설명'], ['try', '직접 해 보기'], ['ask', `문제 ${solvedIn(book, topic.id)}/${topic.count}`]] as const).filter(([tab]) => Sim || tab !== 'try').map(([tab, name]) => <button key={tab} type="button" aria-pressed={view.tab === tab} onClick={() => go({ tab })}>{name}</button>)}</div>}
       <div className="study-body scroll-pane exam-body" data-home={!place || undefined} ref={body}>{page}</div>
     </div>
   </div>;

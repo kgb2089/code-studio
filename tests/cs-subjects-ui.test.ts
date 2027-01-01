@@ -19,7 +19,7 @@ it('과목을 바꾸면 그 과목의 주제와 점수가 나오고, 주제에�
   for (const subject of csSubjects) { if (button('모든 과목')) await click(button('모든 과목')); await click(button(subject.title)); expect(text(host.querySelector('h2'))).toBe(subject.title); expect(text(host)).toContain(`맞힌 문제 0 / ${subject.topics.reduce((sum, topic) => sum + topic.count, 0)}`); for (const topic of subject.topics) expect(has(topic.title)).toBeTruthy(); }
   const last = csSubjects.at(-1)!; await click(has(last.topics[0].title)); await until(() => button('쉬운 설명')); await click(button('목록')); expect(text(host.querySelector('h2'))).toBe(last.title);
 });
-const topics = csSubjects.filter(subject => subject.id !== 'OS').flatMap(subject => subject.topics.map(topic => [topic.title, topic.id, subject.title] as const));
+const topics = csSubjects.filter(subject => !['OS', 'ED'].includes(subject.id)).flatMap(subject => subject.topics.map(topic => [topic.title, topic.id, subject.title] as const));
 it.each(topics)('%s: 설명과 실습을 끝까지 넘기고 모든 문제를 연다', async (title, id, subject) => {
   await click(button(subject)); await click(has(title)); await until(() => button('쉬운 설명') && host.querySelector('.cs-terms')); await click(button('직접 해 보기')); await until(() => host.querySelector('.cs-draw')); const clean = () => expect(text(host), id).not.toMatch(id === 'CA-02' ? /undefined|\[object/ : /undefined|NaN|\[object/);
   const play = async () => { for (let i = 0; i < 60 && button('답 보고 넘기기'); i++) { clean(); await click(button('답 보고 넘기기')); } clean(); };

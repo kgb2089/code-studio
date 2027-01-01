@@ -304,3 +304,5 @@ JavaScript를 화면에서 숨기고 보이는 값은 [shown](../../src/engines/
 좁은 화면의 높이는 [App](../../src/App.tsx)의 editorRoom에서 정합니다. 검사는 [phone-layout](../../tests/phone-layout.test.ts)과 [brand](../../tests/brand.test.ts)입니다.
 
 새 버전을 받는 방법은 [서비스 워커](../../public/sw.js), 바꾸는 중의 표시는 [UpdateBar](../../src/components/UpdateBar.tsx)에 있습니다. 검사는 [service-worker](../../tests/service-worker.test.ts)입니다.
+
+과목의 내용은 [education](../../src/learning/cs/education), 나온 학년도는 [examScope](../../src/learning/examScope.ts)에 있습니다. 검사는 [cs-education](../../tests/cs-education.test.ts)과 [cs-education-ui](../../tests/cs-education-ui.test.ts)입니다.

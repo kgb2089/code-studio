@@ -1,6 +1,6 @@
 # 검증 절차와 기준 결과
 
-2026-12-31 · 앱 v1.0.0 · 5차 개발 138단계 완료 · 137단계까지 배포 완료 [7e67877](https://github.com/kgb2089/code-studio/commit/7e6787788a82bd2e3db9350bbeba7258265d0e99) · 138단계는 배포 전
+2026-12-31 · 앱 v1.0.0 · 5차 개발 139단계 완료 · 138단계까지 배포 완료 [d1adde3](https://github.com/kgb2089/code-studio/commit/d1adde3240a66985091ac07e81d6e11b62687ad2) · 139단계는 배포 전
 
 ## 재현 순서
 
@@ -145,7 +145,7 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [fix-ui](../../tests/fix-ui.test.ts) | 4 | 목록과 파일 만들기, 입력 찾기부터 채점까지, 되돌리기, 주제별 보기 |
 | [ask](../../tests/ask.test.ts) | 30 | 요청문, 붙여넣은 글 읽기, 세 언어의 실제 실행과 비교, 받지 않는 까닭, 저장과 문제 파일 |
 | [ask-ui](../../tests/ask-ui.test.ts) | 5 | 요청문 복사부터 받아서 채점까지, 답이 다른 문제, 막힌 클립보드, 자주 틀린 주제 |
-| [cs-content](../../tests/cs-content.test.ts) | 904 | 과목과 번호, 모든 과목의 문제마다 답과 힌트, 계산 문제의 검산, 숫자와 용어 읽기 |
+| [cs-content](../../tests/cs-content.test.ts) | 1004 | 과목과 번호, 모든 과목의 문제마다 답과 힌트, 계산 문제의 검산, 숫자와 용어 읽기 |
 | [cs-engine](../../tests/cs-engine.test.ts) | 12 | 여섯 가지 계산을 정해 둔 값과 새 값 200가지로 확인, 두 스레드의 모든 차례 |
 | [cs-ui](../../tests/cs-ui.test.ts) | 13 | 설명부터 채점까지, 다섯 종류의 문제, 실습 여섯 가지, 숨기기, 복습, 백업과 합치기 |
 | [cs-arch](../../tests/cs-arch.test.ts) | 13 | 여섯 가지 계산을 정해 둔 값과 새 값으로 확인, 60문제 가운데 계산 문제의 검산 |
@@ -156,7 +156,7 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [hand-exercises](../../tests/hand-exercises.test.ts) | 75 | 30문제의 60개 코드를 실제로 추적해 정답 표와 대조, 두 언어의 뜻과 표의 크기 |
 | [hand-records](../../tests/hand-records.test.ts) | 36 | 값이 바뀐 줄 고르기, 처음 틀린 줄과 값의 비교, 기록, 백업과 합치기 |
 | [hand-ui](../../tests/hand-ui.test.ts) | 4 | 적고 채점하기, 줄 번호 스스로 적기, 답 보기, 내 코드로 연습하기 |
-| [exam-scope](../../tests/exam-scope.test.ts) | 152 | 주제마다 표시가 하나씩 있는지, 학년도와 나온 모양의 형식, 기출이 없는 주제의 목록 |
+| [exam-scope](../../tests/exam-scope.test.ts) | 162 | 주제마다 표시가 하나씩 있는지, 학년도와 나온 모양의 형식, 기출이 없는 주제의 목록 |
 | [exam-scope-ui](../../tests/exam-scope-ui.test.ts) | 3 | 목록의 표시와 기출만 보기, 주제 맨 위의 안내, CS 이론에서 돌아오기 |
 | [cs-essays](../../tests/cs-essays.test.ts) | 27 | 18문제의 만점과 기준, 모범 답안의 값을 앱의 계산기로 다시 구해 견주기, 보강한 설명 |
 | [cs-os-more](../../tests/cs-os-more.test.ts) | 19 | 실습 여덟 가지 계산을 새 값 150벌로 확인, 세마포어의 모든 실행 차례, 계산 문제의 검산 |
@@ -205,6 +205,8 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [app-update](../../tests/app-update.test.ts) | 14 | 저절로 바꾸는 때와 알리는 때, 횟수 제한, 실패와 다른 탭, 지금 버전과 README의 번호, 보던 이론으로 돌아오기 |
 | [phone-layout](../../tests/phone-layout.test.ts) | 4 | 휴대폰 세 크기에서 코드와 결과 칸이 지키는 높이, 학습 화면과 iPad 배치는 그대로인지 |
 | [service-worker](../../tests/service-worker.test.ts) | 7 | 바뀐 파일만 받기, 함께 받는 수와 비율, 끊긴 뒤 이어받기, 옛 화면 다시 열기, 새 화면과 처음 설치는 그대로인지 |
+| [cs-education](../../tests/cs-education.test.ts) | 15 | 주제와 문제 종류의 수, 근거 표시, 고시문에서 따온 말, 나온 학년도, 답을 다른 방법으로 확인하기, 학생 코드의 결과, 백업 |
+| [cs-education-ui](../../tests/cs-education-ui.test.ts) | 14 | 설명 뒤에 바로 문제로 가는지, 모든 문제가 열리는지, 정보통신윤리로 이어지는지, 빈칸 뒤의 글 |
 | [run-diff](../../tests/run-diff.test.ts) | 149 | 예제 28개와 예시 풀이 24개에 뜻이 바뀌지 않는 수정을 해도 차이 없음, 틀린 풀이 24개를 고친 경우, 갈라진 줄과 값, 이름 변경, 주소와 초기화하지 않은 값, 한도와 오류 |
 | [run-diff-ui](../../tests/run-diff-ui.test.ts) | 8 | 자동 기억과 고정, 같은 입력으로 이어서 실행, 달라진 곳 이동, 중단, 결과 비우기, 파일별 기억, 저장소 보존과 재시작 |
 | [record-search](../../tests/record-search.test.ts) | 124 | 예제 28개와 예시 풀이 24개에서 조건부 중단점의 실제 결과와 기록 검색 대조, 큰 수·문자열·중첩 자료, 기록에 없는 값, 두 시점의 차이 |
@@ -233,7 +235,14 @@ build는 prebuild 엔진 복사, TypeScript 검사, Vite 번들, 오프라인 �
 | [workflow](../../tests/workflow.test.ts) | 8 | Python·C17 각각 백업 v1·v2에서 편집·저장·실행·추적·채점과 재시작 후 결과 대조, 깊이 1·36 |
 | [deep-paths](../../tests/deep-paths.test.ts) | 31 | 전체 경로, 진단 ID, 순환·누락·충돌, 단일 및 전체 ZIP, 빈 폴더, 이름 길이와 부가 정보 구별 |
 
-총 213개 파일 8,256건이 통과했다. 137단계의 8,247건에 9건을 추가했다. [app-update](../../tests/app-update.test.ts)에 받은 비율과 바꾸는 중의 표시 2건을 더했다. 나머지 파일과 파일별 통과 수는 137단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+총 215개 파일 8,395건이 통과했다. 138단계의 8,256건에 139건을 추가했다. 과목 수, 주제 수와 과목 이름을 적어 둔 [cs-content](../../tests/cs-content.test.ts), [exam-scope](../../tests/exam-scope.test.ts), [exam-weight](../../tests/exam-weight.test.ts), [topic-order](../../tests/topic-order.test.ts), [space-ui](../../tests/space-ui.test.ts), [cs-essays](../../tests/cs-essays.test.ts)와 [cs-subjects-ui](../../tests/cs-subjects-ui.test.ts)의 줄만 새 과목에 맞게 고쳤다. 나머지 파일과 파일별 통과 수는 138단계 표와 같다. 실패하거나 건너뛴 사례는 없다.
+
+### 139단계 · 정보교과교육론
+
+1. Linux, Node.js 22.24.0, npm 10.9.9에서 `npm ci`, `npm run build`, `node scripts/check-offline.mjs`와 `npm test -- --maxWorkers=2 --minWorkers=1 --hookTimeout=60000`을 실행했다. 모의 오프라인 검사에서 두 언어의 실행·추적이 일치했다.
+2. 고시문에서 따온 말을 뽑아 2022 정보과, 2022 총론, 2015 정보과 고시문과 대조해 모두 같은 것을 확인했다. 해설에 적은 자리도 고시문의 자리와 견주었다.
+3. Chrome에서 10주제의 설명과 100문제를 1024와 390 너비로 열어 넘치는 곳이 없는 것을 확인했다.
+4. 실제 iPad에서는 확인하지 않았다. GitHub 반영과 배포는 하지 않았다.
 
 ### 138단계 · 빠른 업데이트
 

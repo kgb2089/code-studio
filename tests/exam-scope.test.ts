@@ -24,15 +24,17 @@ describe('임용 표시의 자료', () => {
   it('평가 요소와 기출에 모두 없는 주제와 바탕이 되는 주제', () => expect(ids.filter(id => kindOf(scopeOf(id)!) === 'extra').concat(ids.filter(id => kindOf(scopeOf(id)!) === 'base'))).toEqual(['ds-deque', 'PY-10', 'PY-11', 'PY-01', 'PY-02']));
   it('평가 요소에는 있지만 나오지 않은 주제를 가른다', () => {
     expect(ids.filter(id => kindOf(scopeOf(id)!) === 'listed')).toEqual(['ds-list-application', 'algo-linear-search', 'algo-insertion-sort', 'algo-bfs', 'algo-dijkstra', 'algo-floyd-warshall', 'algo-branch-and-bound', 'DM-01', 'DM-02', 'DM-03', 'DM-04', 'DM-05', 'DM-08', 'PL-01', 'PL-03', 'PL-04', 'SP-01', 'SP-02', 'NW-01', 'DB-06', 'SE-08', 'SE-03', 'SE-04', 'SE-05', 'SE-07', 'AI-01', 'AI-02', 'AI-05', 'IE-01', 'C-14']);
-    expect(ids.filter(id => kindOf(scopeOf(id)!) === 'old')).toEqual(['ds-stack', 'algo-backtracking', 'DM-06', 'PL-02', 'PL-07', 'SP-04', 'SE-01']);
-    expect(ids.filter(isAsked)).toHaveLength(ids.length - 42);
+    expect(ids.filter(id => kindOf(scopeOf(id)!) === 'old')).toEqual(['ds-stack', 'algo-backtracking', 'DM-06', 'PL-02', 'PL-07', 'SP-04', 'SE-01', 'ED-10']);
+    expect(ids.filter(isAsked)).toHaveLength(ids.length - 43);
   });
   it('옛 기출은 따로 적고 세 해의 48문항이 모두 있다', () => {
     const old = ids.flatMap(id => (scopeOf(id)!.old ?? []).map(each => ({ id, ...each })));
     for (const { id, year, what, shapes } of old) { expect(oldYears, id).toContain(year); expect(year).toBeLessThan(askedFrom); expect(what.length).toBeGreaterThan(5); expect(what.length).toBeLessThan(45); expect(what).not.toMatch(/[.㉠㉡<>]$/); expect(shapes.length).toBeGreaterThan(0); expect(scopeOf(id)!.element, id).toBeTruthy(); }
     expect(new Set(old.map(({ id, year, what }) => id + year + what)).size).toBe(old.length);
     // 2017학년도의 그래프와 2016학년도의 static 변수는 두 주제에서 배우므로 두 번 적었다.
-    expect(oldYears.map(year => old.filter(each => each.year === year).length)).toEqual([14, 18 + 1, 16 + 1]);
+    const count = (mine: (id: string) => boolean) => oldYears.map(year => old.filter(each => mine(each.id) && each.year === year).length); expect(count(id => !id.startsWith('ED-'))).toEqual([14, 18 + 1, 16 + 1]);
+    // 교과교육 문항은 한 문항이 두세 주제에 걸려 있어 따로 센다.
+    expect(count(id => id.startsWith('ED-'))).toEqual([6, 6, 7]);
     for (const id of ids) expect(yearsOf(scopeOf(id)!).every(year => year >= askedFrom), id).toBe(true);
   });
   it('학년도와 나온 모양은 겹치지 않게 모은다', () => {

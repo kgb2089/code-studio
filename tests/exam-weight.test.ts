@@ -14,7 +14,7 @@ it('나온 학년도의 수에 최근 3년을 한 번 더 센다', () => {
   for (const [id, scope] of all) expect(weightOf(scope) > 0, id).toBe(kindOf(scope) === 'asked'); expect(weightOf(scopeOf('DB-08')!)).toBe(3); expect(weightOf(scopeOf('DB-07')!)).toBe(2); expect(weightOf(scopeOf('SE-06')!)).toBe(2);
 });
 it('지난 기출로 다음 해를 짚어 보면 높음이 가장 자주 맞는다', () => {
-  const hits = [[0, 0], [0, 0], [0, 0], [0, 0]]; for (let year = 2022; year <= askedTo; year++) for (const [id, scope] of all) if (scope.element && !/^(SE|DM|IE|PL|SP|PY|C)-/.test(id)) { const years = yearsOf(scope), row = hits[weightAt(years, year - 1)]; row[1]++; if (years.includes(year)) row[0]++; }
+  const hits = [[0, 0], [0, 0], [0, 0], [0, 0]]; for (let year = 2022; year <= askedTo; year++) for (const [id, scope] of all) if (scope.element && !/^(SE|DM|IE|ED|PL|SP|PY|C)-/.test(id)) { const years = yearsOf(scope), row = hits[weightAt(years, year - 1)]; row[1]++; if (years.includes(year)) row[0]++; }
   expect(hits.map(([hit, count]) => Math.round(hit / count * 100))).toEqual([16, 20, 19, 34]);
 });
 it('중요한 것부터 놓고 같으면 배우는 차례를 지킨다', () => {

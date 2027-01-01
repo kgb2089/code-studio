@@ -17,7 +17,7 @@ const typing = { spellCheck: false, autoCapitalize: 'off', autoCorrect: 'off', a
 
 export function CsGrid({ grid, cell }: { grid: Grid; cell?(at: number): React.ReactNode }) {
   return <div className="cs-scroll"><table className="cs-grid">{grid.caption && <caption>{grid.caption}</caption>}<thead><tr>{grid.head.map(name => <th key={name} scope="col">{name}</th>)}</tr></thead>
-    <tbody>{grid.rows.map((row, i) => <tr key={i}>{row.map((value, j) => { const at = blankAt(value); return <td key={j}>{at === undefined || !cell ? <Prose text={value} /> : <>{value.split(/\[\[\d+\]\]/)[0]}{cell(at)}</>}</td>; })}</tr>)}</tbody></table></div>;
+    <tbody>{grid.rows.map((row, i) => <tr key={i}>{row.map((value, j) => { const at = blankAt(value); return <td key={j}>{at === undefined || !cell ? <Prose text={value} /> : <>{value.split(/\[\[\d+\]\]/)[0]}{cell(at)}{value.split(/\[\[\d+\]\]/)[1]}</>}</td>; })}</tr>)}</tbody></table></div>;
 }
 
 /** 줄을 눌러 고르고 위아래로 옮긴다. 끌기는 화면을 넘기는 손짓과 섞이므로 쓰지 않는다. */

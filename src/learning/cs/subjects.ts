@@ -112,10 +112,22 @@ export const csSubjects: readonly CsSubject[] = [
     { id: 'IE-06', title: '사이버 윤리와 과의존', summary: '사이버폭력과 거짓 정보에 대처하고 스스로 조절하는 방법', count: 10 },
     { id: 'IE-07', title: '인공지능 윤리', summary: '치우침을 찾아내고 책임을 나누는 방법', count: 10 },
   ] },
+  { id: 'ED', title: '정보교과교육론', summary: '정보를 어떻게 가르치고 평가할지 교육과정의 말로 답하는 방법', topics: [
+    { id: 'ED-01', title: '교과 역량과 목표', summary: '세 역량의 뜻과 중학교, 고등학교 목표의 차이', count: 10 },
+    { id: 'ED-02', title: '내용 체계와 성취기준', summary: '다섯 영역과 세 범주, 학교급마다 다른 내용 요소', count: 10 },
+    { id: 'ED-03', title: '수업 모형과 방법', summary: '문제와 협동으로 배우게 하는 여러 수업 방법', count: 10 },
+    { id: 'ED-04', title: '수업 설계와 학습 이론', summary: '가네, 켈러와 백워드 설계로 수업을 짜는 방법', count: 10 },
+    { id: 'ED-05', title: '평가와 채점', summary: '과정을 보는 평가와 공정한 채점 기준표', count: 10 },
+    { id: 'ED-06', title: '인공지능 기초 과목', summary: '네 영역과 기계학습, 윤리를 가르치는 방법', count: 10 },
+    { id: 'ED-07', title: '교육과정 변천과 과목 구조', summary: '개정마다 바뀐 낱말과 고등학교의 선택 과목', count: 10 },
+    { id: 'ED-08', title: '학생 답안에 피드백 쓰기', summary: '코드와 순서도의 잘못을 찾아 도움말을 쓰는 방법', count: 10 },
+    { id: 'ED-09', title: '피지컬 컴퓨팅 지도', summary: '센서와 액추에이터를 고르고 점검하게 돕는 방법', count: 10 },
+    { id: 'ED-10', title: '교육 환경과 교구, 교재', summary: '실습실과 교구를 준비하고 교과용 도서를 고르는 방법', count: 10 },
+  ] },
 ];
 export const csTopics: readonly CsTopic[] = csSubjects.flatMap(subject => subject.topics);
-/** 과목을 배우는 차례대로 세 단계로 묶는다. 이론의 첫 화면이 이 모양이다. */
-export const csStages: readonly { title: string; about: string; subjects: readonly CsSubject[] }[] = ([['1단계 바탕', '컴퓨터의 말과 구조', 0, 4], ['2단계 시스템', '함께 돌아가는 방법', 4, 7], ['3단계 넓히기', '만들고 활용하기', 7, undefined]] as const)
+/** 과목을 배우는 차례대로 네 단계로 묶는다. 이론의 첫 화면이 이 모양이다. */
+export const csStages: readonly { title: string; about: string; subjects: readonly CsSubject[] }[] = ([['1단계 바탕', '컴퓨터의 말과 구조', 0, 4], ['2단계 시스템', '함께 돌아가는 방법', 4, 7], ['3단계 넓히기', '만들고 활용하기', 7, 10], ['4단계 교과교육', '정보를 가르치는 방법', 10, undefined]] as const)
   .map(([title, about, from, to]) => ({ title, about, subjects: csSubjects.slice(from, to) }));
 /** 이 주제를 마치고 배울 주제. 과목이 끝나면 다음 과목의 첫 주제다. */
 export const nextCs = (id: string): CsTopic | undefined => csTopics[csTopics.findIndex(topic => topic.id === id) + 1 || csTopics.length];
@@ -206,6 +218,16 @@ export const csLoaders: Record<string, () => Promise<{ default: CsContent }>> = 
   'IE-05': () => import('./ethics/malware'),
   'IE-06': () => import('./ethics/cyber'),
   'IE-07': () => import('./ethics/machine'),
+  'ED-01': () => import('./education/goals'),
+  'ED-02': () => import('./education/standards'),
+  'ED-03': () => import('./education/methods'),
+  'ED-04': () => import('./education/design'),
+  'ED-05': () => import('./education/assessment'),
+  'ED-06': () => import('./education/aiBasics'),
+  'ED-07': () => import('./education/history'),
+  'ED-08': () => import('./education/feedback'),
+  'ED-09': () => import('./education/physical'),
+  'ED-10': () => import('./education/environment'),
 };
 
 export const subjectOf = (id: string) => csSubjects.find(subject => id.startsWith(subject.id + '-'));

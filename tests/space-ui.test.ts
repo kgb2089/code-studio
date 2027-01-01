@@ -33,8 +33,8 @@ beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.stubGloba
 afterEach(async () => { if (root) await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('배우는 차례', () => {
-  it('세 단계에 열 과목이 한 번씩 있고 주제가 끝까지 이어진다', () => {
-    expect(csStages.flatMap(stage => stage.subjects)).toEqual(csSubjects); expect(csStages.map(stage => stage.subjects.length)).toEqual([4, 3, 3]);
+  it('네 단계에 열한 과목이 한 번씩 있고 주제가 끝까지 이어진다', () => {
+    expect(csStages.flatMap(stage => stage.subjects)).toEqual(csSubjects); expect(csStages.map(stage => stage.subjects.length)).toEqual([4, 3, 3, 1]);
     const seen = [csTopics[0]]; for (let next = nextCs(seen[0].id); next; next = nextCs(next.id)) seen.push(next); expect(seen).toEqual(csTopics); expect(nextCs('없음')).toBeUndefined();
   });
   it.each([['PY-01', 'python'], ['C-01', 'c']] as const)('%s부터 문법, 자료구조, 알고리즘이 차례로 이어진다', (first, language) => {
@@ -75,7 +75,7 @@ describe('코딩과 이론', () => {
 
 describe('이론의 화면', () => {
   it('처음에는 첫 주제를 권하고, 풀던 곳과 다음에 배울 것으로 바뀐다', async () => {
-    await mount(); await theory(); expect(resume()).toContain('처음부터 배우기 · 이산구조 1번째집합과 함수'); expect(box().querySelectorAll('.cs-card')).toHaveLength(10); expect(all('.cs-stages h3').map(text)).toEqual(['1단계 바탕 컴퓨터의 말과 구조', '2단계 시스템 함께 돌아가는 방법', '3단계 넓히기 만들고 활용하기']);
+    await mount(); await theory(); expect(resume()).toContain('처음부터 배우기 · 이산구조 1번째집합과 함수'); expect(box().querySelectorAll('.cs-card')).toHaveLength(11); expect(all('.cs-stages h3').map(text)).toEqual(['1단계 바탕 컴퓨터의 말과 구조', '2단계 시스템 함께 돌아가는 방법', '3단계 넓히기 만들고 활용하기', '4단계 교과교육 정보를 가르치는 방법']);
     await click(button('운영체제', box())); await until(() => get('[data-guide="cs-next"]')); expect(text(box().querySelector('h2'))).toBe('운영체제 개요와 프로세스 제어'); expect(text(get('[data-guide="cs-next"]'))).toBe('다음에 배울 것2. 프로세스와 스레드'); await click(get('[data-guide="cs-next"]')); await until(() => text(box().querySelector('h2')) === '프로세스와 스레드'); expect(text(box().querySelector('nav [aria-current]'))).toContain('2프로세스와 스레드');
     await click(button('모든 과목', box())); expect(resume()).toContain('이어서 배우기 · 운영체제 2번째프로세스와 스레드'); expect(button('운영체제', box()).dataset.state).toBe('now'); expect(button('네트워크', box()).dataset.state).toBe('new');
   });
