@@ -51,7 +51,7 @@ export function createInitialData(): {
       isExample: false,
       createdAt: now,
       updatedAt: now,
-      content: `# Code Studio — Python 3 실습
+      content: `# 합격 실습실 · Python 3
 # [실행] 또는 [실행 추적] 버튼을 눌러 동작을 확인해 보세요!
 
 def bubble_sort(arr):
@@ -77,7 +77,7 @@ print("정렬 후:", result)
       isExample: false,
       createdAt: now,
       updatedAt: now,
-      content: `// Code Studio — C17 실습 (실제 Clang/LLVM WebAssembly 컴파일러)
+      content: `// 합격 실습실 · C17 (실제 Clang/LLVM WebAssembly 컴파일러)
 #include <stdio.h>
 #include <stdlib.h>
 

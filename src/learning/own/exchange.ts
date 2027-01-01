@@ -26,7 +26,7 @@ export const keyOf = ({ title, statement, samples, hidden }: OwnFields) => JSON.
 export function readProblemFile(source: string, mine: readonly OwnProblem[]): Received[] {
   let data: { format?: unknown; problems?: unknown } | null;
   try { data = JSON.parse(source.replace(/^\ufeff/, '')); } catch { throw new Error('내용을 읽을 수 없습니다. 받는 중에 잘렸거나 문제 파일이 아닙니다.'); }
-  if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.format !== 'string' || !data.format.startsWith('code-studio-')) throw new Error('Code Studio의 문제 파일이 아닙니다.');
+  if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.format !== 'string' || !data.format.startsWith('code-studio-')) throw new Error('합격 실습실의 문제 파일이 아닙니다.');
   if (data.format !== fileFormat) throw new Error(data.format.startsWith('code-studio-problems-') ? '더 새로운 앱에서 만든 문제 파일입니다. 앱을 업데이트한 뒤 다시 여세요.' : '백업 파일입니다. 설정의 백업에서 여세요.');
   if (!Array.isArray(data.problems) || !data.problems.length) throw new Error('파일에 문제가 없습니다.');
   if (data.problems.length > limits.problems) throw new Error(`한 파일에서 ${limits.problems}개까지 받을 수 있습니다.`);

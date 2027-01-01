@@ -294,3 +294,5 @@ JavaScript를 화면에서 숨기고 보이는 값은 [shown](../../src/engines/
 배우는 차례는 [index](../../src/learning/index.ts)와 [subjects](../../src/learning/cs/subjects.ts), 옛 기출과 중요도순은 [examScope](../../src/learning/examScope.ts), 피보나치 탐색은 [fibSearch](../../src/learning/labs/fibSearch.ts)에 있습니다. 검사는 [topic-order](../../tests/topic-order.test.ts), [language-follow-ui](../../tests/language-follow-ui.test.ts), [fib-search](../../tests/fib-search.test.ts)입니다.
 
 공간 단추는 [TopBar](../../src/components/TopBar.tsx), 이론 화면은 [CsDialog](../../src/components/CsDialog.tsx)와 [cs.css](../../src/components/cs.css), 폴더 목록은 [Sidebar](../../src/components/Sidebar.tsx), 다음에 배울 것은 [NextStep](../../src/components/NextStep.tsx)과 [next](../../src/learning/next.ts)에 있습니다. 검사는 [space-ui](../../tests/space-ui.test.ts)입니다.
+
+이름과 아이콘은 [앱 매니페스트](../../public/manifest.webmanifest), [index.html](../../index.html)과 [아이콘 생성기](../../scripts/generate-icons.mjs)에 있습니다. 검사는 [brand](../../tests/brand.test.ts)입니다.

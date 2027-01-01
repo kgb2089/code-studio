@@ -1,7 +1,7 @@
 {
-  "name": "Code Studio",
-  "short_name": "Code Studio",
-  "description": "아이패드용 오프라인 Python 3 · C17 통합 개발 환경 및 자료구조·알고리즘 시각화 학습 앱",
+  "name": "합격 실습실",
+  "short_name": "합격 실습실",
+  "description": "코딩과 컴퓨터 이론을 직접 해 보며 배우는 앱. 인터넷 없이 Python 3와 C17을 실행합니다.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -16,13 +16,19 @@
       "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "./icons/icon.svg",

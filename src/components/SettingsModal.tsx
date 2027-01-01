@@ -180,7 +180,7 @@ export function SettingsModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="ide-chrome flex items-center justify-between px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-root)]">
-          <h2 className="text-sm font-bold m-0">Code Studio 설정 및 오프라인 엔진 관리</h2>
+          <h2 className="text-sm font-bold m-0">합격 실습실 설정 및 오프라인 엔진 관리</h2>
           <HelpButton window="settings" />
           <button
             type="button"

@@ -7,35 +7,18 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const iconsDir = path.resolve(__dirname, '..', 'public', 'icons');
 fs.mkdirSync(iconsDir, { recursive: true });
 
-// 1. Crisp SVG Icon (used as favicon and reference)
-const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="50%" stop-color="#1e293b"/>
-      <stop offset="100%" stop-color="#0b1120"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="55%" stop-color="#3b82f6"/>
-      <stop offset="100%" stop-color="#818cf8"/>
-    </linearGradient>
-    <linearGradient id="glow" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#34d399"/>
-      <stop offset="100%" stop-color="#06b6d4"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="20" y="20" width="472" height="472" rx="96" fill="none" stroke="#334155" stroke-width="4" opacity="0.6"/>
-  <!-- Left bracket < -->
-  <path d="M196 154 L106 256 L196 358" fill="none" stroke="url(#accent)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Right bracket > -->
-  <path d="M316 154 L406 256 L316 358" fill="none" stroke="url(#accent)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Center slash / -->
-  <path d="M282 138 L230 374" fill="none" stroke="url(#glow)" stroke-width="28" stroke-linecap="round"/>
-  <!-- Subtle algorithm nodes -->
-  <circle cx="282" cy="138" r="18" fill="#34d399"/>
-  <circle cx="230" cy="374" r="18" fill="#38bdf8"/>
+// 1. 색과 모양. 좌표는 192칸 기준이다. 합격 루틴의 로고와 짝을 이룬다.
+const teal = '#0f766e', pale = '#99f6e4', amber = '#fbbf24', deep = '#134e4a', white = '#ffffff';
+const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="43" fill="${teal}"/>
+  <!-- 코드 화면 -->
+  <rect x="30" y="42" width="128" height="94" rx="13" fill="${white}"/>
+  <path d="M30 64h128" stroke="${pale}" stroke-width="5"/>
+  <path d="M52 82l17 15-17 15M80 113h22" fill="none" stroke="${teal}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 직접 해 보기 -->
+  <circle cx="140" cy="140" r="33" fill="${teal}"/>
+  <circle cx="140" cy="140" r="26" fill="${amber}"/>
+  <path d="M133 128l18 12-18 12z" fill="${deep}" stroke="${deep}" stroke-width="5" stroke-linejoin="round"/>
 </svg>
 `;
 fs.writeFileSync(path.join(iconsDir, 'icon.svg'), svgIcon);
@@ -70,86 +53,47 @@ function distToSegment(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - cx, py - cy);
 }
 
-function renderIconPng(size) {
-  const raw = Buffer.alloc(size * (size * 4 + 1));
-  for (let y = 0; y < size; y++) {
-    const rowStart = y * (size * 4 + 1);
-    raw[rowStart] = 0; // filter none
-    const ny = (y + 0.5) / size; // 0..1
-    for (let x = 0; x < size; x++) {
-      const nx = (x + 0.5) / size; // 0..1
-      const grad = (nx + ny) * 0.5;
+const inBox = (x, y, left, top, w, h, radius) => {
+  const dx = Math.abs(x - left - w / 2) - w / 2 + radius, dy = Math.abs(y - top - h / 2) - h / 2 + radius;
+  return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - radius;
+};
+const inLine = (x, y, points, width) => Math.min(...points.slice(1).map(([bx, by], i) => distToSegment(x, y, points[i][0], points[i][1], bx, by))) - width / 2;
+const play = [[133, 128], [151, 140], [133, 152], [133, 128]];
+const inPlay = (x, y) => {
+  // 세모의 안쪽이면 테두리까지의 거리와 관계없이 칠한다.
+  const inside = x >= 133 && Math.abs(y - 140) <= (151 - x) * 12 / 18;
+  return inside ? -5 : inLine(x, y, play, 5);
+};
+const picture = [
+  [white, (x, y) => inBox(x, y, 30, 42, 128, 94, 13)],
+  [pale, (x, y) => inBox(x, y, 30, 61.5, 128, 5, 0)],
+  [teal, (x, y) => inLine(x, y, [[52, 82], [69, 97], [52, 112]], 9)],
+  [teal, (x, y) => inLine(x, y, [[80, 113], [102, 113]], 9)],
+  [teal, (x, y) => Math.hypot(x - 140, y - 140) - 33],
+  [amber, (x, y) => Math.hypot(x - 140, y - 140) - 26],
+  [deep, inPlay],
+];
+/** 브라우저 탭처럼 아주 작은 자리에서는 프롬프트만 남긴다. */
+const small = [
+  [white, (x, y) => inLine(x, y, [[50, 62], [84, 96], [50, 130]], 19)],
+  [white, (x, y) => inLine(x, y, [[102, 132], [142, 132]], 19)],
+];
+const rgb = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16));
 
-      // Base dark slate gradient (#0f172a -> #1e293b -> #0b1120)
-      let r = 15 + Math.sin(grad * Math.PI) * 18;
-      let g = 23 + Math.sin(grad * Math.PI) * 20;
-      let b = 42 + Math.sin(grad * Math.PI) * 24;
-
-      // Subtle inner radial highlight
-      const dc = Math.hypot(nx - 0.5, ny - 0.45);
-      const highlight = Math.max(0, 1 - dc * 1.9) * 16;
-      r += highlight * 0.4;
-      g += highlight * 0.8;
-      b += highlight * 1.3;
-
-      // Brackets geometry in normalized 0..1 coords (matching 512 SVG)
-      const strokeW = 34 / 512 / 2;
-      const slashW = 28 / 512 / 2;
-      const aa = 1.2 / size;
-
-      const dL1 = distToSegment(nx, ny, 196 / 512, 154 / 512, 106 / 512, 256 / 512);
-      const dL2 = distToSegment(nx, ny, 106 / 512, 256 / 512, 196 / 512, 358 / 512);
-      const dR1 = distToSegment(nx, ny, 316 / 512, 154 / 512, 406 / 512, 256 / 512);
-      const dR2 = distToSegment(nx, ny, 406 / 512, 256 / 512, 316 / 512, 358 / 512);
-      const dBracket = Math.min(dL1, dL2, dR1, dR2);
-
-      const dSlash = distToSegment(nx, ny, 282 / 512, 138 / 512, 230 / 512, 374 / 512);
-      const dDot1 = Math.hypot(nx - 282 / 512, ny - 138 / 512) - 18 / 512;
-      const dDot2 = Math.hypot(nx - 230 / 512, ny - 374 / 512) - 18 / 512;
-
-      // Blend bracket (#38bdf8 -> #818cf8)
-      const aBracket = Math.max(0, Math.min(1, (strokeW - dBracket) / aa + 0.5));
-      if (aBracket > 0) {
-        const br = 56 + grad * (129 - 56);
-        const bg = 189 + grad * (140 - 189);
-        const bb = 248 + grad * (248 - 248);
-        r = r * (1 - aBracket) + br * aBracket;
-        g = g * (1 - aBracket) + bg * aBracket;
-        b = b * (1 - aBracket) + bb * aBracket;
+/** scale이 1보다 작으면 가장자리를 잘라도 그림이 남는다. 모서리는 iPad가 둥글게 자르므로 바탕을 끝까지 채운다. */
+function renderIconPng(size, shapes, { scale = 1, round = false } = {}) {
+  const raw = Buffer.alloc(size * (size * 4 + 1)), unit = 192 / size;
+  for (let py = 0; py < size; py++) {
+    const rowStart = py * (size * 4 + 1);
+    for (let px = 0; px < size; px++) {
+      const bx = (px + 0.5) * unit, by = (py + 0.5) * unit, x = (bx - 96) / scale + 96, y = (by - 96) / scale + 96;
+      let color = rgb(teal);
+      for (const [fill, distance] of shapes) {
+        const cover = Math.max(0, Math.min(1, 0.5 - distance(x, y) * scale / unit));
+        if (cover > 0) color = color.map((value, i) => value + (rgb(fill)[i] - value) * cover);
       }
-
-      // Blend slash (#34d399 -> #06b6d4)
-      const aSlash = Math.max(0, Math.min(1, (slashW - dSlash) / aa + 0.5));
-      if (aSlash > 0) {
-        const sr = 52 + ny * (6 - 52);
-        const sg = 211 + ny * (182 - 211);
-        const sb = 153 + ny * (212 - 153);
-        r = r * (1 - aSlash) + sr * aSlash;
-        g = g * (1 - aSlash) + sg * aSlash;
-        b = b * (1 - aSlash) + sb * aSlash;
-      }
-
-      // Top node dot (#34d399)
-      const aDot1 = Math.max(0, Math.min(1, -dDot1 / aa + 0.5));
-      if (aDot1 > 0) {
-        r = r * (1 - aDot1) + 52 * aDot1;
-        g = g * (1 - aDot1) + 211 * aDot1;
-        b = b * (1 - aDot1) + 153 * aDot1;
-      }
-
-      // Bottom node dot (#38bdf8)
-      const aDot2 = Math.max(0, Math.min(1, -dDot2 / aa + 0.5));
-      if (aDot2 > 0) {
-        r = r * (1 - aDot2) + 56 * aDot2;
-        g = g * (1 - aDot2) + 189 * aDot2;
-        b = b * (1 - aDot2) + 248 * aDot2;
-      }
-
-      const off = rowStart + 1 + x * 4;
-      raw[off] = Math.max(0, Math.min(255, Math.round(r)));
-      raw[off + 1] = Math.max(0, Math.min(255, Math.round(g)));
-      raw[off + 2] = Math.max(0, Math.min(255, Math.round(b)));
-      raw[off + 3] = 255;
+      const alpha = round ? Math.max(0, Math.min(1, 0.5 - inBox(bx, by, 0, 0, 192, 192, 43) / unit)) : 1;
+      raw.set([...color.map(Math.round), Math.round(alpha * 255)], rowStart + 1 + px * 4);
     }
   }
 
@@ -172,13 +116,14 @@ function renderIconPng(size) {
 }
 
 const targets = [
-  ['favicon-32.png', 32],
-  ['apple-touch-icon.png', 180],
-  ['icon-192.png', 192],
-  ['icon-512.png', 512],
+  ['favicon-32.png', 32, small, { round: true }],
+  ['apple-touch-icon.png', 180, picture],
+  ['icon-192.png', 192, picture],
+  ['icon-512.png', 512, picture],
+  ['icon-maskable-512.png', 512, picture, { scale: 0.78 }],
 ];
 
-for (const [name, size] of targets) {
-  fs.writeFileSync(path.join(iconsDir, name), renderIconPng(size));
+for (const [name, size, shapes, options] of targets) {
+  fs.writeFileSync(path.join(iconsDir, name), renderIconPng(size, shapes, options));
 }
 console.log('[generate-icons] Generated SVG and PNG app icons in public/icons/');

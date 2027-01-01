@@ -3,7 +3,6 @@ import {
   Activity,
   BookOpen,
   CircleHelp,
-  Code2,
   Maximize,
   Moon,
   PanelLeft,
@@ -95,11 +94,9 @@ export function TopBar({
         </button>}
 
         <div className="hidden md:flex items-center gap-1.5 pr-1">
-          <div className="w-6 h-6 rounded-md bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center shadow-sm">
-            <Code2 className="w-3.5 h-3.5 text-slate-950 stroke-[2.5]" />
-          </div>
+          <svg className="h-7 w-7 shrink-0" viewBox="0 0 192 192" aria-hidden><rect width="192" height="192" rx="43" fill="#0f766e" /><path d="M50 62l34 34-34 34M102 132h40" fill="none" stroke="#fff" strokeWidth="19" strokeLinecap="round" strokeLinejoin="round" /></svg>
           <span className="app-name font-bold text-sm tracking-tight text-[var(--text-primary)]">
-            Code Studio
+            합격 실습실
           </span>
         </div>
 

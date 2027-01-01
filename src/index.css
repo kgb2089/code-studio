@@ -147,7 +147,7 @@ html.pwa-standalone .safe-top {
 
 /* 언어 단추 세 개가 한 줄에 놓이게 판 번호와 앱 이름을 뺀다. */
 .app-toolbar button { white-space: nowrap; }
-@media (max-width: 860px) { .app-toolbar .lang-version, .app-toolbar .app-name { display: none; } }
+@media (max-width: 860px) { .app-toolbar .lang-version { display: none; } }
 /* 손가락으로 누르기 좋게 모두 40px을 넘긴다. */
 .app-toolbar button { min-height: 40px; } .app-toolbar button[aria-label] { min-width: 40px; justify-content: center; align-items: center; } .app-toolbar button[aria-label]:not(.hidden) { display: inline-flex; }
 .app-toolbar [data-help=language] button { min-height: 38px; }
@@ -156,7 +156,7 @@ html.pwa-standalone .safe-top {
 .toolbar-space { display: flex; flex: none; gap: 2px; padding: 3px; border-radius: 12px; background: var(--bg-elevated); }
 .toolbar-space button { padding: 0 16px; border-radius: 9px; font-size: 14px; font-weight: 700; color: var(--text-secondary); }
 .toolbar-space button[aria-pressed=true] { color: white; background: #4338ca; }
-@media (max-width: 1100px) { .toolbar-space button { padding: 0 13px; } .app-toolbar .app-name { display: none; } }
+@media (max-width: 1100px) { .toolbar-space button { padding: 0 13px; } } @media (max-width: 1000px) { .app-toolbar[data-space=code] .app-name { display: none; } }
 /* 공간 단추가 있으면 자리가 모자라 추적과 학습은 그림만 남긴다. */
 @media (max-width: 860px) { .app-toolbar[data-split] > .toolbar-actions button:not([data-help=run]) span { display: none; } }
 /* 좁은 화면에서도 실행과 학습 버튼, 테마 선택이 겹치지 않도록 그룹 단위로 나눈다. */
