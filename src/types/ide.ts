@@ -159,6 +159,8 @@ export interface WorkspaceSession {
   fixes?: import('../learning/fix/records').FixBook;
   /** 손으로 추적하기. 처음 채점하거나 답을 열 때부터 생긴다. */
   hands?: import('../learning/hand/records').HandBook;
+  /** 날마다 주제별로 푼 횟수. 주간 보고서가 쓰며 처음 답할 때부터 생긴다. */
+  week?: import('../learning/week/log').WeekLog;
   learningProgress?: import('../learning/progress').LearningProgress;
   activeProjectId: string;
   activeFileId: string | null;

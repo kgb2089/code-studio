@@ -2,7 +2,7 @@ import { showJavaScript } from '../engines/shown';
 import type { HelpItem, HelpZone } from './topics';
 
 /** 따로 열리는 창의 설명. 창에는 data-guide-zone, 단추에는 data-guide를 단다. 한 창의 여러 화면을 모두 적어 두고 지금 보이는 것만 설명한다. */
-export type WindowId = 'hand' | 'cs' | 'ask' | 'reading' | 'fix' | 'today' | 'settings' | 'package' | 'save' | 'restore' | 'merge' | 'dashboard' | 'bank' | 'notes' | 'exam' | 'own' | 'history' | 'book' | 'sql';
+export type WindowId = 'hand' | 'cs' | 'ask' | 'reading' | 'fix' | 'today' | 'week' | 'settings' | 'package' | 'save' | 'restore' | 'merge' | 'dashboard' | 'bank' | 'notes' | 'exam' | 'own' | 'history' | 'book' | 'sql';
 export interface HelpWindow extends HelpZone<WindowId> { guide: true }
 const item = (id: string, name: string, what: string, when: string): HelpItem => ({ id, name, what, when });
 const win = (id: WindowId, name: string, ...items: HelpItem[]): HelpWindow => ({ id, name, items, guide: true });
@@ -70,6 +70,14 @@ export const helpWindows: readonly HelpWindow[] = [
     item('day-week', '최근 7일', '막대가 높을수록 많이 한 날이고, 체크는 목표를 채운 날입니다. 누르면 그날의 기록이 나옵니다.', '꾸준히 하고 있는지 볼 때'),
     item('day-date', '날짜 고르기', '지난 날짜를 골라 그날 한 일을 봅니다.', '일주일보다 앞의 기록을 볼 때'),
     item('day-clear', '기록 삭제', '목표와 날짜별 기록만 지웁니다. 진도와 오답 노트는 남습니다. 누르면 한 번 더 묻습니다.', '처음부터 다시 세고 싶을 때')),
+  win('week', '주간 학습 보고서',
+    item('week-move', '볼 주', '화살표로 지난주의 보고서를 봅니다. 기록이 있는 첫 주까지 갈 수 있습니다.', '예전에 얼마나 했는지 볼 때'),
+    item('week-total', '한 주 요약', '공부한 날, 푼 횟수, 맞힌 비율과 새로 맞힌 문제입니다. 작은 글씨는 지난주입니다.', '한 주가 어땠는지 한눈에 볼 때'),
+    item('week-days', '날마다 푼 횟수', '막대가 높을수록 많이 푼 날입니다. 초록은 맞힘, 노랑은 틀림입니다.', '쉬어 간 날을 찾을 때'),
+    item('week-group', '과목마다', '과목마다 몇 번 풀어 얼마나 맞혔는지 많이 푼 차례로 보입니다.', '한 과목만 보고 있지 않은지 살필 때'),
+    item('week-weak', '많이 틀린 주제', '많이 틀린 다섯 주제입니다. 누르면 그 주제가 열리고, 틀린 문제가 남았으면 문제부터 나옵니다.', '무엇을 다시 볼지 고를 때'),
+    item('week-next', '이어서 할 것', '오늘의 복습과, 임용에 자주 나왔지만 아직 맞힌 문제가 없는 주제입니다.', '다음에 할 것을 정할 때'),
+    item('week-other', '그 밖에 한 것', '읽은 설명, 마친 단계 실습과 치른 시험처럼 푼 횟수에 들지 않는 것입니다.', '문제를 풀지 않은 날에 한 것을 볼 때')),
   win('today', '오늘의 복습',
     item('today-count', '오늘 몫', '오늘 풀 문제 가운데 몇 개를 풀었는지 보입니다.', '얼마나 남았는지 볼 때'),
     item('today-start', '복습 시작', '아직 풀지 않은 첫 문제를 엽니다. 하나를 풀면 다음 문제로 이어집니다.', '하루 몫을 차례대로 풀 때'),
@@ -186,6 +194,7 @@ export const helpWindows: readonly HelpWindow[] = [
     item('cs-resume', '이어서 배우기', '지난번에 보던 주제입니다. 문제를 다 맞혔으면 다음에 배울 주제가 나옵니다.', '공부를 다시 시작할 때'),
     item('cs-search', '찾기', '주제의 이름과 시험에 나오는 용어를 모든 과목에서 찾습니다.', '모르는 용어를 만났을 때'),
     item('cs-subject', '과목', '번호는 배우는 차례입니다. 누르면 그 과목에서 이어서 할 곳이 열립니다. 막대는 맞힌 문제의 수입니다.', '공부할 과목을 고를 때'),
+    item('cs-week', '주간 학습 보고서', '한 주에 몇 번 풀어 얼마나 맞혔는지, 어느 주제를 많이 틀렸는지 봅니다.', '한 주를 돌아볼 때'),
     item('cs-sql', 'SQL 실습', '연습용 표에 질의를 써서 바로 실행합니다. 설명과 문제도 있습니다.', '데이터베이스에서 배운 것을 써 볼 때'),
     item('cs-ethics', '정보통신윤리', '정보교과교육론의 주제 아래에 있습니다. 누르면 정보윤리와 저작권을 다루는 과목으로 갑니다.', '교과교육에서 윤리 문제를 준비할 때'),
     item('cs-home', '모든 과목', '이론의 첫 화면으로 돌아갑니다.', '다른 과목으로 갈 때'),

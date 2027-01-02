@@ -2,6 +2,7 @@ import { mergeReading } from '../../learning/reading/records';
 import { isFixed, mergeFixes, type FixBook } from '../../learning/fix/records';
 import { mergeHands, tracedAt } from '../../learning/hand/records';
 import type { ExamBook } from '../../learning/exam/records';
+import { emptyWeek, mergeWeek, seedWeek } from '../../learning/week/log';
 import { mergeToday, type TodayBook } from '../../learning/today';
 import { bookSize, cleanTitle, createBook, limits as bookLimits, type Block, type Textbook } from '../../textbook/records';
 import { baseSize, createBase, isSample, setupOf } from '../../sql/bases';
@@ -108,7 +109,9 @@ export function mergeWorkspace(mine: MergeSide & { session: WorkspaceSession }, 
   const files = mergeFiles(mine, theirs, pick, now, newId, own.renamed.size ? rename : undefined), books = mergeBooks(mine.textbooks, theirs.textbooks, pick, now), bases = mergeBases(mine.databases, theirs.databases, pick, now);
   const learningProgress = mergeProgress(old.learningProgress, from.learningProgress), dailyLog = mergeDaily(old.dailyLog, from.dailyLog), notebook = mergeNotebook(old.notebook, from.notebook);
   const grammar = mergeAnswers(old.grammar, from.grammar), sql = mergeAnswers(old.sql, from.sql), theory = mergeAnswers(old.theory, from.theory), exams = mergeExams(old.exams, renameExams(from.exams, own.renamed)), review = mergeToday(old.review, renameToday(from.review, own.renamed)), readings = mergeReading(old.readings, from.readings), fixes = mergeFixes(old.fixes, from.fixes), hands = mergeHands(old.hands, from.hands), testCases = mergeCases(old.testCases ?? [], from.testCases ?? [], newId);
-  const session: WorkspaceSession = { ...old, testCases, ...(learningProgress ? { learningProgress } : {}), ...(dailyLog ? { dailyLog } : {}), ...(notebook ? { notebook } : {}), ...(grammar ? { grammar } : {}), ...(sql ? { sql } : {}), ...(theory ? { theory } : {}), ...(exams ? { exams } : {}), ...(own.book ? { ownProblems: own.book } : {}), ...(review ? { review } : {}), ...(readings ? { readings } : {}), ...(fixes ? { fixes } : {}), ...(hands ? { hands } : {}) };
+  // 한쪽에만 주간 기록이 있으면 다른 쪽의 지난날은 남은 기록에서 되살려 함께 모은다.
+  const week = old.week || from.week ? mergeWeek(old.week ?? seedWeek(old, emptyWeek.since), from.week ?? seedWeek(from, emptyWeek.since)) : undefined;
+  const session: WorkspaceSession = { ...old, testCases, ...(learningProgress ? { learningProgress } : {}), ...(dailyLog ? { dailyLog } : {}), ...(notebook ? { notebook } : {}), ...(grammar ? { grammar } : {}), ...(sql ? { sql } : {}), ...(theory ? { theory } : {}), ...(exams ? { exams } : {}), ...(own.book ? { ownProblems: own.book } : {}), ...(review ? { review } : {}), ...(readings ? { readings } : {}), ...(fixes ? { fixes } : {}), ...(hands ? { hands } : {}), ...(week ? { week } : {}) };
 
   const records: Merged['records'] = [], tell = (name: string, before: unknown, after: unknown, text: string) => { if (!same(before, after)) records.push({ name, text }); };
   const done = (progress = learningProgress) => Object.values(progress?.topics ?? {}).reduce((sum, topic) => sum + Object.keys(topic.completed).length, 0), solved = (book = grammar) => Object.values(book?.answers ?? {}).filter(answer => answer.solvedAt).length;
@@ -126,6 +129,7 @@ export function mergeWorkspace(mine: MergeSide & { session: WorkspaceSession }, 
   tell('틀린 풀이 고치기', old.fixes, fixes, grew(mended(old.fixes), mended(fixes), '고친 풀이가', '개로', '문제마다 먼저 해낸 때를 남깁니다.'));
   tell('손으로 추적하기', old.hands, hands, grew(tracedAt(old.hands).length, tracedAt(hands).length, '맞힌 문제가', '개로', '문제마다 먼저 해낸 때를 남깁니다.'));
   tell('오늘의 복습', old.review, review, grew(Object.keys(old.review?.cards ?? {}).length, Object.keys(review?.cards ?? {}).length, '기록한 문제가', '개로', '문제마다 나중에 푼 결과를 씁니다.'));
+  tell('주간 학습 기록', old.week, week, grew(Object.keys(old.week?.days ?? {}).length, Object.keys(week?.days ?? {}).length, '기록한 날이', '일로', '날마다 주제별로 많이 푼 쪽을 씁니다.'));
   tell('테스트 케이스', old.testCases ?? [], testCases, grew(old.testCases?.length ?? 0, testCases.length, '테스트가', '개로', '두 기기의 것을 모읍니다.'));
   const differences = [...files.differences, ...own.differences, ...books.differences, ...bases.differences], added = [...files.added, ...own.added, ...books.added, ...bases.added];
   return { projects: files.projects, files: files.files, session, ...(books.changed ? { textbooks: books.books } : {}), ...(bases.changed ? { databases: bases.bases } : {}),

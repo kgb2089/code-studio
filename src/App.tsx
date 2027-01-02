@@ -68,6 +68,7 @@ import {
 } from './storage/backup';
 import { ProjectPathError } from './storage/projectPaths';
 import { useWorkspace } from './storage/useWorkspace';
+import { logAnswer, type Records } from './learning/week/log';
 import type { FileNode,
   BottomTab,
   Diagnostic,
@@ -121,6 +122,8 @@ const ReadingDialog = lazy(() => import('./components/ReadingDialog').then(modul
   <LoadFailed name="코드 읽기 시험" close={reading.close}>코드 읽기 시험을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 적은 답은 그대로 있습니다.</LoadFailed> })));
 const TodayDialog = lazy(() => import('./components/TodayDialog').then(module => ({ default: module.TodayDialog }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="오늘의 복습" close={close}>오늘의 복습을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 복습 기록은 그대로 있습니다.</LoadFailed> })));
+const WeekDialog = lazy(() => import('./components/WeekDialog').then(module => ({ default: module.WeekDialog }), () => ({ default: ({ close }: { close(): void }) =>
+  <LoadFailed name="주간 학습 보고서" close={close}>주간 학습 보고서를 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 학습 기록은 그대로 있습니다.</LoadFailed> })));
 const HistoryDialog = lazy(() => import('./components/HistoryDialog').then(module => ({ default: module.HistoryDialog }), () => ({ default: ({ close }: { close(): void }) =>
   <LoadFailed name="변경 이력" close={close}>변경 이력 화면을 불러오지 못했습니다. 인터넷에 연결한 뒤 앱을 다시 여세요. 남긴 버전은 그대로 있습니다.</LoadFailed> })));
 const noStops: BreakStop[] = [];
@@ -148,7 +151,7 @@ export function App() {
   }, [clearToastTimer]);
 
   const {
-    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, sql, setSql, theory, setTheory, exams, setExams, review, setReview, readings, setReadings, fixes, setFixes, hands, setHands, ownProblems, setOwnProblems, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
+    dailyLog, setDailyLog, notebook, setNotebook, grammar, setGrammar, sql, setSql, theory, setTheory, exams, setExams, review, setReview, readings, setReadings, fixes, setFixes, hands, setHands, week, setWeek, ownProblems, setOwnProblems, learningProgress, setLearningProgress, selectedTopicId, setSelectedTopicId,
     recoverCopy, captureVersion, restoreFile, openVersion, saveStatus, hydrated, restoring, restoreLock, editorKey, projects, files, activeProjectId, setActiveProjectId,
     activeFile, activeFileId, openFiles, recentFileIds, language: savedLanguage, setLanguage, settings,
     stdin, setStdin, testCases, setTestCases, selectFile, changeContent, createProject, beginPractice, endPractice,
@@ -203,6 +206,7 @@ export function App() {
   const [handOpen, setHandOpen] = useState(false), handMemory = useRef<HandMemory | undefined>(undefined);
   const [packageView, setPackageView] = useState<{ id?: string }>();
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [weekOpen, setWeekOpen] = useState(false);
   const [todayOpen, setTodayOpen] = useState(false), todayMemory = useRef<TodayMemory | undefined>(undefined), reviewed = useRef<(id: string, right: boolean) => void>(() => {});
   // 예시 풀이를 채점한 것은 스스로 푼 것이 아니다.
   const onGraded = useCallback((id: string, right: boolean, name?: string) => {
@@ -214,7 +218,7 @@ export function App() {
   /** 오른쪽 학습 화면의 묶음. 실행 추적을 보다 돌아와도 남는다. */
   const [hub, setHub] = useState<Hub>('learn');
   const [studyField, setStudyField] = useState<StudyField>('learning');
-  const [space, setSpace] = useState<Space>('code'), csMemory = useRef<CsMemory | undefined>(undefined), theoryOn = settings.showTheory !== false, inTheory = theoryOn && space === 'theory';
+  const [space, setSpace] = useState<Space>('code'), csMemory = useRef<CsMemory | undefined>(undefined), /** 이론을 보다가 다른 주제로 옮길 때 화면을 새로 연다. */ [csTurn, setCsTurn] = useState(0), theoryOn = settings.showTheory !== false, inTheory = theoryOn && space === 'theory';
   const [bookView, setBookView] = useState<{ pending?: PendingBlocks }>();
   const activeProject = projects.find(project => project.id === activeProjectId);
   const openPackage = useCallback((id: string) => setPackageView({ id }), []);
@@ -518,7 +522,8 @@ export function App() {
   const showExam = useCallback((problem?: string) => readingNow ? showReading() : showCodeExam(problem), [readingNow, showReading, showCodeExam]);
   const testLocked = useCallback((id: string) => examLocked(id) || readingLocked(id), [examLocked, readingLocked]);
   const ownIds = useMemo(() => own.map(problem => problem.id), [own]);
-  const today = useToday({ book: review, setBook: setReview, locked: testLocked, grammar, sql, theory: theoryOn ? theory : undefined, notebook, exams, own: ownIds });
+  const records = useMemo<Records>(() => ({ grammar, sql, theory, notebook, dailyLog, exams, readings, hands, fixes }), [grammar, sql, theory, notebook, dailyLog, exams, readings, hands, fixes]);
+  const today = useToday({ book: review, setBook: setReview, log: (key, right, at) => setWeek(old => logAnswer(old, records, key, right, at)), locked: testLocked, grammar, sql, theory: theoryOn ? theory : undefined, notebook, exams, own: ownIds });
   // 채점은 여러 화면에서 끝난다. 결과를 복습할 날에 적는다.
   reviewed.current = (id, right) => { if (hydrated && !restoring) today.answered('bank:' + id, right); };
   readGraded.current = (id, right) => { setGrammar(old => recordAnswer(old, id, right)); today.answered('grammar:' + id, right); };
@@ -673,7 +678,7 @@ export function App() {
   }, [handleSave, dialog, preview, settingsOpen, saveOpen, handleRun, handleTrace, handleStop, getJobKind, inTheory]);
 
   const openFromHub = (id: HubId) => {
-    const open: Partial<Record<HubId, () => void>> = { fix: () => setFixView({}), hand: () => setHandOpen(true), sql: () => setSqlOpen(true), exam: () => showExam(), own: () => setOwnView({}), ask: () => setAskView({}), today: () => setTodayOpen(true), book: () => setBookView({}) };
+    const open: Partial<Record<HubId, () => void>> = { fix: () => setFixView({}), hand: () => setHandOpen(true), sql: () => setSqlOpen(true), exam: () => showExam(), own: () => setOwnView({}), ask: () => setAskView({}), today: () => setTodayOpen(true), week: () => setWeekOpen(true), book: () => setBookView({}) };
     if (id === 'bank' || id === 'notes' || id === 'dashboard') setEntering(id); else open[id]!();
   };
   const openLearning = (mode: RightPanelMode, to: Hub = 'learn') => { setSpace('code'); setHub(to); setRightPanelMode(mode); setRightPanelOpen(true); if (isNarrowSidebar) setSidebarOpen(false); setFullscreen('none'); };
@@ -696,6 +701,20 @@ export function App() {
       // 보던 주제를 다시 누르면 그 자리에서 이어 간다.
       setGrammarView(old => old.topicId === id ? old : { ...old, topicId: id, questionId: undefined, tab: 'lesson', only: 'all' });
     }
+  };
+  /** 주간 보고서에서 고른 주제를 연다. 틀린 채로 남은 문제가 있으면 문제부터 보인다. */
+  const openFromWeek = async (topic: string, wrong: boolean) => {
+    const { placeOf } = await import('./learning/week/report'), place = placeOf(topic);
+    setWeekOpen(false);
+    if (place === 'cs') {
+      csMemory.current = { view: { subjectId: topic.slice(0, 2), topicId: topic, seen: topic, tab: wrong ? 'ask' : 'read', sort: csMemory.current?.view.sort }, drafts: csMemory.current?.drafts ?? new Map() };
+      setCsTurn(turn => turn + 1);
+      openTopic('cs', topic);
+    } else if (place === 'grammar') { openTopic('grammar', topic); setGrammarView(old => ({ ...old, topicId: topic, questionId: undefined, tab: wrong ? 'questions' : 'lesson', only: wrong ? 'wrong' : 'all' })); }
+    else if (place === 'learning') openTopic('learning', topic);
+    else if (place === 'sql') { sqlMemory.current = { tab: 'study', base: sqlMemory.current?.base ?? 'sample:library', view: { topicId: topic, tab: wrong ? 'questions' : 'lesson' }, drafts: sqlMemory.current?.drafts ?? new Map() }; setSqlOpen(true); }
+    else if (place === 'note') { openLearning('learning', 'record'); setEntering('notes'); }
+    else if (place === 'own') setOwnView({});
   };
   /** 위쪽에서 언어를 고르면 열어 둔 문법도 그 언어의 것으로 바뀐다. 짝이 없으면 목록으로 간다. */
   const [picked, setPicked] = useState(false);
@@ -736,12 +755,12 @@ export function App() {
       // 숨긴 화면은 다시 보이게 하는 설정으로 간다.
       if (at.window === 'cs' && !theoryOn) { setSettingsOpen(true); showToast('CS 이론을 숨겨 두었습니다. 설정의 CS 이론 보이기를 켜세요.'); return; }
       // 이론의 첫 화면에 있는 단추는 과목 카드가 보이는 채로 가리킨다.
-      if (at.window === 'cs' && /^cs\/cs-(resume|search|subject|sql|sort)$/.test(key) && csMemory.current) csMemory.current.view = { tab: 'read', seen: csMemory.current.view.seen };
+      if (at.window === 'cs' && /^cs\/cs-(resume|search|subject|sql|sort|week)$/.test(key) && csMemory.current) csMemory.current.view = { tab: 'read', seen: csMemory.current.view.seen };
       const chooseFile = at.window === 'restore' || at.window === 'merge', testing = at.window === 'exam' || at.window === 'reading' ? readingNow ? 'reading' : exam.sheet ? 'exam' : undefined : undefined;
       const window: WindowId = chooseFile ? 'settings' : testing ?? at.window;
       const open: Partial<Record<WindowId, () => void>> = {
         settings: () => setSettingsOpen(true), package: () => setPackageView({}), save: () => setSaveOpen(true), history: () => setHistoryOpen(true), book: () => setBookView({}), sql: () => setSqlOpen(true), cs: () => setSpace('theory'),
-        today: () => setTodayOpen(true), own: () => setOwnView({}), ask: () => setAskView({}), fix: () => setFixView({}), hand: () => setHandOpen(true), exam: () => showCodeExam(), reading: () => showReading(),
+        today: () => setTodayOpen(true), week: () => setWeekOpen(true), own: () => setOwnView({}), ask: () => setAskView({}), fix: () => setFixView({}), hand: () => setHandOpen(true), exam: () => showCodeExam(), reading: () => showReading(),
         bank: () => { openLearning('learning', 'solve'); setEntering('bank'); }, notes: () => { openLearning('learning', 'record'); setEntering('notes'); }, dashboard: () => { openLearning('learning', 'record'); setEntering('dashboard'); },
       };
       open[window]!();
@@ -1264,8 +1283,8 @@ export function App() {
 
       {/* 이론 공간. 코드를 쓰던 화면은 숨기기만 하므로 돌아오면 그대로다. */}
       {inTheory && <div className="learning-panel theory-space"><Suspense fallback={<p role="status" className="p-4 text-sm">이론을 불러오는 중…</p>}>
-        <CsDialog memory={csMemory} book={theory} setBook={hydrated && !restoring ? setTheory : undefined} wide={viewport.width >= 1000}
-          openSql={() => setSqlOpen(true)} today={{ left: today.today.left.length, open: () => setTodayOpen(true) }} />
+        <CsDialog key={csTurn} memory={csMemory} book={theory} setBook={hydrated && !restoring ? setTheory : undefined} wide={viewport.width >= 1000}
+          openSql={() => setSqlOpen(true)} today={{ left: today.today.left.length, open: () => setTodayOpen(true) }} openWeek={() => setWeekOpen(true)} />
       </Suspense></div>}
 
       <SaveWarning status={saveStatus} onRetry={handleSave} onBackup={handleBackup} />
@@ -1350,6 +1369,9 @@ export function App() {
           notebook={notebook} setNotebook={hydrated && !restoring ? setNotebook : undefined} setDailyLog={hydrated && !restoring ? setDailyLog : undefined} grammarTools={grammarTools}
           sqlTools={{ run: runSnippets, busy: jobKind !== null, stop: jobKind === 'practice' ? handleStop : undefined }} runPractice={runPractice} files={files} activeProjectId={activeProjectId}
           openProblem={async (problem, name, lang) => { const opened = await openExamFile(problem, name, lang); if (opened) closeToday(); return opened; }} />
+      </Suspense></div>}
+      {weekOpen && <div className="learning-panel"><Suspense fallback={null}>
+        <WeekDialog close={() => setWeekOpen(false)} log={week} records={records} theory={theoryOn} left={today.today.left.length} openToday={() => { setWeekOpen(false); setTodayOpen(true); }} go={(topic, wrong) => void openFromWeek(topic, wrong)} />
       </Suspense></div>}
       {sqlOpen && <div className="learning-panel"><Suspense fallback={null}>
         <SqlDialog close={() => setSqlOpen(false)} memory={sqlMemory} run={runSnippets} busy={!!jobKind} stop={jobKind === 'practice' ? handleStop : undefined}

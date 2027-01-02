@@ -33,6 +33,7 @@ interface Props {
   openSql?(): void;
   /** 오늘의 복습. 남은 문제가 있을 때만 알린다. */
   today?: { left: number; open(): void };
+  openWeek?(): void;
 }
 const plain = 'exam-button', main = 'study-action px-4 font-semibold';
 const Mark = ({ state }: { state: 'right' | 'wrong' | 'new' }) => state === 'right' ? <CheckCircle2 size={18} className="sql-right" aria-label="맞힘" /> : state === 'wrong' ? <CircleX size={18} className="sql-wrong" aria-label="다시 풀 문제" /> : <Circle size={18} aria-label="안 풂" />;
@@ -110,7 +111,7 @@ function Found({ word, book, open }: { word: string; book?: GrammarBook; open(id
 }
 
 /** 이론 공간. 창이 아니라 화면 전체를 쓰며 편집기가 없다. */
-export function CsDialog({ memory, book, setBook, wide = false, openSql, today }: Props) {
+export function CsDialog({ memory, book, setBook, wide = false, openSql, today, openWeek }: Props) {
   const body = useRef<HTMLDivElement>(null), title = useRef<HTMLHeadingElement>(null), first = useRef(true);
   const [view, setView] = useState<CsView>(() => (memory.current ??= { view: { tab: 'read' }, drafts: new Map() }).view), drafts = memory.current!.drafts, [query, setQuery] = useState('');
   memory.current!.view = view;
@@ -160,7 +161,8 @@ export function CsDialog({ memory, book, setBook, wide = false, openSql, today }
       {word ? <Found word={word} book={book} open={open} /> : sort === 'weight' ? <><SortNote /><Topics label="모든 과목 주제" topics={byWeight(csTopics)} book={book} open={open} from /></>
         : <div data-guide="cs-subject" className="cs-stages">{csStages.map((stage, i) => <section key={stage.title} aria-label={stage.title}><h3>{stage.title} <small>{stage.about}</small></h3>
           {stage.subjects.map(item => <Card key={item.id} subject={item} no={csSubjects.indexOf(item) + 1} book={book} last={lastOf(book) ?? view.seen} open={() => enter(item)} />)}
-          {i === 1 && sqlButton}{i === 2 && review.length > 0 && <button data-guide="cs-again" type="button" className="cs-extra" onClick={() => go({ again: true })}><b>다시 풀 문제 {review.length}개</b><small>이론에서 틀렸던 문제만 모아 보기</small></button>}</section>)}</div>}</>;
+          {i === 1 && sqlButton}{i === 2 && review.length > 0 && <button data-guide="cs-again" type="button" className="cs-extra" onClick={() => go({ again: true })}><b>다시 풀 문제 {review.length}개</b><small>이론에서 틀렸던 문제만 모아 보기</small></button>}</section>)}</div>}
+      {!word && openWeek && <button data-guide="cs-week" type="button" className="cs-extra" onClick={openWeek}><b>주간 학습 보고서</b><small>한 주에 푼 것과 많이 틀린 주제 모아 보기</small></button>}</>;
   }
   const place = topic ? topic.title : view.again ? '다시 풀 문제' : subject?.title, side = wide && topic && subject;
 

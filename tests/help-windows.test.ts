@@ -9,7 +9,7 @@ const all = [...source.values()].join('\n');
 /** 창 하나를 이루는 파일. 문제 화면은 세 창이 함께 쓴다. */
 const parts: Record<string, string[]> = {
   settings: ['SettingsModal'], package: ['PackageDialog'], save: ['SavePanel'], restore: ['RestoreDialog'], merge: ['MergeDialog'], dashboard: ['LearningDashboard', 'DailyStudy'],
-  today: ['TodayDialog'],
+  today: ['TodayDialog'], week: ['WeekDialog'],
   bank: ['ProblemBank', 'ProblemSolve', 'ProblemHints'], notes: ['ReviewNotebook', 'ReviewPlan'], exam: ['ExamDialog'], reading: ['ReadingDialog'], fix: ['FixDialog'], hand: ['HandDialog', 'HandTable'], ask: ['AskDialog'], cs: ['CsDialog', 'CsQuestion', 'CsWalk', 'CsSims'], own: ['OwnDialog', 'OwnEditor', 'ProblemSolve', 'ProblemHints'],
   history: ['HistoryDialog'], book: ['BookDialog', 'InkBoard'], sql: ['SqlDialog', 'SqlStudy', 'SqlViews'],
 };

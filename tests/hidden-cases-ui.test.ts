@@ -232,7 +232,7 @@ it.each(['v1', 'v2'] as const)('숨겨진 자료와 판정을 백업 %s에 넣�
     expect(raw).not.toContain(test.label);
   }
   if (version === 'v2') expect(Object.keys(JSON.parse(raw).session).sort()).toEqual(['activeFileId', 'activeProjectId', 'dailyLog',
-    'language', 'learningProgress', 'notebook', 'openFileIds', 'recentFileIds', 'stdin', 'testCases']);
+    'language', 'learningProgress', 'notebook', 'openFileIds', 'recentFileIds', 'stdin', 'testCases', 'week']);
   const parsed = backup.parseWorkspace(raw);
   localStorage.clear();
   await act(async () => root.unmount());

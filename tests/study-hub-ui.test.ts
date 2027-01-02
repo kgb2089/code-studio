@@ -24,7 +24,7 @@ beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.stubGloba
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it('세 묶음에 모든 기능이 한 번씩만 있다', async () => {
-  await mount(); expect(pressed()).toBe('배우기'); expect(new Set(hubIds).size).toBe(10);
+  await mount(); expect(pressed()).toBe('배우기'); expect(new Set(hubIds).size).toBe(11);
   for (const [name, groups] of [['문제 풀기', hubLists.solve], ['기록', hubLists.record]] as const) { await hub(name); expect(pressed()).toBe(name); expect([...host.querySelectorAll('[aria-haspopup="dialog"][data-help^="learn-"]')].map(el => el.getAttribute('aria-label'))).toEqual(groups.flatMap(([, rows]) => rows.map(([, title]) => title))); }
   await click(button('내 파일')); for (const gone of ['내 교재', 'SQL 실습']) expect([...get('aside').querySelectorAll('button')].map(text)).not.toContain(gone);
   for (const kept of ['새 파일', '변경 이력', '코드에 필기']) expect(button(kept, get('aside'))).toBeTruthy();

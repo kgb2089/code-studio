@@ -306,3 +306,5 @@ JavaScript를 화면에서 숨기고 보이는 값은 [shown](../../src/engines/
 새 버전을 받는 방법은 [서비스 워커](../../public/sw.js), 바꾸는 중의 표시는 [UpdateBar](../../src/components/UpdateBar.tsx)에 있습니다. 검사는 [service-worker](../../tests/service-worker.test.ts)입니다.
 
 과목의 내용은 [education](../../src/learning/cs/education), 나온 학년도는 [examScope](../../src/learning/examScope.ts)에 있습니다. 검사는 [cs-education](../../tests/cs-education.test.ts)과 [cs-education-ui](../../tests/cs-education-ui.test.ts)입니다.
+
+날마다 푼 횟수와 셈은 [week](../../src/learning/week), 화면은 [WeekDialog](../../src/components/WeekDialog.tsx)와 [week.css](../../src/components/week.css)입니다. 검사는 [week](../../tests/week.test.ts)와 [week-ui](../../tests/week-ui.test.ts)입니다.
